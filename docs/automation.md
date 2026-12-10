@@ -89,6 +89,6 @@ includes that review, so add this only if you start opening pull requests by han
 
 1. Give Claude access to this repository (install or reconnect the Claude GitHub App).
 2. Protect `main`: Settings → Rules → new ruleset for `main` that requires a pull
-   request and the `tests` check to pass before merging. The push guard in this
+   request and the `test` status check to pass before merging. The push guard in this
    repo catches mistakes; this rule is what actually enforces it.
 3. Create the three labels above (Claude can do this once it has access).

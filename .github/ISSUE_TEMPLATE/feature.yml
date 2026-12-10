@@ -1,0 +1,43 @@
+name: Feature or change
+description: Something the app should do differently. Written so Claude can build it without asking questions.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Claude builds issues labelled **ready** overnight and cannot ask you questions while it works.
+        Fill this in, then add the `ready` label when you are happy with it.
+  - type: textarea
+    id: what
+    attributes:
+      label: What should change
+      description: Describe it the way you would explain it to someone in your golf group.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What happened on the course that made you want this?
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable statements, one per line. Use real numbers wherever money is involved.
+      placeholder: |
+        - With handicaps 14, 5, 21 and 11, the expected dots are 9, 0, 16 and 6.
+        - Totals still add up to $0.00.
+        - A round saved before this change still opens with the same totals.
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: Anything Claude should leave alone.
+  - type: checkboxes
+    id: money
+    attributes:
+      label: Does this change how money is calculated?
+      options:
+        - label: Yes, and the acceptance criteria include a worked example with amounts

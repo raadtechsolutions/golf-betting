@@ -1,0 +1,36 @@
+name: Bug
+description: The app showed or did something wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Claude builds issues labelled **ready** overnight and cannot ask you questions while it works.
+        Add the `ready` label when the report is complete.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you saw, on which screen. Attach a screenshot or an exported backup of the round if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened
+      description: Include the correct numbers if the bug is about scores or money.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: |
+        1. Players: Rod 14, Jon 5, Max 21, Leo 11
+        2. Start a live round with Robin only
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown at the bottom of the app, for example v17.2.

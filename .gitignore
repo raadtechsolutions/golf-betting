@@ -1,0 +1,5 @@
+node_modules/
+# screenshots written by debug/test-live.js
+live-shot.png
+live-list.png
+live-sheet.png

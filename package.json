@@ -1,0 +1,11 @@
+{
+  "name": "golf-betting",
+  "private": true,
+  "description": "Single-file golf betting calculator (Robin, Medal, Closest to the pin). The app is index.html; this file exists only for the test tooling.",
+  "scripts": {
+    "test": "bash scripts/test.sh"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

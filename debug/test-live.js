@@ -18,6 +18,34 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
     state.players=[{id:'p1',name:'Rod',handicap:14},{id:'p2',name:'Jon',handicap:5},{id:'p3',name:'Max',handicap:21},{id:'p4',name:'Leo',handicap:11}];
     init();
   });
+  // Closest to the pin, straight on the engine (issue #2). Rod's rule: if nobody wins a par 3, everyone
+  // gets their bet back. 4 active players, $5 each, 60/40 split; par 3s are holes 3, 7, 11 and 15.
+  const ctpCase=(winners,extra)=>pg.evaluate(([winners,extra])=>{
+    const players=['A','B','C','D'].map((n,k)=>({id:n,name:n,handicap:[9,0,14,5][k]}));
+    const holes=DEFAULT_PARS.map((par,i)=>({number:i+1,par}));
+    const scores={};
+    players.forEach((p,k)=>{scores[p.id]=holes.map((h,i)=>({strokes:h.par+((i+k)%3)-1+(k===2?1:0),putts:1+((i+2*k)%3),dots:0,fir:h.par===3?null:(i+k)%2===0,gir:(i+k)%3===0}));});
+    if(extra){players.push({id:'E',name:'E',handicap:7});scores.E=holes.map(()=>({strokes:null,putts:null,dots:0,fir:false,gir:false}));}
+    const round={holes,players,scores,segments:defaultSegments(['A','B','C','D'],18),ctpWinners:winners,
+      bets:{medalPerPlayer:10,ctpPerPlayer:5,robinPerPoint:1},
+      payoutSplits:{small:[0.6,0.4],large:[0.6,0.3,0.1],largeThreshold:9},
+      robinVars:{fir:true,gir:true,low:true,combined:true,putts:true}};
+    const r=computeAll(round);
+    const add=o=>Math.round(Object.values(o).reduce((a,b)=>a+b,0)*100)/100;
+    return{net:r.ctp.net,pool:r.ctp.pool,sums:{robin:add(r.robinPay.net),medal:add(r.medal.net),ctp:add(r.ctp.net),total:add(r.total)},
+      medalMoved:Object.values(r.medal.net).some(v=>v!==0),robinMoved:Object.values(r.robinPay.net).some(v=>v!==0)};
+  },[winners,!!extra]);
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const none=await ctpCase({});
+  ok(same(none.net,{A:0,B:0,C:0,D:0}),'CTP with no par 3 winner: every bet is returned, net $0 each: '+JSON.stringify(none.net));
+  ok(none.medalMoved&&none.robinMoved&&same(none.sums,{robin:0,medal:0,ctp:0,total:0}),'CTP with no winner: every game and the overall total add to $0: '+JSON.stringify(none.sums));
+  ok(same((await ctpCase({2:'A',6:'A',10:'B'})).net,{A:7,B:3,C:-5,D:-5}),'CTP: A wins two par 3s, B one → A +$7, B +$3, C −$5, D −$5');
+  ok(same((await ctpCase({14:'C'})).net,{A:-5,B:-5,C:15,D:-5}),'CTP: only C wins a par 3 → C +$15, the others −$5');
+  ok(same((await ctpCase({2:'A',6:'B'})).net,{A:5,B:5,C:-5,D:-5}),'CTP: A and B win one each → +$5 each, C and D −$5');
+  const noneE=await ctpCase({},true),wonE=await ctpCase({14:'C'},true);
+  ok(noneE.net.E===0&&wonE.net.E===0&&same(noneE.net,{A:0,B:0,C:0,D:0,E:0})&&same(wonE.net,{A:-5,B:-5,C:15,D:-5,E:0})&&wonE.pool===20,'CTP: a player with no scores shows $0, with or without a winner');
+  const wonSums=(await ctpCase({2:'A',6:'A',10:'B'})).sums;
+  ok(same(wonSums,{robin:0,medal:0,ctp:0,total:0}),'CTP with winners: every game and the overall total still add to $0: '+JSON.stringify(wonSums));
   // tabs
   ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'no horizontal overflow at phone width (page fits 390px)');
   ok(await pg.evaluate(()=>getComputedStyle(document.getElementById('importCard')).display==='none'&&getComputedStyle(document.getElementById('liveCard')).display!=='none'),'live tab shown by default, import hidden');
@@ -88,6 +116,13 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   ok(!(await pg.$('#sheet .sheet-panel')),'sheet closes after last player');
   ok(await pg.evaluate(()=>holeComplete(0)),'hole 1 complete');
   ok((await pg.textContent('.prow:nth-child(1) .topar')).trim()==='+1','row shows +1 to par for Rod');
+  // live round, hole 1 done and no par 3 winner entered yet: nobody shows a Closest to the pin loss (issue #2)
+  const ctpCol=sel=>pg.evaluate(sel=>{const t=document.querySelector(sel);const i=[...t.querySelectorAll('thead th')].findIndex(th=>th.textContent==='CTP');
+    return [...t.querySelectorAll('tbody tr')].map(tr=>({txt:tr.children[i].textContent,neg:!!tr.children[i].querySelector('.money-neg')}));},sel);
+  const liveCtp0=await ctpCol('.live-stand table');
+  ok(liveCtp0.length===4&&liveCtp0.every(c=>c.txt.startsWith('$0')&&!c.neg)&&await pg.evaluate(()=>Object.values(computeAll(buildRound()).ctp.net).every(v=>v===0)),'live, no par 3 winner yet: standings show $0 Closest to the pin for everyone');
+  const resCtp0=await ctpCol('#resultsWrap .totals-table');
+  ok(resCtp0.length===4&&resCtp0.every(c=>c.txt==='$0'&&!c.neg)&&(await pg.textContent('#resultsWrap')).includes('bets are returned'),'live, no par 3 winner yet: Results show $0 and say the bets are returned');
   // par 3: sheet shows green button + CTP chip
   await pg.evaluate(()=>liveGo(2));
   await pg.click('.prow:nth-child(1) .addscore');
@@ -98,6 +133,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   ok(await pg.evaluate(()=>state.scores.p1[2].gir===true&&state.scores.p1[2].fir===null&&state.ctpWinners[2]==='p1'),'par 3: green + CTP winner saved');
   await pg.evaluate(()=>closeSheet());
   ok(await pg.evaluate(()=>getComputedStyle(document.getElementById('cardCtp')).display==='none'),'CTP picker section hidden during a live round (winner comes from the sheet)');
+  ok(await pg.evaluate(()=>{const n=computeAll(buildRound()).ctp.net,b=getBets().ctpPerPlayer;return b>0&&n.p1===3*b&&n.p2===-b&&n.p3===-b&&n.p4===-b;})&&!(await pg.textContent('#resultsWrap')).includes('returned'),'live, first par 3 winner entered: he takes the pool, the others pay the bet, no "returned" note');
   await pg.uncheck('#g-ctp');
   await pg.click('.prow:nth-child(2) .addscore');
   ok(!(await pg.$('#sheet .chip:last-child:has-text("Closest")')),'no CTP chip on the sheet when CTP is not played');
@@ -153,6 +189,15 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   const sampleRes=await pg.textContent('#resultsWrap');
   ok(sampleRes.includes('Who owes what')&&!sampleRes.includes('Live —'),'sample results render normally');
   ok(await pg.evaluate(()=>getComputedStyle(document.getElementById('importPed')).display!=='none'&&document.querySelectorAll('#importPed input[data-name]').length===4&&getComputedStyle(document.getElementById('cardCtp')).display!=='none'),'imported/sample round: player editor + CTP picker shown on the Import side');
+  // finished round where nobody won a par 3 (issue #2): the pool line says the bets were returned and the table adds to $0
+  const keptCtp=await pg.evaluate(()=>{const k=state.ctpWinners;state.ctpWinners={};renderResults();return k;});
+  const finCtp=await ctpCol('#resultsWrap .totals-table');
+  const finRes=await pg.textContent('#resultsWrap');
+  ok(finCtp.length===4&&finCtp.every(c=>c.txt==='$0'&&!c.neg)&&/Closest to the pin — pool \$\d+/.test(finRes)&&finRes.includes('bets returned'),'no par 3 winner in a finished round: Results say the bets were returned, CTP $0 for everyone');
+  ok(await pg.evaluate(()=>{const r=computeAll(buildRound());const add=o=>Math.abs(Object.values(o).reduce((a,b)=>a+b,0))<0.005;return add(r.robinPay.net)&&add(r.medal.net)&&add(r.ctp.net)&&add(r.total)&&Object.values(r.medal.net).some(v=>v!==0);}),'no par 3 winner in a finished round: every game and the overall total add to $0');
+  ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'no horizontal overflow with the "bets returned" note showing');
+  await pg.evaluate(k=>{state.ctpWinners=k;renderResults();},keptCtp);
+  ok(Object.keys(keptCtp).length>0&&!(await pg.textContent('#resultsWrap')).includes('returned'),'sample round winners restored: no "returned" note when somebody won');
   await pg.evaluate(()=>saveRound(false));
   ok((await pg.textContent('#tab-saved')).includes('(1)')&&(await pg.$$('#savedList .seg')).length===1,'saved round appears in the Saved tab with a count');
   await pg.click('#tab-saved');

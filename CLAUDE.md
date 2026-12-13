@@ -53,7 +53,8 @@ to a Chromium binary.
   handicap, lowest wins; the pool pays by the split (60/40 up to 8 players,
   60/30/10 for 9 or more); tied places share the tied positions' money.
 - **Closest to the pin**: one winner per par 3 (or nobody). Pool paid by number of
-  par 3s won, using the same splits.
+  par 3s won, using the same splits. If nobody wins a par 3, every player's bet is
+  returned.
 - **Settlement**: totals are netted into the fewest transfers ("who owes what").
 
 ## Invariants — never break these

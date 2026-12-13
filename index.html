@@ -323,8 +323,8 @@
   </section>
 
   <p class="footer-note">All pools zero-sum: what winners collect equals what the group put in. Robin settles directly between players at the $/point rate on point differences. If screenshot import can't start (no internet or a blocked network), scores can always be entered by hand.</p>
-  <div class="footer-note" style="margin-top:6px"><b>v17.2</b> — dots are played off the lowest handicap: each player shows "• used/expected" (handicap − lowest) and the app warns when a player has too many; Saved tab gets Export / Restore backup
-    <details class="verhist"><summary>Version history</summary><div><b>v17.1</b> — Saved tab is just the archive: no working sections underneath; opening a round shows its results and scorecard read-only ("Edit in Play tab" to change it) · <b>v17</b> — one player list (in the Play tab; the Import tab shows the players read from the card), Round setup shows only the settings of the games ticked, read-only Grint-style scorecard summary at the bottom ("Fix a cell" for import corrections), CTP picked on the par-3 score sheet · <b>v16.4</b> — saved rounds moved to a third tab · <b>v16.3</b> — player name/handicap fields no longer need a second tap after editing another one · <b>v16.2</b> — two tabs at the top (Enter as you play / Import from Grint); player names and handicaps editable right in the live tab, before and during the round · <b>v16.1</b> — live round screen redesigned Grint-style: player list with Add Score, score sheet with big Score/Putts steppers, tee-shot pad (HIT or missed direction), green, dots and closest-to-pin; Enter moves to the next player · <b>v16</b> — live round: enter each hole on the course (strokes, putts, dots, fairway, green, CTP) and see Robin/Medal/CTP money update after every hole; autosaves on the phone and resumes if the page reloads · <b>v15.1</b> — GIR% totals must be a valid ninth (11%, 22%…) or they're ignored; mismatch warnings quote the text actually read · <b>v15</b> — player rows must look like players (phantom rows from misread stat labels can't appear); misread stat labels (e.g. GIR%) located from their neighbours instead of dropping the stat · <b>v14</b> — self-verifying import: fairways &amp; greens checked against the card's printed totals, dots cross-checked between players, per-player ✓/⚠ summary · Robin warns loudly when a variable is skipped for missing data</div></details></div>
+  <div class="footer-note" style="margin-top:6px"><b>v17.3</b> — Closest to the pin: if nobody wins a par 3, everyone gets their bet back (before, every player was charged and nobody was paid); this also applies to rounds already saved, in the list and when opened
+    <details class="verhist"><summary>Version history</summary><div><b>v17.2</b> — dots are played off the lowest handicap: each player shows "• used/expected" (handicap − lowest) and the app warns when a player has too many; Saved tab gets Export / Restore backup · <b>v17.1</b> — Saved tab is just the archive: no working sections underneath; opening a round shows its results and scorecard read-only ("Edit in Play tab" to change it) · <b>v17</b> — one player list (in the Play tab; the Import tab shows the players read from the card), Round setup shows only the settings of the games ticked, read-only Grint-style scorecard summary at the bottom ("Fix a cell" for import corrections), CTP picked on the par-3 score sheet · <b>v16.4</b> — saved rounds moved to a third tab · <b>v16.3</b> — player name/handicap fields no longer need a second tap after editing another one · <b>v16.2</b> — two tabs at the top (Enter as you play / Import from Grint); player names and handicaps editable right in the live tab, before and during the round · <b>v16.1</b> — live round screen redesigned Grint-style: player list with Add Score, score sheet with big Score/Putts steppers, tee-shot pad (HIT or missed direction), green, dots and closest-to-pin; Enter moves to the next player · <b>v16</b> — live round: enter each hole on the course (strokes, putts, dots, fairway, green, CTP) and see Robin/Medal/CTP money update after every hole; autosaves on the phone and resumes if the page reloads · <b>v15.1</b> — GIR% totals must be a valid ninth (11%, 22%…) or they're ignored; mismatch warnings quote the text actually read · <b>v15</b> — player rows must look like players (phantom rows from misread stat labels can't appear); misread stat labels (e.g. GIR%) located from their neighbours instead of dropping the stat · <b>v14</b> — self-verifying import: fairways &amp; greens checked against the card's printed totals, dots cross-checked between players, per-player ✓/⚠ summary · Robin warns loudly when a variable is skipped for missing data</div></details></div>
 </main>
 
 <script>
@@ -443,16 +443,19 @@ function computeCTP(round){
   const pool=round.bets.ctpPerPlayer*act.length;
   const contenders=Object.entries(wins).filter(([,n])=>n>0).map(([id,n])=>({id,value:n}));
   const splits=splitForCount(act.length,round.payoutSplits);
+  // Rod's rule: if nobody wins a par 3, every player's bet is returned. Without this the pool
+  // was collected and paid to no one, so the game stopped adding up to $0.
+  const refunded=contenders.length===0;
   let payouts={};
-  if(contenders.length>0){
+  if(!refunded){
     const ranked=rankEntries(contenders,false);
     const effSplits=splits.slice(0,contenders.length);
     const total=sum(effSplits);
     const normSplits=effSplits.map(s=>s/total);
     payouts=distributePool(pool,ranked,normSplits);}
   const net={};
-  round.players.forEach(p=>{net[p.id]=act.includes(p.id)?round2((payouts[p.id]||0)-round.bets.ctpPerPlayer):0;});
-  return{wins,pool,payouts,net,par3Count:par3s.length};}
+  round.players.forEach(p=>{net[p.id]=!refunded&&act.includes(p.id)?round2((payouts[p.id]||0)-round.bets.ctpPerPlayer):0;});
+  return{wins,pool,payouts,net,par3Count:par3s.length,refunded};}
 // Minimal-transfer settlement from net totals: greedy largest-debtor -> largest-creditor.
 function settleTransfers(totals){
   const creditors=[],debtors=[];
@@ -807,7 +810,7 @@ function resultsHtml(st,round,G,live){
   if(G.ctp){
   html+=`<h3>🎯 Closest to the pin — pool $${r.ctp.pool}</h3>`;
   const winners=Object.entries(r.ctp.wins).filter(([,n])=>n>0);
-  if(!winners.length){html+='<p class="hint">No closest-to-the-pin winners yet.</p>';}
+  if(r.ctp.refunded){html+=`<p class="hint">${live?'No par 3 winner yet — all bets are returned if nobody wins one.':'No par 3 winner — all bets returned.'}</p>`;}
   else{
     html+='<div>'+winners.sort((a,b)=>b[1]-a[1]).map(([id,n])=>`<span class="pill">${esc(pn(id))}: ${n} win${n>1?'s':''} ${r.ctp.payouts[id]?'→ $'+r.ctp.payouts[id]:''}</span>`).join('')+'</div>';
   }
@@ -2119,7 +2122,8 @@ function restoreRounds(file){
 }
 function viewSaved(id){savedOpenId=id;renderSaved();document.getElementById('savedCard').scrollIntoView({behavior:'smooth',block:'start'});}
 function closeSavedView(){savedOpenId=null;renderSaved();}
-function savedViewHtml(r){
+// A stored round rebuilt into what the engine needs (the stored round itself is never changed).
+function savedParts(r){
   const st=Object.assign(freshState(),JSON.parse(JSON.stringify(r.state)));st.flags=st.flags||{};
   if(!st.segments)st.segments=defaultSegments(st.players.map(p=>p.id),st.holes.length);
   st.players.forEach(p=>{if(!st.scores[p.id])st.scores[p.id]=st.holes.map(()=>({strokes:null,putts:null,dots:0,fir:false,gir:false}));});
@@ -2129,6 +2133,20 @@ function savedViewHtml(r){
     bets:u.bets||{medalPerPlayer:10,ctpPerPlayer:10,robinPerPoint:1},
     payoutSplits:{small:parseSplit(u.splitSmall)||[0.6,0.4],large:parseSplit(u.splitLarge)||[0.6,0.3,0.1],largeThreshold:9},
     robinVars:u.robinVars||{fir:true,gir:true,low:true,combined:true,putts:true}};
+  return{st,G,round};}
+// Totals for a round's line in the Saved list. Worked out from the stored scores with today's rules, the
+// same way the opened round is, so the list and the opened round can never show different money (the
+// `summary` stored with the round was worked out by whichever version saved it). Falls back to the
+// stored summary if an old round cannot be rebuilt, so the list still shows.
+function savedSummary(r){
+  try{
+    const{st,G,round}=savedParts(r);const c=computeAll(round);const tot={};
+    st.players.forEach(p=>{tot[p.name]=round2((G.robin?(c.robinPay.net[p.id]||0):0)+(G.medal?(c.medal.net[p.id]||0):0)+(G.ctp?(c.ctp.net[p.id]||0):0));});
+    return tot;
+  }catch(e){return r.summary||{};}
+}
+function savedViewHtml(r){
+  const{st,G,round}=savedParts(r);
   const d=new Date(r.savedAt);
   const games=[G.robin?'Robin':null,G.medal?'Medal':null,G.ctp?'CTP':null].filter(Boolean).join(' · ');
   return `<div class="bar" style="margin:0 0 8px"><button class="ghost small" onclick="closeSavedView()">‹ All rounds</button><button class="ghost small" onclick="loadRound('${r.id}')">Edit in Play tab</button><button class="ghost small" onclick="deleteRound('${r.id}')">Delete</button></div>
@@ -2150,7 +2168,7 @@ function renderSaved(){
   savedOpenId=null;
   list.innerHTML=arr.map(r=>{
     const d=new Date(r.savedAt);
-    const sum=Object.entries(r.summary||{}).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`${esc(n)} ${v>0?'+':(v<0?'−':'')}$${Math.abs(v)}`).join(' · ');
+    const sum=Object.entries(savedSummary(r)).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`${esc(n)} ${v>0?'+':(v<0?'−':'')}$${Math.abs(v)}`).join(' · ');
     const open=r.id===loadedId?' <span class="ok">• open</span>':'';
     return `<div class="seg" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <div><b>${esc(r.name)}</b>${open} <span class="hint" style="display:inline;margin:0">— ${d.toLocaleDateString()} · ${(r.state&&r.state.players?r.state.players.length:0)} players</span><br><span class="hint" style="display:inline;margin:0">${sum}</span></div>

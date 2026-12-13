@@ -44,6 +44,13 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   ok(same((await ctpCase({2:'A',6:'B'})).net,{A:5,B:5,C:-5,D:-5}),'CTP: A and B win one each → +$5 each, C and D −$5');
   const noneE=await ctpCase({},true),wonE=await ctpCase({14:'C'},true);
   ok(noneE.net.E===0&&wonE.net.E===0&&same(noneE.net,{A:0,B:0,C:0,D:0,E:0})&&same(wonE.net,{A:-5,B:-5,C:15,D:-5,E:0})&&wonE.pool===20,'CTP: a player with no scores shows $0, with or without a winner');
+  // same rule whatever the group size (3 and 5 use the 60/40 split, 9 the 60/30/10 one)
+  ok(await pg.evaluate(()=>[3,5,9].every(n=>{
+    const players=Array.from({length:n},(_,k)=>({id:'q'+k,name:'Q'+k,handicap:k}));
+    const holes=DEFAULT_PARS.map((par,i)=>({number:i+1,par}));const scores={};
+    players.forEach(p=>{scores[p.id]=holes.map(h=>({strokes:h.par,putts:2,dots:0,fir:false,gir:false}));});
+    const c=computeCTP({holes,players,scores,ctpWinners:{},bets:{ctpPerPlayer:5},payoutSplits:{small:[0.6,0.4],large:[0.6,0.3,0.1],largeThreshold:9}});
+    return c.pool===5*n&&Object.keys(c.net).length===n&&Object.values(c.net).every(v=>v===0);})),'CTP with no winner: $0 each for 3, 5 and 9 players');
   const wonSums=(await ctpCase({2:'A',6:'A',10:'B'})).sums;
   ok(same(wonSums,{robin:0,medal:0,ctp:0,total:0}),'CTP with winners: every game and the overall total still add to $0: '+JSON.stringify(wonSums));
   // tabs
@@ -223,6 +230,30 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   await pg.evaluate(b=>{restoreRounds(new File([b],'b.json',{type:'application/json'}));},backup);
   await pg.waitForTimeout(200);
   ok(await pg.evaluate(()=>loadStore().length===2),'restoring again does not duplicate');
+  // a round saved before v17.3 with Closest to the pin on and no winner: its stored summary still carries the old
+  // charge (everyone down the bet). The Saved list must show the same money as the opened round, adding to $0.
+  const oldBet=await pg.evaluate(()=>{
+    const arr=loadStore();const r=JSON.parse(JSON.stringify(arr[0]));
+    r.id='old-no-winner';r.name='Old no-winner round';r.state.ctpWinners={};r.ui.games.ctp=true;
+    const st=r.state,u=r.ui,ids=st.players.map(p=>p.id);
+    const c=computeAll({holes:st.holes,players:st.players,scores:st.scores,segments:st.segments,ctpWinners:{},bets:u.bets,payoutSplits:{small:[0.6,0.4],large:[0.6,0.3,0.1],largeThreshold:9},robinVars:u.robinVars});
+    r.summary={};st.players.forEach(p=>{r.summary[p.name]=round2((u.games.robin?c.robinPay.net[p.id]:0)+(u.games.medal?c.medal.net[p.id]:0)-u.bets.ctpPerPlayer);}); // what v17.2 stored
+    const before=JSON.stringify(r);arr.unshift(r);saveStore(arr);savedOpenId=null;renderSaved();
+    window.__oldRound=before;return u.bets.ctpPerPlayer;});
+  await pg.click('#tab-saved');
+  const listTot=await pg.evaluate(()=>{const row=[...document.querySelectorAll('#savedList .seg')].find(x=>x.textContent.includes('Old no-winner round'));
+    const o={};(row.querySelector('br').nextElementSibling.textContent.match(/\S+ [+−]?\$[\d.]+/g)||[]).forEach(t=>{const m=t.match(/^(\S+) ([+−]?)\$([\d.]+)$/);o[m[1]]=(m[2]==='−'?-1:1)*parseFloat(m[3]);});return o;});
+  await pg.evaluate(()=>viewSaved('old-no-winner'));
+  const openTot=await pg.evaluate(()=>{const o={};document.querySelectorAll('#savedList .totals-table tbody tr').forEach(tr=>{o[tr.firstElementChild.textContent]=parseFloat(tr.lastElementChild.textContent.replace(/[+$]/g,''));});return o;});
+  const sortd=o=>JSON.stringify(Object.entries(o).sort());
+  ok(oldBet>0&&Object.keys(listTot).length===4&&sortd(listTot)===sortd(openTot)&&Math.abs(Object.values(listTot).reduce((a,b)=>a+b,0))<0.005,'round saved before v17.3 with no par 3 winner: Saved list shows the same totals as the opened round, adding to $0: '+JSON.stringify(listTot));
+  ok((await pg.textContent('#savedList')).includes('bets returned'),'opened saved round with no par 3 winner says the bets were returned');
+  ok(await pg.evaluate(()=>JSON.stringify(loadStore().find(r=>r.id==='old-no-winner'))===window.__oldRound),'showing an old saved round does not rewrite what is stored');
+  await pg.evaluate(()=>closeSavedView());
+  ok(await pg.evaluate(()=>{localStorage.setItem('gbRounds',JSON.stringify([{id:'broken',name:'Broken old round',savedAt:1,state:{players:null},summary:{Rod:5,Jon:-5}}].concat(loadStore())));renderSaved();
+    const row=[...document.querySelectorAll('#savedList .seg')].find(x=>x.textContent.includes('Broken old round'));return !!row&&row.textContent.includes('Rod +$5')&&row.textContent.includes('Jon −$5')&&document.querySelectorAll('#savedList .seg').length===loadStore().length;}),'a stored round that cannot be rebuilt still lists, with its stored summary');
+  await pg.evaluate(()=>{saveStore(loadStore().filter(r=>r.id!=='broken'&&r.id!=='old-no-winner'));renderSaved();});
+  await pg.click('#tab-live');
   await pg.screenshot({path:'live-shot.png',fullPage:false});
   // screenshot of the live panel for a visual check
   await pg.evaluate(()=>{startLive();startLive();state.live.hole=0;liveSet('p1','strokes','tap');liveSet('p1','putts','tap');liveSet('p1','fir');liveSet('p2','strokes','tap');});

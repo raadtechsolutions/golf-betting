@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice scoring test</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f8f2,#0f1a14);--card:light-dark(#fff,#16261d);--ink:light-dark(#122018,#e9f3ec);--soft:light-dark(#4d6356,#a6bdb0);--g:#0a7d43;--line:light-dark(#d5e2d8,#2a3f32);--warn:light-dark(#b45309,#fbbf24);--bad:light-dark(#b91c1c,#f87171)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;overflow-x:clip}
+header{background:var(--g);color:#fff;padding:18px 16px}
+header h1{margin:0 auto;max-width:640px;font-size:28px;line-height:1.1}
+header p{margin:6px auto 0;max-width:640px;opacity:.92;font-size:15px}
+main{max-width:640px;margin:0 auto;padding:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 8px}
+label{font-weight:600;font-size:14px;color:var(--soft)}
+input,select,button{font:inherit;font-size:16px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 90px}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--g);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:var(--g);border:1px solid var(--g)}
+button:disabled{opacity:.45}
+#mic{width:100%;min-height:96px;font-size:24px;border-radius:18px;margin-top:4px}
+#mic.on{background:var(--bad)}
+.lang button{flex:0 0 auto}.lang button[aria-pressed=true]{background:var(--g);color:#fff}
+.heard{font-size:18px;min-height:28px;margin:10px 0 0}
+.msg{margin:10px 0 0;padding:10px 12px;border-radius:10px;border:2px solid var(--line);font-weight:700}
+.msg.warn{border-color:var(--warn);color:var(--warn)}.msg.ok{border-color:var(--g)}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}th:first-child,td:first-child{text-align:left}
+.q{color:var(--warn);font-weight:800}.unused{color:var(--bad);font-weight:600}
+.log{font-size:14px;white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--bg);border-radius:10px;padding:10px}
+.note{font-size:13px;color:var(--soft)}
+.holebar{display:flex;align-items:center;gap:10px}.holebar b{font-size:22px}.holebar button{flex:0 0 auto}
+</style></head><body>
+<header><h1>Voice scoring test</h1><p>Tap the microphone once, say the hole, and it saves by itself. This page is only for testing. It does not touch your rounds in the app.</p></header>
+<main>
+<section>
+<div class="holebar"><button class="ghost" id="prev" aria-label="Previous hole">‹</button><b id="holeLbl">Hole 1</b><button class="ghost" id="next" aria-label="Next hole">›</button>
+<div style="flex:1"><label for="par">Par</label><select id="par"><option>3</option><option selected>4</option><option>5</option></select></div></div>
+<div class="row lang" style="margin-top:10px"><span class="note" style="flex:1 1 auto">Listen in</span><button type="button" class="ghost" id="en" aria-pressed="true">English</button><button type="button" class="ghost" id="es" aria-pressed="false">Español</button></div>
+<button type="button" id="mic">🎤 Tap and say the hole</button>
+<p class="heard" id="heard"></p>
+<p class="msg warn" id="msg" role="status">The page has not started. Reload it in Safari.</p>
+</section>
+<section aria-live="polite"><h2>What it heard</h2><div id="out"><p class="note">Nothing yet.</p></div>
+<div class="row" style="margin-top:10px"><button type="button" id="save" disabled>Save</button><button type="button" class="ghost" id="again" disabled>Try again</button><button type="button" class="ghost" id="cancel" disabled>Cancel</button></div></section>
+<section><h2>Players</h2><p><label for="players">Names in your group, separated by commas</label><input id="players" value="Rod, Jon, Max, Leo"></p></section>
+<section><h2>Test log</h2><div class="log" id="log">Nothing saved yet.</div>
+<div class="row" style="margin-top:10px"><button type="button" class="ghost" id="copy">Copy log</button><button type="button" class="ghost" id="reset">Start over</button></div>
+<p class="note" id="copied"></p>
+<p class="note">Paste the log to Claude with anything it got wrong.</p></section>
+<p class="note">Uses the voice reader that is in the app today. On iPhone it needs Safari, and Siri &amp; Dictation turned on in Settings.</p>
+</main>
+<script>addEventListener('error',e=>{const s=document.getElementById('msg');if(s){s.className='msg warn';s.textContent='The page hit an error: '+(e.message||'unknown');}});</script>
+<script>{
+const VOICE_NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,
+  un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15};
+const VOICE_PUTT=['putt','putts','put','puts','pat','pats']; // speech recognition spells it several ways
+const VOICE_MISS=['missed','miss','no','fallo','sin'];       // compared without accents, so "falló" is covered
+const VOICE_FW=['fairway','calle'],VOICE_GR=['green'];
+function voiceWords(s){return String(s==null?'':s).match(/[\p{L}\p{M}\p{N}]+/gu)||[];} // punctuation is ignored
+function voiceNorm(w){return w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();} // no case, no accents
+// parseVoiceScores('Rod five, two putts, missed fairway, green',players,4)
+//   → {scores:{p1:{strokes:5,putts:2,fir:false,gir:true}},unused:[]}
+// scores has one entry (by player id) per player whose name was heard; unused lists the pieces
+// of text that were not understood, in the words as they were heard.
+function parseVoiceScores(text,players,par){
+  const words=voiceWords(text),tok=words.map(voiceNorm),used=words.map(()=>false);
+  const names=(players||[]).map(p=>({id:p.id,t:voiceWords(p.name).map(voiceNorm)})).filter(n=>n.t.length);
+  const scores={},said={};
+  const mark=(a,b)=>{for(let k=a;k<b;k++)used[k]=true;};
+  // longest player name starting at word i. Two players matching equally well (same name twice in
+  // the round) cannot be told apart, so id is null and nobody gets what follows.
+  const nameAt=i=>{let len=0,ids=[];
+    names.forEach(n=>{if(!n.t.every((w,k)=>tok[i+k]===w))return;
+      if(n.t.length>len){len=n.t.length;ids=[n.id];}else if(n.t.length===len)ids.push(n.id);});
+    return len?{len,id:ids.length===1?ids[0]:null}:null;};
+  const isNum=w=>/^\d+$/.test(w)||Object.prototype.hasOwnProperty.call(VOICE_NUM,w);
+  const numOf=w=>{const n=/^\d+$/.test(w)?parseInt(w,10):VOICE_NUM[w];return n>=1&&n<=15?n:null;};
+  // said[id][field] remembers the words that set a value. The same thing said again with a
+  // different value (a correction, or a mishearing) leaves no way to know which is right, so the
+  // field goes back to unknown and both pieces are reported.
+  const set=(id,f,v,a,b)=>{const prev=said[id][f];
+    if(!prev){scores[id][f]=v;said[id][f]={v,a,b,clash:false};mark(a,b);return;}
+    if(prev.v===v&&!prev.clash){mark(a,b);return;}
+    if(!prev.clash){prev.clash=true;scores[id][f]=null;for(let k=prev.a;k<prev.b;k++)used[k]=false;}};
+  let cur=null,numSeen=false; // cur: the player whose part we are in (null = nobody, words go unused)
+  for(let i=0;i<tok.length;){
+    const nm=nameAt(i);
+    if(nm){cur=nm.id;numSeen=false;
+      if(cur!=null){if(!scores[cur]){scores[cur]={strokes:null,putts:null,fir:null,gir:null};said[cur]={};}mark(i,i+nm.len);}
+      i+=nm.len;continue;}
+    if(cur==null){i++;continue;}
+    const w=tok[i],nx=nameAt(i+1)?undefined:tok[i+1];
+    if(isNum(w)){const n=numOf(w);
+      if(n!=null&&VOICE_PUTT.includes(nx)){set(cur,'putts',n,i,i+2);numSeen=true;i+=2;continue;}
+      // strokes are the FIRST number after the name. Any other number without a putt word (or one
+      // outside 1–15) is left unused rather than assumed to be putts.
+      if(n!=null&&!numSeen)set(cur,'strokes',n,i,i+1);
+      numSeen=true;i++;continue;}
+    const miss=VOICE_MISS.includes(w)&&(VOICE_FW.includes(nx)||VOICE_GR.includes(nx));
+    const what=miss?nx:w,end=i+(miss?2:1);
+    if(VOICE_FW.includes(what)){if(par===3)mark(i,end);else set(cur,'fir',!miss,i,end);i=end;continue;} // no fairway on a par 3: ignored, stays null
+    if(VOICE_GR.includes(what)){set(cur,'gir',!miss,i,end);i=end;continue;}
+    if(VOICE_MISS.includes(w)||VOICE_PUTT.includes(w)){i++;continue;} // a known word with nothing to attach to: unused
+    // A word we do not know could be the name of somebody who is not in the round. What comes
+    // after it may be that person's score, so nothing more is given to the current player.
+    cur=null;i++;}
+  const unused=[];let run=[];
+  words.forEach((w,i)=>{if(!used[i]){run.push(w);return;}if(run.length){unused.push(run.join(' '));run=[];}});
+  if(run.length)unused.push(run.join(' '));
+  return{scores,unused};}
+const $=id=>document.getElementById(id);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const AUTO_SAVE_MS=4000;
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v;}catch(e){return d;}};
+let hole=load('gbVoiceTestHole',1),log=load('gbVoiceTestLog',[]),lang=load('gbVoiceTestLang','en-US');
+const p0=load('gbVoiceTestPlayers',null);if(p0)$('players').value=p0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const players=()=>$('players').value.split(',').map(s=>s.trim()).filter(Boolean).map((n,i)=>({id:'p'+(i+1),name:n}));
+const yn=v=>v===true?'hit':v===false?'missed':null;
+const cell=v=>v==null?'<span class="q">?</span>':esc(v);
+const msg=(t,k)=>{$('msg').textContent=t;$('msg').className='msg'+(k?' '+k:'');};
+function showHole(){$('holeLbl').textContent='Hole '+hole;store('gbVoiceTestHole',hole);}
+function renderLog(){$('log').textContent=log.length?log.join('\n\n'):'Nothing saved yet.';}
+function setLang(l){lang=l;store('gbVoiceTestLang',l);$('en').setAttribute('aria-pressed',l==='en-US');$('es').setAttribute('aria-pressed',l==='es-MX');}
+let rec=null,listening=false,heardText='',pending=null,timer=null,left=0;
+const btns=on=>{['save','again','cancel'].forEach(id=>$(id).disabled=!on);};
+function stopTimer(){clearInterval(timer);timer=null;$('save').textContent='Save';}
+function clearPanel(){stopTimer();pending=null;btns(false);}
+function show(text){
+  const par=parseInt($('par').value,10),ps=players(),r=parseVoiceScores(text,ps,par);
+  const heard=ps.filter(p=>r.scores[p.id]);
+  const rows=heard.map(p=>{const s=r.scores[p.id];return `<tr><td>${esc(p.name)}</td><td>${cell(s.strokes)}</td><td>${cell(s.putts)}</td><td>${par===3?'—':cell(yn(s.fir))}</td><td>${cell(yn(s.gir))}</td></tr>`;}).join('');
+  let html=`<p class="note">Heard: “${esc(text)}”</p>`;
+  html+=rows?`<table><thead><tr><th>Player</th><th>Strokes</th><th>Putts</th><th>Fairway</th><th>Green</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="unused">No player name was recognised.</p>';
+  if(r.unused.length)html+=`<p>Not understood: <span class="unused">${r.unused.map(esc).join(' · ')}</span></p>`;
+  $('out').innerHTML=html;
+  if(!heard.length){pending=null;btns(false);$('again').disabled=false;msg('Nothing to save. Tap the microphone and try again.','warn');return;}
+  pending={text,par,ps,r,heard};btns(true);
+  const clean=!r.unused.length&&heard.every(p=>r.scores[p.id].strokes!=null);
+  if(clean){left=Math.round(AUTO_SAVE_MS/1000);$('save').textContent='Saving in '+left+'…';msg('Got it. Saving by itself, or tap Cancel.','ok');
+    timer=setInterval(()=>{left--;if(left<=0)saveNow();else $('save').textContent='Saving in '+left+'…';},1000);}
+  else msg('Something was not clear, so it waits for you. Tap Save to keep it, or Try again.','warn');
+}
+function saveNow(){if(!pending)return;stopTimer();const {text,par,ps,r,heard}=pending;
+  const line=heard.map(p=>{const s=r.scores[p.id];return `${p.name} ${s.strokes??'?'} strokes, ${s.putts??'?'} putts, fairway ${par===3?'n/a':yn(s.fir)??'?'}, green ${yn(s.gir)??'?'}`;}).join('; ');
+  log.push(`Hole ${hole} (par ${par}, ${lang==='es-MX'?'Spanish':'English'}) heard: "${text}"\n→ ${line}${r.unused.length?' | not understood: '+r.unused.join(' · '):''}`);
+  store('gbVoiceTestLog',log);renderLog();clearPanel();
+  msg('Hole '+hole+' saved. Tap › for the next hole, then the microphone.','ok');}
+function listen(){
+  if(listening){try{rec.stop();}catch(e){}return;}
+  clearPanel();heardText='';$('heard').textContent='';
+  rec=new SR();rec.lang=lang;rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  rec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;heardText=t;$('heard').textContent=t;};
+  rec.onerror=e=>{const m={'not-allowed':'The microphone was not allowed. In Safari, tap aA in the address bar, then Website Settings, and allow the microphone.','service-not-allowed':'Speech is turned off. Turn on Siri & Dictation in Settings, then try again.','no-speech':'Nothing was heard. Tap the microphone and speak.','network':'No connection for speech. Try again when you have signal.','audio-capture':'The microphone is busy or missing. End any call and try again.'};
+    msg(m[e.error]||('Listening stopped: '+e.error),'warn');};
+  rec.onend=()=>{listening=false;$('mic').classList.remove('on');$('mic').textContent='🎤 Tap and say the hole';
+    if(heardText.trim())show(heardText.trim());};
+  try{rec.start();listening=true;$('mic').classList.add('on');$('mic').textContent='● Listening… tap to stop';msg('Listening. Say the hole, then stop talking.');}
+  catch(e){msg('Could not start listening: '+e.message,'warn');}
+}
+if(!SR){$('mic').disabled=true;msg('This browser cannot listen. On iPhone, open this page in Safari, with Siri & Dictation turned on in Settings.','warn');}
+else msg('Ready. Tap the microphone and say the hole.');
+$('mic').addEventListener('click',()=>{if(SR)listen();});
+$('save').addEventListener('click',saveNow);
+$('cancel').addEventListener('click',()=>{clearPanel();$('out').innerHTML='<p class="note">Cancelled. Nothing saved.</p>';msg('Cancelled. Nothing was saved.');});
+$('again').addEventListener('click',()=>{clearPanel();if(SR)listen();});
+$('en').addEventListener('click',()=>setLang('en-US'));$('es').addEventListener('click',()=>setLang('es-MX'));
+$('next').addEventListener('click',()=>{if(hole<18)hole++;showHole();clearPanel();$('heard').textContent='';});
+$('prev').addEventListener('click',()=>{if(hole>1)hole--;showHole();clearPanel();});
+$('players').addEventListener('change',()=>store('gbVoiceTestPlayers',$('players').value));
+$('reset').addEventListener('click',()=>{log=[];hole=1;showHole();renderLog();store('gbVoiceTestLog',log);$('copied').textContent='';});
+$('copy').addEventListener('click',()=>{navigator.clipboard.writeText(log.join('\n\n')).then(()=>{$('copied').textContent='Copied.';}).catch(()=>{$('copied').textContent='Copy was blocked. Select the log text and copy it instead.';});});
+window.voiceHeard=t=>show(t); // for testing without a microphone
+setLang(lang);showHole();renderLog();
+}</script></body></html>

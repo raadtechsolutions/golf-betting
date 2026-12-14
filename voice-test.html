@@ -146,7 +146,7 @@ const msg=(t,k)=>{$('msg').textContent=t;$('msg').className='msg'+(k?' '+k:'');}
 function showHole(){$('holeLbl').textContent='Hole '+hole;store('gbVoiceTestHole',hole);}
 function renderLog(){$('log').textContent=log.length?log.join('\n\n'):'Nothing saved yet.';}
 function setLang(l){lang=l;store('gbVoiceTestLang',l);$('en').setAttribute('aria-pressed',l==='en-US');$('es').setAttribute('aria-pressed',l==='es-MX');}
-let rec=null,listening=false,heardText='',pending=null,timer=null,left=0,errShown=false,watch=null,gotAudio=false;
+let pending=null,timer=null,left=0;
 const btns=on=>{['save','again','cancel'].forEach(id=>$(id).disabled=!on);};
 function stopTimer(){clearInterval(timer);timer=null;$('save').textContent='Save';}
 function clearPanel(){stopTimer();pending=null;btns(false);}
@@ -170,23 +170,42 @@ function saveNow(){if(!pending)return;stopTimer();const {text,par,ps,r,heard}=pe
   log.push(`Hole ${hole} (par ${par}, ${lang==='es-MX'?'Spanish':'English'}) heard: "${text}"\n→ ${line}${r.unused.length?' | not understood: '+r.unused.join(' · '):''}`);
   store('gbVoiceTestLog',log);renderLog();clearPanel();
   msg('Hole '+hole+' saved. Tap › for the next hole, then the microphone.','ok');}
-function listen(){
-  if(listening){try{rec.stop();}catch(e){}return;}
-  clearPanel();heardText='';errShown=false;gotAudio=false;$('heard').textContent='';
-  rec=new SR();rec.lang=lang;rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
-  rec.onaudiostart=()=>{gotAudio=true;};
-  rec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;heardText=t;$('heard').textContent=t;};
-  rec.onerror=e=>{const m={'not-allowed':'The microphone was not allowed. In Safari, tap aA in the address bar, then Website Settings, and allow the microphone.','service-not-allowed':'Speech is turned off. Turn on Siri & Dictation in Settings, then try again.','no-speech':'Nothing was heard. Tap the microphone and speak.','network':'No connection for speech. Try again when you have signal.','audio-capture':'The microphone is busy or missing. End any call and try again.','aborted':'Listening was stopped before anything was heard. If you are on a call, end it, then try again.','language-not-supported':'This phone cannot listen in that language. Try the other language button.'};
-    errShown=true;msg(m[e.error]||('Listening stopped ('+e.error+'). End any call, open the page in Safari, and try again.'),'warn');};
-  rec.onend=()=>{listening=false;clearTimeout(watch);$('mic').classList.remove('on');$('mic').textContent='🎤 Tap and say the hole';
-    if(heardText.trim()){show(heardText.trim());return;}
-    $('heard').textContent='(nothing heard)';
-    $('out').innerHTML='<p class="unused">Nothing was heard.</p>';
-    if(!errShown)msg(gotAudio?'The microphone was on but no words came through. Speak a little louder and closer, then tap the microphone again.':'The microphone never turned on. End any call, make sure this page is open in Safari, and try again.','warn');};
-  clearTimeout(watch);watch=setTimeout(()=>{if(listening&&!heardText.trim()){try{rec.stop();}catch(e){}}},10000); // nothing heard in 10 s: stop and say so
-  try{rec.start();listening=true;$('mic').classList.add('on');$('mic').textContent='● Listening… tap to stop';msg('Listening. Say the hole, then stop talking.');}
-  catch(e){msg('Could not start listening: '+e.message,'warn');}
-}
+// One listening session at a time. Each tap makes a fresh recognizer, and the session is closed
+// on whichever comes first: the recognizer's end, a final result, or a short fallback timer,
+// because iPhone Safari does not always send "end". A stuck session used to leave the button
+// thinking it was still listening, so the next tap stopped instead of recording.
+let liveRec=null;
+const ERR_TEXT={'not-allowed':'The microphone was not allowed. In Safari, tap aA in the address bar, then Website Settings, and allow the microphone.','service-not-allowed':'Speech is turned off. Turn on Siri & Dictation in Settings, then try again.','no-speech':'Nothing was heard. Tap the microphone and speak.','network':'No connection for speech. Try again when you have signal.','audio-capture':'The microphone is busy or missing. End any call and try again.','aborted':'Listening was stopped before anything was heard. If you are on a call, end it, then try again.','language-not-supported':'This phone cannot listen in that language. Try the other language button.'};
+function endSession(s,drop){
+  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.force);
+  const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=null;try{r.abort();}catch(e){}}
+  if(liveRec===s)liveRec=null;
+  s.btn.classList.remove('on');s.btn.textContent=s.idle;
+  if(drop)return;
+  const t=s.text.trim();
+  if(t){s.heardEl.textContent=t;s.onText(t);return;}
+  s.heardEl.textContent='(nothing heard)';if(s.onNothing)s.onNothing();
+  if(!s.err)msg(s.audio?'The microphone was on but no words came through. Speak a little louder and closer, then tap the microphone again.':'The microphone never turned on. End any call, make sure this page is open in Safari, and try again.','warn');}
+function hear(o){
+  if(liveRec&&!liveRec.done){const old=liveRec;
+    if(old.btn===o.btn){try{old.rec.stop();}catch(e){}clearTimeout(old.force);old.force=setTimeout(()=>endSession(old),1200);return;} // tap again = stop and use what was heard
+    endSession(old,true);}
+  const s=Object.assign({},o,{text:'',err:false,audio:false,done:false});
+  s.heardEl.textContent='';
+  const r=new SR();s.rec=r;r.lang=lang;r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  r.onaudiostart=()=>{s.audio=true;};
+  r.onresult=e=>{let t='',fin=false;for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true;}
+    s.text=t;s.heardEl.textContent=t;if(fin){clearTimeout(s.force);s.force=setTimeout(()=>endSession(s),700);}};
+  r.onerror=e=>{if(s.done)return;s.err=true;msg(ERR_TEXT[e.error]||('Listening stopped ('+e.error+'). End any call, open the page in Safari, and try again.'),'warn');};
+  r.onend=()=>endSession(s);
+  s.watch=setTimeout(()=>{if(!s.done&&!s.text.trim()){try{r.stop();}catch(e){}s.force=setTimeout(()=>endSession(s),1500);}},10000); // nothing heard in 10 s
+  liveRec=s;
+  const go=()=>{r.start();o.btn.classList.add('on');o.btn.textContent='● Listening… tap to stop';msg(o.prompt);};
+  try{go();}catch(e){try{r.abort();}catch(_){}
+    setTimeout(()=>{if(liveRec!==s||s.done)return;try{go();}catch(e2){s.err=true;msg('Could not start listening ('+e2.message+'). Reload the page and try again.','warn');endSession(s,true);}},400);}}
+function listen(){if(!SR)return;clearPanel();
+  hear({btn:$('mic'),idle:'🎤 Tap and say the hole',heardEl:$('heard'),prompt:'Listening. Say the hole, then stop talking.',onText:show,
+    onNothing:()=>{$('out').innerHTML='<p class="unused">Nothing was heard.</p>';}});}
 if(!SR){$('mic').disabled=true;msg('This browser cannot listen. On iPhone, open this page in Safari, with Siri & Dictation turned on in Settings.','warn');}
 else msg('Ready. Tap the microphone and say the hole.');
 $('mic').addEventListener('click',()=>{if(SR)listen();});
@@ -216,7 +235,7 @@ function parseVoiceSetup(text){
   if(ignored.length)problems.push('Not understood: '+ignored.join(' '));
   return {count,names,problems};}
 window.parseVoiceSetup=parseVoiceSetup;
-let sRec=null,sListening=false,sText='',sPending=null,sTimer=null,sLeft=0,sErr=false;
+let sPending=null,sTimer=null,sLeft=0;
 const sBtns=on=>{['setSave','setAgain','setCancel'].forEach(id=>$(id).disabled=!on);};
 function sStop(){clearInterval(sTimer);sTimer=null;$('setSave').textContent='Use these players';}
 function sClear(){sStop();sPending=null;sBtns(false);}
@@ -235,26 +254,15 @@ function setupShow(text){
 function setupSave(){if(!sPending)return;sStop();$('players').value=sPending.names.join(', ');store('gbVoiceTestPlayers',$('players').value);
   const n=sPending.names.length;sClear();setNow();screen('score');msg('Round set up with '+n+' players. Tap the microphone and say hole 1.','ok');}
 function screen(w){const sc=w==='score'&&players().length>0;$('scrSetup').hidden=sc;$('scrScore').hidden=!sc;store('gbVoiceTestScreen',sc?'score':'setup');if(sc)clearPanel();else{sClear();}try{scrollTo(0,0);}catch(e){}}
-function setupListen(){
-  if(sListening){try{sRec.stop();}catch(e){}return;}
-  if(listening){try{rec.stop();}catch(e){}}
-  sClear();sText='';sErr=false;$('setHeard').textContent='';let audio=false;
-  sRec=new SR();sRec.lang=lang;sRec.interimResults=true;sRec.continuous=false;
-  sRec.onaudiostart=()=>{audio=true;};
-  sRec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;sText=t;$('setHeard').textContent=t;};
-  sRec.onerror=e=>{sErr=true;msg(e.error==='audio-capture'||e.error==='aborted'?'The microphone is busy. End any call and try again.':e.error==='not-allowed'?'The microphone was not allowed. In Safari, tap aA, then Website Settings, and allow the microphone.':'Listening stopped ('+e.error+'). Try again.','warn');};
-  sRec.onend=()=>{sListening=false;$('setMic').classList.remove('on');$('setMic').textContent='🎤 Tap and say the players';
-    if(sText.trim()){setupShow(sText.trim());return;}
-    $('setHeard').textContent='(nothing heard)';if(!sErr)msg(audio?'The microphone was on but no words came through. Try again a little louder.':'The microphone never turned on. End any call, make sure this page is open in Safari, and try again.','warn');};
-  try{sRec.start();sListening=true;$('setMic').classList.add('on');$('setMic').textContent='● Listening… tap to stop';msg('Listening. Say how many players and their names.');}
-  catch(e){msg('Could not start listening: '+e.message,'warn');}}
+function setupListen(){if(!SR)return;sClear();
+  hear({btn:$('setMic'),idle:'🎤 Tap and say the players',heardEl:$('setHeard'),prompt:'Listening. Say how many players and their names.',onText:setupShow});}
 if(SR)$('setMic').addEventListener('click',setupListen);else $('setMic').disabled=true;
 $('setSave').addEventListener('click',setupSave);
 $('setAgain').addEventListener('click',()=>{sClear();if(SR)setupListen();});
 $('setCancel').addEventListener('click',()=>{sClear();$('setOut').innerHTML='<p class="note">Cancelled. Players not changed.</p>';msg('Cancelled. The players were not changed.');});
 $('players').addEventListener('input',setNow);
 $('goScore').addEventListener('click',()=>{if(!players().length){msg('Say or type at least one player first.','warn');return;}store('gbVoiceTestPlayers',$('players').value);setNow();screen('score');msg('Tap the microphone and say hole '+hole+'.');});
-$('goSetup').addEventListener('click',()=>{if(listening){try{rec.stop();}catch(e){}}screen('setup');msg('Say the players, or fix a name in the box.');});
+$('goSetup').addEventListener('click',()=>{endSession(liveRec,true);screen('setup');msg('Say the players, or fix a name in the box.');});
 window.voiceSetupHeard=t=>setupShow(t); // for testing without a microphone
 window.voiceHeard=t=>show(t); // for testing without a microphone
 setLang(lang);showHole();renderLog();setNow();screen(load('gbVoiceTestScreen','setup'));if(SR)msg(load('gbVoiceTestScreen','setup')==='score'?'Tap the microphone and say hole '+hole+'.':'Start by saying the players.');

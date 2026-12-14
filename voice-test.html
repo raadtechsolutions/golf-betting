@@ -18,8 +18,8 @@ input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:
 button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--g);color:#fff;font-weight:600}
 button.ghost{background:transparent;color:var(--g);border:1px solid var(--g)}
 button:disabled{opacity:.45}
-#mic{width:100%;min-height:96px;font-size:24px;border-radius:18px;margin-top:4px}
-#mic.on{background:var(--bad)}
+#mic,.big{width:100%;min-height:96px;font-size:24px;border-radius:18px;margin-top:4px}
+#mic.on,.big.on{background:var(--bad)}.big{min-height:72px;font-size:20px;border-radius:16px}
 .lang button{flex:0 0 auto}.lang button[aria-pressed=true]{background:var(--g);color:#fff}
 .heard{font-size:18px;min-height:28px;margin:10px 0 0}
 .msg{margin:10px 0 0;padding:10px 12px;border-radius:10px;border:2px solid var(--line);font-weight:700}
@@ -31,13 +31,21 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 .tipbox{border-color:var(--warn)}.tipbox ul{margin:6px 0 0;padding-left:20px}
 .holebar{display:flex;align-items:center;gap:10px}.holebar b{font-size:22px}.holebar button{flex:0 0 auto}
 </style></head><body>
-<header><h1>Voice scoring test</h1><p>Tap the microphone once, say the hole, and it saves by itself. This page is only for testing. It does not touch your rounds in the app.</p></header>
+<header><h1>Voice scoring test</h1><p>Say the players to set up the round, then tap the microphone once per hole and say the scores. Each step saves by itself. This page is only for testing. It does not touch your rounds in the app.</p></header>
 <main>
 <section class="tipbox"><b>Before you start</b>
 <ul><li>End any phone or voice call first. A call keeps the microphone, so this page hears nothing.</li>
 <li>Open this page in Safari itself, not inside another app. To close it there, use Safari's tabs button.</li>
 <li>Siri &amp; Dictation must be on in Settings.</li></ul></section>
-<section>
+<section id="setupSec"><h2>1. Set up the round</h2>
+<p class="note">Tap and say how many are playing and their names, for example: "Four players: Rod, Jon, Max and Leo" or "Cuatro jugadores, Rod, Jon, Max y Leo".</p>
+<button type="button" id="setMic" class="big">🎤 Tap and say the players</button>
+<p class="heard" id="setHeard"></p>
+<div id="setOut"></div>
+<div class="row" style="margin-top:10px"><button type="button" id="setSave" disabled>Use these players</button><button type="button" class="ghost" id="setAgain" disabled>Try again</button><button type="button" class="ghost" id="setCancel" disabled>Cancel</button></div>
+<p class="note">Players now: <b id="setNow"></b></p>
+</section>
+<section><h2>2. Score each hole</h2>
 <div class="holebar"><button class="ghost" id="prev" aria-label="Previous hole">‹</button><b id="holeLbl">Hole 1</b><button class="ghost" id="next" aria-label="Next hole">›</button>
 <div style="flex:1"><label for="par">Par</label><select id="par"><option>3</option><option selected>4</option><option>5</option></select></div></div>
 <div class="row lang" style="margin-top:10px"><span class="note" style="flex:1 1 auto">Listen in</span><button type="button" class="ghost" id="en" aria-pressed="true">English</button><button type="button" class="ghost" id="es" aria-pressed="false">Español</button></div>
@@ -47,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 </section>
 <section aria-live="polite"><h2>What it heard</h2><div id="out"><p class="note">Nothing yet.</p></div>
 <div class="row" style="margin-top:10px"><button type="button" id="save" disabled>Save</button><button type="button" class="ghost" id="again" disabled>Try again</button><button type="button" class="ghost" id="cancel" disabled>Cancel</button></div></section>
-<section><h2>Players</h2><p><label for="players">Names in your group, separated by commas</label><input id="players" value="Rod, Jon, Max, Leo"></p></section>
+<section><h2>Players</h2><p><label for="players">Names in your group, separated by commas (set by voice above; you only need this box to fix a name)</label><input id="players" value="Rod, Jon, Max, Leo"></p></section>
 <section><h2>Test log</h2><div class="log" id="log">Nothing saved yet.</div>
 <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="copy">Copy log</button><button type="button" class="ghost" id="reset">Start over</button></div>
 <p class="note" id="copied"></p>
@@ -181,6 +189,61 @@ $('prev').addEventListener('click',()=>{if(hole>1)hole--;showHole();clearPanel()
 $('players').addEventListener('change',()=>store('gbVoiceTestPlayers',$('players').value));
 $('reset').addEventListener('click',()=>{log=[];hole=1;showHole();renderLog();store('gbVoiceTestLog',log);$('copied').textContent='';});
 $('copy').addEventListener('click',()=>{navigator.clipboard.writeText(log.join('\n\n')).then(()=>{$('copied').textContent='Copied.';}).catch(()=>{$('copied').textContent='Copy was blocked. Select the log text and copy it instead.';});});
+/* ---------- Round setup by voice: "four players Rod Jon Max and Leo" ---------- */
+const SETUP_SKIP=new Set(['players','player','jugadores','jugador','people','personas','guys','golfers','are','is','its','it','the','names','name','nombres','nombre','son','somos','we','have','tenemos','and','y','e','with','con','of','de','today','hoy','set','up','round','ronda','for','para','playing','play','juegan','jugamos','juega','they','es','el','la','los','las','a','an','our','nuestros','nuestras','there','hay','be','will','van','a','jugar','ok','okay','so','then','pues','este','um','uh']);
+function parseVoiceSetup(text){
+  const words=voiceWords(text);let count=null;const names=[],ignored=[];
+  words.forEach(w=>{const t=voiceNorm(w);
+    if(/^\d+$/.test(t)||Object.prototype.hasOwnProperty.call(VOICE_NUM,t)){const n=/^\d+$/.test(t)?parseInt(t,10):VOICE_NUM[t];
+      if(count==null&&!names.length&&n>=1&&n<=12)count=n;else ignored.push(w);return;}
+    if(SETUP_SKIP.has(t)){return;}
+    names.push(w.charAt(0).toUpperCase()+w.slice(1));});
+  const problems=[];const seen=new Set();
+  names.forEach(n=>{const k=voiceNorm(n);if(seen.has(k))problems.push(n+' was said twice.');seen.add(k);});
+  names.forEach(n=>{const k=voiceNorm(n);if(VOICE_PUTT.includes(k)||VOICE_FW.includes(k)||VOICE_GR.includes(k)||VOICE_MISS.includes(k))problems.push(n+' is also a scoring word, so that player\'s scores could be misread. A nickname works better.');});
+  if(count!=null&&count!==names.length)problems.push('You said '+count+' players but I heard '+names.length+' name'+(names.length===1?'':'s')+'.');
+  if(!names.length)problems.push('No names were heard.');
+  if(ignored.length)problems.push('Not understood: '+ignored.join(' '));
+  return {count,names,problems};}
+window.parseVoiceSetup=parseVoiceSetup;
+let sRec=null,sListening=false,sText='',sPending=null,sTimer=null,sLeft=0,sErr=false;
+const sBtns=on=>{['setSave','setAgain','setCancel'].forEach(id=>$(id).disabled=!on);};
+function sStop(){clearInterval(sTimer);sTimer=null;$('setSave').textContent='Use these players';}
+function sClear(){sStop();sPending=null;sBtns(false);}
+function setNow(){$('setNow').textContent=players().map(p=>p.name).join(', ')||'none';}
+function setupShow(text){
+  const r=parseVoiceSetup(text);
+  let h=`<p class="note">Heard: “${esc(text)}”</p>`;
+  if(r.names.length)h+=`<ol>${r.names.map(n=>`<li>${esc(n)}</li>`).join('')}</ol>`;
+  if(r.problems.length)h+=`<p class="unused">${r.problems.map(esc).join(' ')}</p>`;
+  $('setOut').innerHTML=h;
+  if(!r.names.length){sClear();$('setAgain').disabled=false;msg('No names heard. Tap the players microphone and try again.','warn');return;}
+  sPending=r;sBtns(true);
+  if(!r.problems.length){sLeft=4;$('setSave').textContent='Using these in '+sLeft+'…';msg(r.names.length+' players heard. Using them by itself, or tap Cancel.','ok');
+    sTimer=setInterval(()=>{sLeft--;if(sLeft<=0)setupSave();else $('setSave').textContent='Using these in '+sLeft+'…';},1000);}
+  else msg('Something did not match, so it waits for you. Tap Use these players, or Try again.','warn');}
+function setupSave(){if(!sPending)return;sStop();$('players').value=sPending.names.join(', ');store('gbVoiceTestPlayers',$('players').value);
+  const n=sPending.names.length;sClear();setNow();msg('Round set up with '+n+' players. Now tap the microphone below and say hole 1.','ok');
+  try{$('mic').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
+function setupListen(){
+  if(sListening){try{sRec.stop();}catch(e){}return;}
+  if(listening){try{rec.stop();}catch(e){}}
+  sClear();sText='';sErr=false;$('setHeard').textContent='';let audio=false;
+  sRec=new SR();sRec.lang=lang;sRec.interimResults=true;sRec.continuous=false;
+  sRec.onaudiostart=()=>{audio=true;};
+  sRec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;sText=t;$('setHeard').textContent=t;};
+  sRec.onerror=e=>{sErr=true;msg(e.error==='audio-capture'||e.error==='aborted'?'The microphone is busy. End any call and try again.':e.error==='not-allowed'?'The microphone was not allowed. In Safari, tap aA, then Website Settings, and allow the microphone.':'Listening stopped ('+e.error+'). Try again.','warn');};
+  sRec.onend=()=>{sListening=false;$('setMic').classList.remove('on');$('setMic').textContent='🎤 Tap and say the players';
+    if(sText.trim()){setupShow(sText.trim());return;}
+    $('setHeard').textContent='(nothing heard)';if(!sErr)msg(audio?'The microphone was on but no words came through. Try again a little louder.':'The microphone never turned on. End any call, make sure this page is open in Safari, and try again.','warn');};
+  try{sRec.start();sListening=true;$('setMic').classList.add('on');$('setMic').textContent='● Listening… tap to stop';msg('Listening. Say how many players and their names.');}
+  catch(e){msg('Could not start listening: '+e.message,'warn');}}
+if(SR)$('setMic').addEventListener('click',setupListen);else $('setMic').disabled=true;
+$('setSave').addEventListener('click',setupSave);
+$('setAgain').addEventListener('click',()=>{sClear();if(SR)setupListen();});
+$('setCancel').addEventListener('click',()=>{sClear();$('setOut').innerHTML='<p class="note">Cancelled. Players not changed.</p>';msg('Cancelled. The players were not changed.');});
+$('players').addEventListener('input',setNow);
+window.voiceSetupHeard=t=>setupShow(t); // for testing without a microphone
 window.voiceHeard=t=>show(t); // for testing without a microphone
-setLang(lang);showHole();renderLog();
+setLang(lang);showHole();renderLog();setNow();
 }</script></body></html>

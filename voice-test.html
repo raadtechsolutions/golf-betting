@@ -31,36 +31,43 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 .tipbox{border-color:var(--warn)}.tipbox ul{margin:6px 0 0;padding-left:20px}
 .holebar{display:flex;align-items:center;gap:10px}.holebar b{font-size:22px}.holebar button{flex:0 0 auto}
 </style></head><body>
-<header><h1>Voice scoring test</h1><p>Say the players to set up the round, then tap the microphone once per hole and say the scores. Each step saves by itself. This page is only for testing. It does not touch your rounds in the app.</p></header>
+<header><h1>Voice scoring test</h1><p>First set up the round by saying the players. Then tap the microphone once per hole and say the scores. Each step saves by itself. This page is only for testing. It does not touch your rounds in the app.</p></header>
 <main>
 <section class="tipbox"><b>Before you start</b>
 <ul><li>End any phone or voice call first. A call keeps the microphone, so this page hears nothing.</li>
 <li>Open this page in Safari itself, not inside another app. To close it there, use Safari's tabs button.</li>
 <li>Siri &amp; Dictation must be on in Settings.</li></ul></section>
-<section id="setupSec"><h2>1. Set up the round</h2>
+<section><div class="row lang"><span class="note" style="flex:1 1 auto">Listen in</span><button type="button" class="ghost" id="en" aria-pressed="true">English</button><button type="button" class="ghost" id="es" aria-pressed="false">Español</button></div>
+<p class="note">Pick the language you say the numbers in. Golf words like putts, fairway and green work in both.</p>
+<p class="msg warn" id="msg" role="status">The page has not started. Reload it in Safari.</p></section>
+
+<div id="scrSetup">
+<section><h2>Set up the round</h2>
 <p class="note">Tap and say how many are playing and their names, for example: "Four players: Rod, Jon, Max and Leo" or "Cuatro jugadores, Rod, Jon, Max y Leo".</p>
 <button type="button" id="setMic" class="big">🎤 Tap and say the players</button>
 <p class="heard" id="setHeard"></p>
 <div id="setOut"></div>
-<div class="row" style="margin-top:10px"><button type="button" id="setSave" disabled>Use these players</button><button type="button" class="ghost" id="setAgain" disabled>Try again</button><button type="button" class="ghost" id="setCancel" disabled>Cancel</button></div>
-<p class="note">Players now: <b id="setNow"></b></p>
-</section>
-<section><h2>2. Score each hole</h2>
+<div class="row" style="margin-top:10px"><button type="button" id="setSave" disabled>Use these players</button><button type="button" class="ghost" id="setAgain" disabled>Try again</button><button type="button" class="ghost" id="setCancel" disabled>Cancel</button></div></section>
+<section><h2>Players</h2><p class="note">Set by voice above. You only need this box to fix a name.</p><p><input id="players" aria-label="Players, separated by commas" value="Rod, Jon, Max, Leo"></p>
+<button type="button" id="goScore" class="big">Start scoring ›</button></section>
+</div>
+
+<div id="scrScore" hidden>
+<section><div class="row"><p style="flex:1 1 200px;margin:0">Players: <b id="setNow"></b></p><button type="button" class="ghost" id="goSetup" style="flex:0 0 auto">‹ Change players</button></div></section>
+<section><h2>Score each hole</h2>
 <div class="holebar"><button class="ghost" id="prev" aria-label="Previous hole">‹</button><b id="holeLbl">Hole 1</b><button class="ghost" id="next" aria-label="Next hole">›</button>
 <div style="flex:1"><label for="par">Par</label><select id="par"><option>3</option><option selected>4</option><option>5</option></select></div></div>
-<div class="row lang" style="margin-top:10px"><span class="note" style="flex:1 1 auto">Listen in</span><button type="button" class="ghost" id="en" aria-pressed="true">English</button><button type="button" class="ghost" id="es" aria-pressed="false">Español</button></div>
 <button type="button" id="mic">🎤 Tap and say the hole</button>
 <p class="heard" id="heard"></p>
-<p class="msg warn" id="msg" role="status">The page has not started. Reload it in Safari.</p>
 </section>
 <section aria-live="polite"><h2>What it heard</h2><div id="out"><p class="note">Nothing yet.</p></div>
 <div class="row" style="margin-top:10px"><button type="button" id="save" disabled>Save</button><button type="button" class="ghost" id="again" disabled>Try again</button><button type="button" class="ghost" id="cancel" disabled>Cancel</button></div></section>
-<section><h2>Players</h2><p><label for="players">Names in your group, separated by commas (set by voice above; you only need this box to fix a name)</label><input id="players" value="Rod, Jon, Max, Leo"></p></section>
 <section><h2>Test log</h2><div class="log" id="log">Nothing saved yet.</div>
 <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="copy">Copy log</button><button type="button" class="ghost" id="reset">Start over</button></div>
 <p class="note" id="copied"></p>
 <p class="note">Paste the log to Claude with anything it got wrong.</p></section>
-<p class="note">Uses the voice reader that is in the app today. On iPhone it needs Safari, and Siri &amp; Dictation turned on in Settings.</p>
+</div>
+<p class="note">Uses the app's voice reader, plus a fix that skips small words like "con", "with" or "in regulation" instead of losing the rest of a player's score. On iPhone it needs Safari, and Siri &amp; Dictation turned on in Settings.</p>
 </main>
 <script>addEventListener('error',e=>{const s=document.getElementById('msg');if(s){s.className='msg warn';s.textContent='The page hit an error: '+(e.message||'unknown');}});</script>
 <script>{
@@ -69,6 +76,8 @@ const VOICE_NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,
 const VOICE_PUTT=['putt','putts','put','puts','pat','pats']; // speech recognition spells it several ways
 const VOICE_MISS=['missed','miss','no','fallo','sin'];       // compared without accents, so "falló" is covered
 const VOICE_FW=['fairway','calle'],VOICE_GR=['green'];
+// Test page only (not yet in the app): small words that are skipped, not treated as an unknown name.
+const VOICE_FILLER=['con','with','and','y','e','in','en','regulation','regulacion','hit','hizo','made','had','tuvo','took','the','el','la','a','de','strokes','stroke','golpes','golpe','tiros','tiro','score','hole','hoyo','got','saco','is','es','for','por','on','um','uh','eh','este','pues'];
 function voiceWords(s){return String(s==null?'':s).match(/[\p{L}\p{M}\p{N}]+/gu)||[];} // punctuation is ignored
 function voiceNorm(w){return w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();} // no case, no accents
 // parseVoiceScores('Rod five, two putts, missed fairway, green',players,4)
@@ -114,6 +123,7 @@ function parseVoiceScores(text,players,par){
     if(VOICE_FW.includes(what)){if(par===3)mark(i,end);else set(cur,'fir',!miss,i,end);i=end;continue;} // no fairway on a par 3: ignored, stays null
     if(VOICE_GR.includes(what)){set(cur,'gir',!miss,i,end);i=end;continue;}
     if(VOICE_MISS.includes(w)||VOICE_PUTT.includes(w)){i++;continue;} // a known word with nothing to attach to: unused
+    if(VOICE_FILLER.includes(w)){mark(i,i+1);i++;continue;} // test page: filler is skipped
     // A word we do not know could be the name of somebody who is not in the round. What comes
     // after it may be that person's score, so nothing more is given to the current player.
     cur=null;i++;}
@@ -223,8 +233,8 @@ function setupShow(text){
     sTimer=setInterval(()=>{sLeft--;if(sLeft<=0)setupSave();else $('setSave').textContent='Using these in '+sLeft+'…';},1000);}
   else msg('Something did not match, so it waits for you. Tap Use these players, or Try again.','warn');}
 function setupSave(){if(!sPending)return;sStop();$('players').value=sPending.names.join(', ');store('gbVoiceTestPlayers',$('players').value);
-  const n=sPending.names.length;sClear();setNow();msg('Round set up with '+n+' players. Now tap the microphone below and say hole 1.','ok');
-  try{$('mic').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
+  const n=sPending.names.length;sClear();setNow();screen('score');msg('Round set up with '+n+' players. Tap the microphone and say hole 1.','ok');}
+function screen(w){const sc=w==='score'&&players().length>0;$('scrSetup').hidden=sc;$('scrScore').hidden=!sc;store('gbVoiceTestScreen',sc?'score':'setup');if(sc)clearPanel();else{sClear();}try{scrollTo(0,0);}catch(e){}}
 function setupListen(){
   if(sListening){try{sRec.stop();}catch(e){}return;}
   if(listening){try{rec.stop();}catch(e){}}
@@ -243,7 +253,9 @@ $('setSave').addEventListener('click',setupSave);
 $('setAgain').addEventListener('click',()=>{sClear();if(SR)setupListen();});
 $('setCancel').addEventListener('click',()=>{sClear();$('setOut').innerHTML='<p class="note">Cancelled. Players not changed.</p>';msg('Cancelled. The players were not changed.');});
 $('players').addEventListener('input',setNow);
+$('goScore').addEventListener('click',()=>{if(!players().length){msg('Say or type at least one player first.','warn');return;}store('gbVoiceTestPlayers',$('players').value);setNow();screen('score');msg('Tap the microphone and say hole '+hole+'.');});
+$('goSetup').addEventListener('click',()=>{if(listening){try{rec.stop();}catch(e){}}screen('setup');msg('Say the players, or fix a name in the box.');});
 window.voiceSetupHeard=t=>setupShow(t); // for testing without a microphone
 window.voiceHeard=t=>show(t); // for testing without a microphone
-setLang(lang);showHole();renderLog();setNow();
+setLang(lang);showHole();renderLog();setNow();screen(load('gbVoiceTestScreen','setup'));if(SR)msg(load('gbVoiceTestScreen','setup')==='score'?'Tap the microphone and say hole '+hole+'.':'Start by saying the players.');
 }</script></body></html>

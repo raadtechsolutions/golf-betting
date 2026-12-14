@@ -18,8 +18,8 @@ input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:
 button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--g);color:#fff;font-weight:600}
 button.ghost{background:transparent;color:var(--g);border:1px solid var(--g)}
 button:disabled{opacity:.45}
-#mic{width:100%;min-height:96px;font-size:24px;border-radius:18px;margin-top:4px}
-#mic.on{background:var(--bad)}
+#mic,.big{width:100%;min-height:96px;font-size:24px;border-radius:18px;margin-top:4px}
+#mic.on,.big.on{background:var(--bad)}.big{min-height:72px;font-size:20px;border-radius:16px}
 .lang button{flex:0 0 auto}.lang button[aria-pressed=true]{background:var(--g);color:#fff}
 .heard{font-size:18px;min-height:28px;margin:10px 0 0}
 .msg{margin:10px 0 0;padding:10px 12px;border-radius:10px;border:2px solid var(--line);font-weight:700}
@@ -28,26 +28,46 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 .q{color:var(--warn);font-weight:800}.unused{color:var(--bad);font-weight:600}
 .log{font-size:14px;white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--bg);border-radius:10px;padding:10px}
 .note{font-size:13px;color:var(--soft)}
+.tipbox{border-color:var(--warn)}.tipbox ul{margin:6px 0 0;padding-left:20px}
 .holebar{display:flex;align-items:center;gap:10px}.holebar b{font-size:22px}.holebar button{flex:0 0 auto}
 </style></head><body>
-<header><h1>Voice scoring test</h1><p>Tap the microphone once, say the hole, and it saves by itself. This page is only for testing. It does not touch your rounds in the app.</p></header>
+<header><h1>Voice scoring test</h1><p>First set up the round by saying the players. Then tap the microphone once per hole and say the scores. Each step saves by itself. This page is only for testing. It does not touch your rounds in the app.</p></header>
 <main>
-<section>
+<section class="tipbox"><b>Before you start</b>
+<ul><li>End any phone or voice call first. A call keeps the microphone, so this page hears nothing.</li>
+<li>Open this page in Safari itself, not inside another app. To close it there, use Safari's tabs button.</li>
+<li>Siri &amp; Dictation must be on in Settings.</li></ul></section>
+<section><div class="row lang"><span class="note" style="flex:1 1 auto">Listen in</span><button type="button" class="ghost" id="en" aria-pressed="true">English</button><button type="button" class="ghost" id="es" aria-pressed="false">Español</button></div>
+<p class="note">Pick the language you say the numbers in. Golf words like putts, fairway and green work in both.</p>
+<p class="msg warn" id="msg" role="status">The page has not started. Reload it in Safari.</p></section>
+
+<div id="scrSetup">
+<section><h2>Set up the round</h2>
+<p class="note">Tap and say how many are playing and their names, for example: "Four players: Rod, Jon, Max and Leo" or "Cuatro jugadores, Rod, Jon, Max y Leo".</p>
+<button type="button" id="setMic" class="big">🎤 Tap and say the players</button>
+<p class="heard" id="setHeard"></p>
+<div id="setOut"></div>
+<div class="row" style="margin-top:10px"><button type="button" id="setSave" disabled>Use these players</button><button type="button" class="ghost" id="setAgain" disabled>Try again</button><button type="button" class="ghost" id="setCancel" disabled>Cancel</button></div></section>
+<section><h2>Players</h2><p class="note">Set by voice above. You only need this box to fix a name.</p><p><input id="players" aria-label="Players, separated by commas" value="Rod, Jon, Max, Leo"></p>
+<button type="button" id="goScore" class="big">Start scoring ›</button></section>
+</div>
+
+<div id="scrScore" hidden>
+<section><div class="row"><p style="flex:1 1 200px;margin:0">Players: <b id="setNow"></b></p><button type="button" class="ghost" id="goSetup" style="flex:0 0 auto">‹ Change players</button></div></section>
+<section><h2>Score each hole</h2>
 <div class="holebar"><button class="ghost" id="prev" aria-label="Previous hole">‹</button><b id="holeLbl">Hole 1</b><button class="ghost" id="next" aria-label="Next hole">›</button>
 <div style="flex:1"><label for="par">Par</label><select id="par"><option>3</option><option selected>4</option><option>5</option></select></div></div>
-<div class="row lang" style="margin-top:10px"><span class="note" style="flex:1 1 auto">Listen in</span><button type="button" class="ghost" id="en" aria-pressed="true">English</button><button type="button" class="ghost" id="es" aria-pressed="false">Español</button></div>
 <button type="button" id="mic">🎤 Tap and say the hole</button>
 <p class="heard" id="heard"></p>
-<p class="msg warn" id="msg" role="status">The page has not started. Reload it in Safari.</p>
 </section>
 <section aria-live="polite"><h2>What it heard</h2><div id="out"><p class="note">Nothing yet.</p></div>
 <div class="row" style="margin-top:10px"><button type="button" id="save" disabled>Save</button><button type="button" class="ghost" id="again" disabled>Try again</button><button type="button" class="ghost" id="cancel" disabled>Cancel</button></div></section>
-<section><h2>Players</h2><p><label for="players">Names in your group, separated by commas</label><input id="players" value="Rod, Jon, Max, Leo"></p></section>
 <section><h2>Test log</h2><div class="log" id="log">Nothing saved yet.</div>
 <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="copy">Copy log</button><button type="button" class="ghost" id="reset">Start over</button></div>
 <p class="note" id="copied"></p>
 <p class="note">Paste the log to Claude with anything it got wrong.</p></section>
-<p class="note">Uses the voice reader that is in the app today. On iPhone it needs Safari, and Siri &amp; Dictation turned on in Settings.</p>
+</div>
+<p class="note">Uses the app's voice reader, plus a fix that skips small words like "con", "with" or "in regulation" instead of losing the rest of a player's score. On iPhone it needs Safari, and Siri &amp; Dictation turned on in Settings.</p>
 </main>
 <script>addEventListener('error',e=>{const s=document.getElementById('msg');if(s){s.className='msg warn';s.textContent='The page hit an error: '+(e.message||'unknown');}});</script>
 <script>{
@@ -56,6 +76,8 @@ const VOICE_NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,
 const VOICE_PUTT=['putt','putts','put','puts','pat','pats']; // speech recognition spells it several ways
 const VOICE_MISS=['missed','miss','no','fallo','sin'];       // compared without accents, so "falló" is covered
 const VOICE_FW=['fairway','calle'],VOICE_GR=['green'];
+// Test page only (not yet in the app): small words that are skipped, not treated as an unknown name.
+const VOICE_FILLER=['con','with','and','y','e','in','en','regulation','regulacion','hit','hizo','made','had','tuvo','took','the','el','la','a','de','strokes','stroke','golpes','golpe','tiros','tiro','score','hole','hoyo','got','saco','is','es','for','por','on','um','uh','eh','este','pues'];
 function voiceWords(s){return String(s==null?'':s).match(/[\p{L}\p{M}\p{N}]+/gu)||[];} // punctuation is ignored
 function voiceNorm(w){return w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();} // no case, no accents
 // parseVoiceScores('Rod five, two putts, missed fairway, green',players,4)
@@ -101,6 +123,7 @@ function parseVoiceScores(text,players,par){
     if(VOICE_FW.includes(what)){if(par===3)mark(i,end);else set(cur,'fir',!miss,i,end);i=end;continue;} // no fairway on a par 3: ignored, stays null
     if(VOICE_GR.includes(what)){set(cur,'gir',!miss,i,end);i=end;continue;}
     if(VOICE_MISS.includes(w)||VOICE_PUTT.includes(w)){i++;continue;} // a known word with nothing to attach to: unused
+    if(VOICE_FILLER.includes(w)){mark(i,i+1);i++;continue;} // test page: filler is skipped
     // A word we do not know could be the name of somebody who is not in the round. What comes
     // after it may be that person's score, so nothing more is given to the current player.
     cur=null;i++;}
@@ -123,7 +146,7 @@ const msg=(t,k)=>{$('msg').textContent=t;$('msg').className='msg'+(k?' '+k:'');}
 function showHole(){$('holeLbl').textContent='Hole '+hole;store('gbVoiceTestHole',hole);}
 function renderLog(){$('log').textContent=log.length?log.join('\n\n'):'Nothing saved yet.';}
 function setLang(l){lang=l;store('gbVoiceTestLang',l);$('en').setAttribute('aria-pressed',l==='en-US');$('es').setAttribute('aria-pressed',l==='es-MX');}
-let rec=null,listening=false,heardText='',pending=null,timer=null,left=0;
+let pending=null,timer=null,left=0;
 const btns=on=>{['save','again','cancel'].forEach(id=>$(id).disabled=!on);};
 function stopTimer(){clearInterval(timer);timer=null;$('save').textContent='Save';}
 function clearPanel(){stopTimer();pending=null;btns(false);}
@@ -147,18 +170,42 @@ function saveNow(){if(!pending)return;stopTimer();const {text,par,ps,r,heard}=pe
   log.push(`Hole ${hole} (par ${par}, ${lang==='es-MX'?'Spanish':'English'}) heard: "${text}"\n→ ${line}${r.unused.length?' | not understood: '+r.unused.join(' · '):''}`);
   store('gbVoiceTestLog',log);renderLog();clearPanel();
   msg('Hole '+hole+' saved. Tap › for the next hole, then the microphone.','ok');}
-function listen(){
-  if(listening){try{rec.stop();}catch(e){}return;}
-  clearPanel();heardText='';$('heard').textContent='';
-  rec=new SR();rec.lang=lang;rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
-  rec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;heardText=t;$('heard').textContent=t;};
-  rec.onerror=e=>{const m={'not-allowed':'The microphone was not allowed. In Safari, tap aA in the address bar, then Website Settings, and allow the microphone.','service-not-allowed':'Speech is turned off. Turn on Siri & Dictation in Settings, then try again.','no-speech':'Nothing was heard. Tap the microphone and speak.','network':'No connection for speech. Try again when you have signal.','audio-capture':'The microphone is busy or missing. End any call and try again.'};
-    msg(m[e.error]||('Listening stopped: '+e.error),'warn');};
-  rec.onend=()=>{listening=false;$('mic').classList.remove('on');$('mic').textContent='🎤 Tap and say the hole';
-    if(heardText.trim())show(heardText.trim());};
-  try{rec.start();listening=true;$('mic').classList.add('on');$('mic').textContent='● Listening… tap to stop';msg('Listening. Say the hole, then stop talking.');}
-  catch(e){msg('Could not start listening: '+e.message,'warn');}
-}
+// One listening session at a time. Each tap makes a fresh recognizer, and the session is closed
+// on whichever comes first: the recognizer's end, a final result, or a short fallback timer,
+// because iPhone Safari does not always send "end". A stuck session used to leave the button
+// thinking it was still listening, so the next tap stopped instead of recording.
+let liveRec=null;
+const ERR_TEXT={'not-allowed':'The microphone was not allowed. In Safari, tap aA in the address bar, then Website Settings, and allow the microphone.','service-not-allowed':'Speech is turned off. Turn on Siri & Dictation in Settings, then try again.','no-speech':'Nothing was heard. Tap the microphone and speak.','network':'No connection for speech. Try again when you have signal.','audio-capture':'The microphone is busy or missing. End any call and try again.','aborted':'Listening was stopped before anything was heard. If you are on a call, end it, then try again.','language-not-supported':'This phone cannot listen in that language. Try the other language button.'};
+function endSession(s,drop){
+  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.force);
+  const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=null;try{r.abort();}catch(e){}}
+  if(liveRec===s)liveRec=null;
+  s.btn.classList.remove('on');s.btn.textContent=s.idle;
+  if(drop)return;
+  const t=s.text.trim();
+  if(t){s.heardEl.textContent=t;s.onText(t);return;}
+  s.heardEl.textContent='(nothing heard)';if(s.onNothing)s.onNothing();
+  if(!s.err)msg(s.audio?'The microphone was on but no words came through. Speak a little louder and closer, then tap the microphone again.':'The microphone never turned on. End any call, make sure this page is open in Safari, and try again.','warn');}
+function hear(o){
+  if(liveRec&&!liveRec.done){const old=liveRec;
+    if(old.btn===o.btn){try{old.rec.stop();}catch(e){}clearTimeout(old.force);old.force=setTimeout(()=>endSession(old),1200);return;} // tap again = stop and use what was heard
+    endSession(old,true);}
+  const s=Object.assign({},o,{text:'',err:false,audio:false,done:false});
+  s.heardEl.textContent='';
+  const r=new SR();s.rec=r;r.lang=lang;r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  r.onaudiostart=()=>{s.audio=true;};
+  r.onresult=e=>{let t='',fin=false;for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true;}
+    s.text=t;s.heardEl.textContent=t;if(fin){clearTimeout(s.force);s.force=setTimeout(()=>endSession(s),700);}};
+  r.onerror=e=>{if(s.done)return;s.err=true;msg(ERR_TEXT[e.error]||('Listening stopped ('+e.error+'). End any call, open the page in Safari, and try again.'),'warn');};
+  r.onend=()=>endSession(s);
+  s.watch=setTimeout(()=>{if(!s.done&&!s.text.trim()){try{r.stop();}catch(e){}s.force=setTimeout(()=>endSession(s),1500);}},10000); // nothing heard in 10 s
+  liveRec=s;
+  const go=()=>{r.start();o.btn.classList.add('on');o.btn.textContent='● Listening… tap to stop';msg(o.prompt);};
+  try{go();}catch(e){try{r.abort();}catch(_){}
+    setTimeout(()=>{if(liveRec!==s||s.done)return;try{go();}catch(e2){s.err=true;msg('Could not start listening ('+e2.message+'). Reload the page and try again.','warn');endSession(s,true);}},400);}}
+function listen(){if(!SR)return;clearPanel();
+  hear({btn:$('mic'),idle:'🎤 Tap and say the hole',heardEl:$('heard'),prompt:'Listening. Say the hole, then stop talking.',onText:show,
+    onNothing:()=>{$('out').innerHTML='<p class="unused">Nothing was heard.</p>';}});}
 if(!SR){$('mic').disabled=true;msg('This browser cannot listen. On iPhone, open this page in Safari, with Siri & Dictation turned on in Settings.','warn');}
 else msg('Ready. Tap the microphone and say the hole.');
 $('mic').addEventListener('click',()=>{if(SR)listen();});
@@ -171,6 +218,52 @@ $('prev').addEventListener('click',()=>{if(hole>1)hole--;showHole();clearPanel()
 $('players').addEventListener('change',()=>store('gbVoiceTestPlayers',$('players').value));
 $('reset').addEventListener('click',()=>{log=[];hole=1;showHole();renderLog();store('gbVoiceTestLog',log);$('copied').textContent='';});
 $('copy').addEventListener('click',()=>{navigator.clipboard.writeText(log.join('\n\n')).then(()=>{$('copied').textContent='Copied.';}).catch(()=>{$('copied').textContent='Copy was blocked. Select the log text and copy it instead.';});});
+/* ---------- Round setup by voice: "four players Rod Jon Max and Leo" ---------- */
+const SETUP_SKIP=new Set(['players','player','jugadores','jugador','people','personas','guys','golfers','are','is','its','it','the','names','name','nombres','nombre','son','somos','we','have','tenemos','and','y','e','with','con','of','de','today','hoy','set','up','round','ronda','for','para','playing','play','juegan','jugamos','juega','they','es','el','la','los','las','a','an','our','nuestros','nuestras','there','hay','be','will','van','a','jugar','ok','okay','so','then','pues','este','um','uh']);
+function parseVoiceSetup(text){
+  const words=voiceWords(text);let count=null;const names=[],ignored=[];
+  words.forEach(w=>{const t=voiceNorm(w);
+    if(/^\d+$/.test(t)||Object.prototype.hasOwnProperty.call(VOICE_NUM,t)){const n=/^\d+$/.test(t)?parseInt(t,10):VOICE_NUM[t];
+      if(count==null&&!names.length&&n>=1&&n<=12)count=n;else ignored.push(w);return;}
+    if(SETUP_SKIP.has(t)){return;}
+    names.push(w.charAt(0).toUpperCase()+w.slice(1));});
+  const problems=[];const seen=new Set();
+  names.forEach(n=>{const k=voiceNorm(n);if(seen.has(k))problems.push(n+' was said twice.');seen.add(k);});
+  names.forEach(n=>{const k=voiceNorm(n);if(VOICE_PUTT.includes(k)||VOICE_FW.includes(k)||VOICE_GR.includes(k)||VOICE_MISS.includes(k))problems.push(n+' is also a scoring word, so that player\'s scores could be misread. A nickname works better.');});
+  if(count!=null&&count!==names.length)problems.push('You said '+count+' players but I heard '+names.length+' name'+(names.length===1?'':'s')+'.');
+  if(!names.length)problems.push('No names were heard.');
+  if(ignored.length)problems.push('Not understood: '+ignored.join(' '));
+  return {count,names,problems};}
+window.parseVoiceSetup=parseVoiceSetup;
+let sPending=null,sTimer=null,sLeft=0;
+const sBtns=on=>{['setSave','setAgain','setCancel'].forEach(id=>$(id).disabled=!on);};
+function sStop(){clearInterval(sTimer);sTimer=null;$('setSave').textContent='Use these players';}
+function sClear(){sStop();sPending=null;sBtns(false);}
+function setNow(){$('setNow').textContent=players().map(p=>p.name).join(', ')||'none';}
+function setupShow(text){
+  const r=parseVoiceSetup(text);
+  let h=`<p class="note">Heard: “${esc(text)}”</p>`;
+  if(r.names.length)h+=`<ol>${r.names.map(n=>`<li>${esc(n)}</li>`).join('')}</ol>`;
+  if(r.problems.length)h+=`<p class="unused">${r.problems.map(esc).join(' ')}</p>`;
+  $('setOut').innerHTML=h;
+  if(!r.names.length){sClear();$('setAgain').disabled=false;msg('No names heard. Tap the players microphone and try again.','warn');return;}
+  sPending=r;sBtns(true);
+  if(!r.problems.length){sLeft=4;$('setSave').textContent='Using these in '+sLeft+'…';msg(r.names.length+' players heard. Using them by itself, or tap Cancel.','ok');
+    sTimer=setInterval(()=>{sLeft--;if(sLeft<=0)setupSave();else $('setSave').textContent='Using these in '+sLeft+'…';},1000);}
+  else msg('Something did not match, so it waits for you. Tap Use these players, or Try again.','warn');}
+function setupSave(){if(!sPending)return;sStop();$('players').value=sPending.names.join(', ');store('gbVoiceTestPlayers',$('players').value);
+  const n=sPending.names.length;sClear();setNow();screen('score');msg('Round set up with '+n+' players. Tap the microphone and say hole 1.','ok');}
+function screen(w){const sc=w==='score'&&players().length>0;$('scrSetup').hidden=sc;$('scrScore').hidden=!sc;store('gbVoiceTestScreen',sc?'score':'setup');if(sc)clearPanel();else{sClear();}try{scrollTo(0,0);}catch(e){}}
+function setupListen(){if(!SR)return;sClear();
+  hear({btn:$('setMic'),idle:'🎤 Tap and say the players',heardEl:$('setHeard'),prompt:'Listening. Say how many players and their names.',onText:setupShow});}
+if(SR)$('setMic').addEventListener('click',setupListen);else $('setMic').disabled=true;
+$('setSave').addEventListener('click',setupSave);
+$('setAgain').addEventListener('click',()=>{sClear();if(SR)setupListen();});
+$('setCancel').addEventListener('click',()=>{sClear();$('setOut').innerHTML='<p class="note">Cancelled. Players not changed.</p>';msg('Cancelled. The players were not changed.');});
+$('players').addEventListener('input',setNow);
+$('goScore').addEventListener('click',()=>{if(!players().length){msg('Say or type at least one player first.','warn');return;}store('gbVoiceTestPlayers',$('players').value);setNow();screen('score');msg('Tap the microphone and say hole '+hole+'.');});
+$('goSetup').addEventListener('click',()=>{endSession(liveRec,true);screen('setup');msg('Say the players, or fix a name in the box.');});
+window.voiceSetupHeard=t=>setupShow(t); // for testing without a microphone
 window.voiceHeard=t=>show(t); // for testing without a microphone
-setLang(lang);showHole();renderLog();
+setLang(lang);showHole();renderLog();setNow();screen(load('gbVoiceTestScreen','setup'));if(SR)msg(load('gbVoiceTestScreen','setup')==='score'?'Tap the microphone and say hole '+hole+'.':'Start by saying the players.');
 }</script></body></html>

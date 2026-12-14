@@ -28,10 +28,15 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 .q{color:var(--warn);font-weight:800}.unused{color:var(--bad);font-weight:600}
 .log{font-size:14px;white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--bg);border-radius:10px;padding:10px}
 .note{font-size:13px;color:var(--soft)}
+.tipbox{border-color:var(--warn)}.tipbox ul{margin:6px 0 0;padding-left:20px}
 .holebar{display:flex;align-items:center;gap:10px}.holebar b{font-size:22px}.holebar button{flex:0 0 auto}
 </style></head><body>
 <header><h1>Voice scoring test</h1><p>Tap the microphone once, say the hole, and it saves by itself. This page is only for testing. It does not touch your rounds in the app.</p></header>
 <main>
+<section class="tipbox"><b>Before you start</b>
+<ul><li>End any phone or voice call first. A call keeps the microphone, so this page hears nothing.</li>
+<li>Open this page in Safari itself, not inside another app. To close it there, use Safari's tabs button.</li>
+<li>Siri &amp; Dictation must be on in Settings.</li></ul></section>
 <section>
 <div class="holebar"><button class="ghost" id="prev" aria-label="Previous hole">‹</button><b id="holeLbl">Hole 1</b><button class="ghost" id="next" aria-label="Next hole">›</button>
 <div style="flex:1"><label for="par">Par</label><select id="par"><option>3</option><option selected>4</option><option>5</option></select></div></div>
@@ -123,7 +128,7 @@ const msg=(t,k)=>{$('msg').textContent=t;$('msg').className='msg'+(k?' '+k:'');}
 function showHole(){$('holeLbl').textContent='Hole '+hole;store('gbVoiceTestHole',hole);}
 function renderLog(){$('log').textContent=log.length?log.join('\n\n'):'Nothing saved yet.';}
 function setLang(l){lang=l;store('gbVoiceTestLang',l);$('en').setAttribute('aria-pressed',l==='en-US');$('es').setAttribute('aria-pressed',l==='es-MX');}
-let rec=null,listening=false,heardText='',pending=null,timer=null,left=0;
+let rec=null,listening=false,heardText='',pending=null,timer=null,left=0,errShown=false,watch=null,gotAudio=false;
 const btns=on=>{['save','again','cancel'].forEach(id=>$(id).disabled=!on);};
 function stopTimer(){clearInterval(timer);timer=null;$('save').textContent='Save';}
 function clearPanel(){stopTimer();pending=null;btns(false);}
@@ -149,13 +154,18 @@ function saveNow(){if(!pending)return;stopTimer();const {text,par,ps,r,heard}=pe
   msg('Hole '+hole+' saved. Tap › for the next hole, then the microphone.','ok');}
 function listen(){
   if(listening){try{rec.stop();}catch(e){}return;}
-  clearPanel();heardText='';$('heard').textContent='';
+  clearPanel();heardText='';errShown=false;gotAudio=false;$('heard').textContent='';
   rec=new SR();rec.lang=lang;rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  rec.onaudiostart=()=>{gotAudio=true;};
   rec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;heardText=t;$('heard').textContent=t;};
-  rec.onerror=e=>{const m={'not-allowed':'The microphone was not allowed. In Safari, tap aA in the address bar, then Website Settings, and allow the microphone.','service-not-allowed':'Speech is turned off. Turn on Siri & Dictation in Settings, then try again.','no-speech':'Nothing was heard. Tap the microphone and speak.','network':'No connection for speech. Try again when you have signal.','audio-capture':'The microphone is busy or missing. End any call and try again.'};
-    msg(m[e.error]||('Listening stopped: '+e.error),'warn');};
-  rec.onend=()=>{listening=false;$('mic').classList.remove('on');$('mic').textContent='🎤 Tap and say the hole';
-    if(heardText.trim())show(heardText.trim());};
+  rec.onerror=e=>{const m={'not-allowed':'The microphone was not allowed. In Safari, tap aA in the address bar, then Website Settings, and allow the microphone.','service-not-allowed':'Speech is turned off. Turn on Siri & Dictation in Settings, then try again.','no-speech':'Nothing was heard. Tap the microphone and speak.','network':'No connection for speech. Try again when you have signal.','audio-capture':'The microphone is busy or missing. End any call and try again.','aborted':'Listening was stopped before anything was heard. If you are on a call, end it, then try again.','language-not-supported':'This phone cannot listen in that language. Try the other language button.'};
+    errShown=true;msg(m[e.error]||('Listening stopped ('+e.error+'). End any call, open the page in Safari, and try again.'),'warn');};
+  rec.onend=()=>{listening=false;clearTimeout(watch);$('mic').classList.remove('on');$('mic').textContent='🎤 Tap and say the hole';
+    if(heardText.trim()){show(heardText.trim());return;}
+    $('heard').textContent='(nothing heard)';
+    $('out').innerHTML='<p class="unused">Nothing was heard.</p>';
+    if(!errShown)msg(gotAudio?'The microphone was on but no words came through. Speak a little louder and closer, then tap the microphone again.':'The microphone never turned on. End any call, make sure this page is open in Safari, and try again.','warn');};
+  clearTimeout(watch);watch=setTimeout(()=>{if(listening&&!heardText.trim()){try{rec.stop();}catch(e){}}},10000); // nothing heard in 10 s: stop and say so
   try{rec.start();listening=true;$('mic').classList.add('on');$('mic').textContent='● Listening… tap to stop';msg('Listening. Say the hole, then stop talking.');}
   catch(e){msg('Could not start listening: '+e.message,'warn');}
 }

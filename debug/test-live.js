@@ -53,6 +53,55 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
     return c.pool===5*n&&Object.keys(c.net).length===n&&Object.values(c.net).every(v=>v===0);})),'CTP with no winner: $0 each for 3, 5 and 9 players');
   const wonSums=(await ctpCase({2:'A',6:'A',10:'B'})).sums;
   ok(same(wonSums,{robin:0,medal:0,ctp:0,total:0}),'CTP with winners: every game and the overall total still add to $0: '+JSON.stringify(wonSums));
+  // Voice scoring 1 of 2 (issue #5): the text heard for one hole → scores per player, straight on the pure parser.
+  // Players in the round: Rod (p1), Jon (p2), Max (p3), Leo (p4). fir/gir: true = hit, false = missed, null = not said / not applicable.
+  const reqs=[];const onReq=r=>reqs.push(r.url());pg.on('request',onReq);
+  const pureBefore=await pg.evaluate(()=>JSON.stringify([state,{...localStorage},document.body.innerHTML]));
+  const VP=[{id:'p1',name:'Rod'},{id:'p2',name:'Jon'},{id:'p3',name:'Max'},{id:'p4',name:'Leo'}];
+  const voice=(text,par,players)=>pg.evaluate(([text,par,players])=>parseVoiceScores(text,players,par),[text,par,players||VP]);
+  const sc=(strokes,putts,fir,gir)=>({strokes,putts,fir,gir});
+  const vcheck=async(text,par,scores,unused,label)=>{const r=await voice(text,par);
+    ok(same(r,{scores,unused}),'voice: '+label+(same(r,{scores,unused})?'':' — got '+JSON.stringify(r)));};
+  const four={p1:sc(5,2,true,true),p2:sc(4,1,false,true),p3:sc(6,3,true,false),p4:sc(5,2,false,false)};
+  await vcheck('Rod five two putts fairway green Jon four one putt missed fairway green Max six three putts fairway missed green Leo five two putts missed fairway missed green',4,four,[],'par 4 in English → Rod 5/2/hit/hit, Jon 4/1/missed/hit, Max 6/3/hit/missed, Leo 5/2/missed/missed, nothing left over');
+  await vcheck('Rod cinco dos putts fairway green Jon cuatro un putt falló fairway green Max seis tres putts calle falló green Leo cinco dos putts sin fairway sin green',4,four,[],'par 4 in Spanish → the same four results, nothing left over');
+  await vcheck('ROD, Cinco. dos PUTTS; fairway, green',4,{p1:sc(5,2,true,true)},[],'mixed languages, capitals and punctuation → Rod 5/2/hit/hit');
+  await vcheck('Rod 5 2 putts fairway green',4,{p1:sc(5,2,true,true)},[],'digits → Rod 5/2/hit/hit');
+  ok(same(await voice('Jon cuatro un putt fallo fairway fallo green',4),await voice('Jon cuatro un putt falló fairway falló green',4))&&same((await voice('Jon cuatro un putt fallo fairway fallo green',4)),{scores:{p2:sc(4,1,false,false)},unused:[]}),'voice: "fallo" without the accent works the same as "falló" (missed)');
+  await vcheck('Rod five Jon four',4,{p1:sc(5,null,null,null),p2:sc(4,null,null,null)},[],'partial → strokes only for Rod and Jon, the rest unknown, Max and Leo absent');
+  await vcheck('Rod three two putts fairway green',3,{p1:sc(3,2,null,true)},[],'par 3 → Rod 3/2, fairway not applicable, green hit');
+  await vcheck('Rod three two putts missed fairway missed green',3,{p1:sc(3,2,null,false)},[],'par 3 → "missed fairway" is ignored too, missed green still counts');
+  await vcheck('Rod five two',4,{p1:sc(5,null,null,null)},['two'],'stray number → Rod strokes 5, putts unknown, "two" not understood');
+  await vcheck('Bob five two putts',4,{},['Bob five two putts'],'name not in the round → nobody gets a score, the text is not understood');
+  ok(same(await voice('',4),{scores:{},unused:[]})&&same(await voice('   ',4),{scores:{},unused:[]})&&same(await voice(null,4),{scores:{},unused:[]})&&same(await voice(undefined,4),{scores:{},unused:[]}),'voice: empty text → empty result, no error');
+  await vcheck('five two putts fairway green',4,{},['five two putts fairway green'],'text with no player name → nobody gets a score');
+  // never guess: the cases the examples above do not reach
+  ok(await pg.evaluate(()=>{const P=[{id:'p1',name:'Rod'}];
+    const en=['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen'];
+    const es=['uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince'];
+    const s=t=>parseVoiceScores('Rod '+t,P,4).scores.p1.strokes;
+    return en.every((w,i)=>s(w)===i+1)&&es.every((w,i)=>s(w)===i+1)&&en.every((w,i)=>s(String(i+1))===i+1)&&s('un')===1&&s('una')===1;}),'voice: strokes as words one–fifteen, uno/un/una–quince and as digits 1–15');
+  ok(await pg.evaluate(()=>['putt','putts','put','puts','pat','pats'].every(w=>{const r=parseVoiceScores('Rod five two '+w,[{id:'p1',name:'Rod'}],4);return r.scores.p1.putts===2&&r.scores.p1.strokes===5&&r.unused.length===0;})),'voice: putt, putts, put, puts, pat and pats all count as the putt word');
+  ok(await pg.evaluate(()=>['missed','miss','no','falló','fallo','sin'].every(w=>{const r=parseVoiceScores('Rod five '+w+' fairway '+w+' green',[{id:'p1',name:'Rod'}],4);return r.scores.p1.fir===false&&r.scores.p1.gir===false&&r.unused.length===0;})
+    &&['missed','miss','no','falló','fallo','sin'].every(w=>parseVoiceScores('Rod five '+w+' calle',[{id:'p1',name:'Rod'}],4).scores.p1.fir===false)),'voice: missed, miss, no, falló, fallo and sin before fairway/calle/green mean missed');
+  await vcheck('Rod five green missed fairway one putt',4,{p1:sc(5,1,false,true)},[],'after the strokes the items can come in any order');
+  await vcheck('Rod sixteen',4,{p1:sc(null,null,null,null)},['sixteen'],'a number outside one–fifteen is not strokes');
+  await vcheck('Rod 52 putts 5',4,{p1:sc(null,null,null,null)},['52 putts 5'],'"5 2" heard as "52" → nothing is assumed, all of it not understood');
+  await vcheck('Rod two putts five',4,{p1:sc(null,2,null,null)},['five'],'a number that is not the first one after the name is not taken as strokes');
+  await vcheck('Rod five missed two putts',4,{p1:sc(5,2,null,null)},['missed'],'"missed" with no fairway or green after it is reported, and nothing is marked missed');
+  await vcheck('Rod five putts',4,{p1:sc(null,5,null,null)},[],'a number directly followed by a putt word is putts, not strokes (strokes stay unknown)');
+  await vcheck('Rod five fairway putts',4,{p1:sc(5,null,true,null)},['putts'],'a putt word with no number right before it is reported, and no putts are made up');
+  await vcheck('Rod five Bob six two putts fairway Jon four',4,{p1:sc(5,null,null,null),p2:sc(4,null,null,null)},['Bob six two putts fairway'],'a name not in the round in the middle → his scores do not go to the player before him');
+  await vcheck('Rod five two putts three putts fairway missed fairway green',4,{p1:sc(5,null,null,true)},['two putts three putts fairway missed fairway'],'the same thing said twice with different values → unknown, both reported');
+  await vcheck('Rod five two putts Jon four Rod two putts green',4,{p1:sc(5,2,null,true),p2:sc(4,null,null,null)},[],'a player named twice: the second part adds to the first, repeating the same value is fine');
+  await vcheck('Rod five Jon four Rod six',4,{p1:sc(null,null,null,null),p2:sc(4,null,null,null)},['five','six'],'a player named twice with two different strokes → strokes unknown, both reported');
+  ok(same(await voice('José María cinco dos putts jose cuatro',4,[{id:'a',name:'José'},{id:'b',name:'José María'}]),{scores:{b:sc(5,2,null,null),a:sc(4,null,null,null)},unused:[]}),'voice: names match without accents or capitals, and the longest name wins');
+  ok(same(await voice('Rod five two putts',4,[{id:'a',name:'Rod'},{id:'b',name:'rod'},{id:'c',name:''}]),{scores:{},unused:['Rod five two putts']}),'voice: two players with the same name cannot be told apart → nobody gets a score');
+  // pure, unused and silent: nothing on the page changes, nothing is fetched, and no screen calls it yet
+  ok(pureBefore===await pg.evaluate(()=>JSON.stringify([state,{...localStorage},document.body.innerHTML]))&&same(VP,[{id:'p1',name:'Rod'},{id:'p2',name:'Jon'},{id:'p3',name:'Max'},{id:'p4',name:'Leo'}]),'voice: parsing changes nothing in the round, on the phone storage or on the screen');
+  pg.off('request',onReq);
+  ok(reqs.length===0,'voice: parsing makes no network call'+(reqs.length?': '+reqs.join(', '):''));
+  ok(html.toString().split('parseVoiceScores(').length-1===2,'voice: the parser is not called from any screen yet (only its definition and the example in its comment)');
   // tabs
   ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'no horizontal overflow at phone width (page fits 390px)');
   ok(await pg.evaluate(()=>getComputedStyle(document.getElementById('importCard')).display==='none'&&getComputedStyle(document.getElementById('liveCard')).display!=='none'),'live tab shown by default, import hidden');

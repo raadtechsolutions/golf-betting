@@ -242,7 +242,7 @@
 </style>
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 4 of v17.4 (microphone + say the players) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 5 of v17.4 (microphone + say the players) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -1359,7 +1359,9 @@ function init(){refresh(['players','scorecard','pairings','ctp','results']);}
 // The rule throughout is "never guess": what was not said stays null, and every word that
 // was not used is handed back so the screen can show it instead of dropping it silently.
 const VOICE_NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,
-  un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15};
+  un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,
+  // PREVIEW: what an iPhone often writes for a spoken number
+  for:4,fore:4,to:2,too:2,won:1,ate:8,tree:3,free:3,sex:6,sinco:5,sinko:5};
 const VOICE_PUTT=['putt','putts','put','puts','pat','pats']; // speech recognition spells it several ways
 const VOICE_MISS=['missed','miss','no','fallo','sin'];       // compared without accents, so "falló" is covered
 const VOICE_FW=['fairway','calle'],VOICE_GR=['green'];
@@ -1380,6 +1382,20 @@ function voiceNorm(w){return w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').t
 //   → {scores:{p1:{strokes:5,putts:2,fir:false,gir:true}},unused:[]}
 // scores has one entry (by player id) per player whose name was heard; unused lists the pieces
 // of text that were not understood, in the words as they were heard.
+// PREVIEW: a phone often spells a name a little differently ("John" for Jon, "Rob" for Rod, "Lio" for Leo).
+// A heard word counts as a player's name when it is one letter off and starts with the same letter,
+// or is a known sound-alike, and is not itself a number or scoring word.
+const VOICE_ALIKE={jon:['john','juan','yon'],juan:['jon','john','wan'],leo:['lio','lee','leon'],rod:['rob','rodd','ron','rot','rodrigo'],max:['mex','mack','macs']};
+function voiceLev1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;
+  let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++d>1)return false;
+    if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}}
+  return d+(a.length-i)+(b.length-j)<=1;}
+function voiceNameClose(heard,name){
+  if(heard==null||!name)return false;if(heard===name)return true;
+  const reserved=[...Object.keys(VOICE_NUM),...VOICE_PUTT,...VOICE_MISS,...VOICE_FW,...VOICE_GR,...VOICE_ZERO,...VOICE_SKIP,...VOICE_ART];
+  if(reserved.includes(heard))return false;
+  if((VOICE_ALIKE[name]||[]).includes(heard))return true;
+  return name.length>=3&&heard.length>=3&&heard[0]===name[0]&&voiceLev1(heard,name);}
 function parseVoiceScores(text,players,par){
   const words=voiceWords(text),tok=words.map(voiceNorm),used=words.map(()=>false); // used: true, false, or null for a skipped small word
   const names=(players||[]).map(p=>({id:p.id,t:voiceWords(p.name).map(voiceNorm)})).filter(n=>n.t.length);
@@ -1389,6 +1405,8 @@ function parseVoiceScores(text,players,par){
   // the round) cannot be told apart, so id is null and nobody gets what follows.
   const nameAt=i=>{let len=0,ids=[];
     names.forEach(n=>{if(!n.t.every((w,k)=>tok[i+k]===w))return;
+      if(n.t.length>len){len=n.t.length;ids=[n.id];}else if(n.t.length===len)ids.push(n.id);});
+    if(!len)names.forEach(n=>{if(!n.t.every((w,k)=>voiceNameClose(tok[i+k],w)))return; // PREVIEW: "John" for Jon, "Rob" for Rod
       if(n.t.length>len){len=n.t.length;ids=[n.id];}else if(n.t.length===len)ids.push(n.id);});
     return len?{len,id:ids.length===1?ids[0]:null}:null;};
   const isNum=w=>/^\d+$/.test(w)||Object.prototype.hasOwnProperty.call(VOICE_NUM,w)||w==='zero'||w==='cero';
@@ -1451,7 +1469,11 @@ function parseVoiceScores(text,players,par){
 // panel saves by itself only when every player heard has strokes and no word was left over.
 const VOICE_LANG_KEY='gbVoiceLang'; // 'en-US' or 'es-MX'. A key of its own: gbRounds, gbLive and gbTab are not touched
 let VOICE_SAVE_MS=4000;             // countdown before a clean hole saves by itself (the checks shorten it)
-let VOICE_FINAL_MS=700,VOICE_QUIET_MS=10000,VOICE_IDLE_MS=5000,VOICE_RETRY_MS=400,VOICE_NOAUDIO_MS=5000,VOICE_STOP_MS=600; // listening timers, see voiceListen
+let VOICE_FINAL_MS=700,VOICE_QUIET_MS=10000,VOICE_IDLE_MS=5000,VOICE_RETRY_MS=400,VOICE_NOAUDIO_MS=5000,VOICE_STOP_MS=600,VOICE_PAUSE_MS=2000,VOICE_MAX_MS=30000;
+// PREVIEW: listening keeps going through the short pauses between players and ends 2 s after the last words
+function voiceJoin(e){const seg=[];for(let i=0;i<e.results.length;i++){const t=String(e.results[i][0].transcript||'').trim();if(!t)continue;
+  if(seg.length&&t.toLowerCase().startsWith(seg[seg.length-1].toLowerCase()))seg[seg.length-1]=t;else seg.push(t);} // some phones repeat the earlier words in each new piece
+  return seg.join(' ');} // listening timers, see voiceListen
 let voiceSes=null;     // the one listening session: {hi,rec,text,fin,err,audio,done,watch,idle,force}
 let voicePend=null;    // what the confirm panel shows: {text,hi,par,res,lose,auto,scroll,left,last,timer}
 let voiceNote=null;    // short message under the button: {hi,text,kind}
@@ -1479,7 +1501,7 @@ function voicePaint(){ // updates the bar in place: words arrive several times a
   const on=!!voiceSes,b=bar.querySelector('.voice-btn'),m=bar.querySelector('.voice-msg'),lang=voiceLang();
   b.classList.toggle('on',on);b.textContent=on?(voiceSes.stopping?'Stopping…':'● Listening… tap to stop'):'🎤 Speak scores';
   bar.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
-  const note=on?{text:voiceSes.text||'Listening. Say the scores for this hole, then stop talking.',kind:''}
+  const note=on?{text:voiceSes.text||'Listening. Say the scores for this hole. It stops 2 seconds after you finish, or tap to stop.',kind:''}
     :(voiceNote&&state.live&&voiceNote.hi===state.live.hole?voiceNote:{text:'',kind:''});
   m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';
   const lh=bar.querySelector('.live-heard');if(lh){const t=!on&&note.heard?'Heard: “'+note.heard+'”':'';lh.textContent=t;lh.style.display=t?'':'none';}}
@@ -1501,26 +1523,28 @@ function voiceListen(){
   const SR=voiceSR();if(!SR||!isLive())return;
   voiceClose();if(voiceSes)voiceEnd(voiceSes,true);
   const s={hi:state.live.hole,rec:null,text:'',fin:false,err:null,audio:false,done:false};
-  const r=new SR();s.rec=r;r.lang=voiceLang();r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  const r=new SR();s.rec=r;r.lang=voiceLang();r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
   const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),1500);},ms);
   r.onaudiostart=r.onsoundstart=r.onspeechstart=()=>{s.audio=true;};
   r.onresult=e=>{if(s.done)return;let t='',fin=false;s.audio=true;
-    for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true;}
-    s.text=t;clearTimeout(s.idle);
-    if(fin){s.fin=true;clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),VOICE_FINAL_MS);}
+    for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)fin=true;}
+    t=voiceJoin(e);s.text=t;clearTimeout(s.idle);
+    if(fin)s.fin=true;
+    if(t.trim()){s.idle=quiet(VOICE_PAUSE_MS);voicePaint();return;}
     else s.idle=quiet(VOICE_IDLE_MS); // words came, then silence, and the phone never said it was done
     voicePaint();};
   r.onerror=e=>{if(s.done)return;s.err=(e&&e.error)||'error';clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),300);}; // an error ends the session at once, so the button is free again
   r.onend=()=>voiceEnd(s);
   s.noaudio=setTimeout(()=>{if(s.done||s.audio||s.text)return;s.err=s.err||'busy';voiceEnd(s);},VOICE_NOAUDIO_MS); // no sound at all: the microphone is most likely held by a call
   s.watch=setTimeout(()=>{if(!s.text.trim())quiet(0);},VOICE_QUIET_MS); // 10 seconds with no words at all
+  s.max=setTimeout(()=>quiet(0),VOICE_MAX_MS);
   voiceSes=s;voiceNote=null;
   try{r.start();}catch(e){ // the previous recognizer is still letting go of the microphone: abort and start again, once
     r.onend=null;try{r.abort();}catch(_){} // an "end" caused by this abort must not close the session before the retry
     setTimeout(()=>{if(voiceSes!==s||s.done)return;r.onend=()=>voiceEnd(s);try{r.start();}catch(e2){s.err='could not start';voiceEnd(s);}},VOICE_RETRY_MS);}
   voicePaint();}
 function voiceEnd(s,drop){
-  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);clearTimeout(s.noaudio);
+  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);clearTimeout(s.noaudio);clearTimeout(s.max);
   const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=r.onsoundstart=r.onspeechstart=null;try{r.abort();}catch(e){}}
   if(voiceSes===s)voiceSes=null;
   const t=s.text.trim();
@@ -1623,13 +1647,15 @@ function voiceShowPanel(fresh){ // the slide-up animation only plays when the pa
 
 
 /* ---- PREVIEW: say the players before the round starts (same rules as voice-test.html) ---- */
-const SETUP_SKIP=new Set(['players','player','jugadores','jugador','people','personas','guys','golfers','are','is','its','it','the','names','name','nombres','nombre','son','somos','we','have','tenemos','and','y','e','with','con','of','de','today','hoy','set','up','round','ronda','for','para','playing','play','juegan','jugamos','juega','they','es','el','la','los','las','a','an','our','nuestros','nuestras','there','hay','be','will','van','jugar','ok','okay','so','then','pues','este','um','uh']);
+const SETUP_SKIP=new Set(['players','player','jugadores','jugador','people','personas','guys','golfers','are','is','its','it','the','names','name','nombres','nombre','son','somos','we','have','tenemos','and','y','e','with','con','of','de','today','hoy','set','up','round','ronda','for','para','playing','play','juegan','jugamos','juega','they','es','el','la','los','las','a','an','our','nuestros','nuestras','there','hay','be','will','van','jugar','ok','okay','so','then','pues','este','um','uh',
+  'hi','hello','hey','yes','yeah','no','now','let','lets','s','go','start','begin','i','me','my','you','your','this','that','what','first','hole','please','add','called','named','but','just','like','was','eh','mm','hmm','test','testing',
+  'llamados','llaman','se','mi','yo','vamos','ahora','empezar','empieza','primer','primero','hoyo','por','favor','agrega','prueba','probando','pero','como','que']);
 function parseVoiceSetup(text){
   const words=voiceWords(text);let count=null;const names=[],ignored=[];
   words.forEach(w=>{const t=voiceNorm(w);
     if(/^\d+$/.test(t)||Object.prototype.hasOwnProperty.call(VOICE_NUM,t)){const n=/^\d+$/.test(t)?parseInt(t,10):VOICE_NUM[t];
       if(count==null&&!names.length&&n>=1&&n<=12)count=n;else ignored.push(w);return;}
-    if(SETUP_SKIP.has(t))return;
+    if(SETUP_SKIP.has(t)||t.length<2)return; // small and common words are never names
     names.push(w.charAt(0).toUpperCase()+w.slice(1));});
   const problems=[],seen=new Set();
   names.forEach(n=>{const k=voiceNorm(n);if(seen.has(k))problems.push(n+' was said twice.');seen.add(k);});
@@ -1639,11 +1665,10 @@ function parseVoiceSetup(text){
   if(ignored.length)problems.push('Not understood: '+ignored.join(' '));
   return {count,names,problems};}
 let setupSes=null,setupPend=null,setupNote=null;
-const SETUP_SAVE_S=4;
 function setupHtml(){
   if(!voiceSR())return '';
   return `<div id="setupVoice" class="setupvoice">
-    <p class="hint"><b>Who's playing?</b> Tap the microphone and say how many players and their names, for example “four players, Rod, Jon, Max, Leo”. Or type the names below.</p>
+    <p class="hint"><b>Who's playing?</b> Tap the microphone and say the players' names, for example “four players, Rod, Jon, Max, Leo”. The names go into the boxes below, where you can fix, remove or add any. Nothing starts until you tap ▶ Start round.</p>
     <div class="voicebar"><button class="voice-btn" id="setupBtn" onclick="setupTap()">🎤 Say the players</button>
     <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}');setupPaint()">${t}</button>`).join('')}</div></div>
     <p class="voice-msg" id="setupMsg" role="status"></p><div class="setup-out" id="setupOut"></div></div>`;}
@@ -1652,14 +1677,13 @@ function setupPaint(){
   const on=!!setupSes,b=document.getElementById('setupBtn'),m=document.getElementById('setupMsg'),out=document.getElementById('setupOut'),lang=voiceLang();
   b.classList.toggle('on',on);b.textContent=on?(setupSes.stopping?'Stopping…':'● Listening… tap to stop'):'🎤 Say the players';
   box.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
-  const note=on?{text:setupSes.text?'Hearing: “'+setupSes.text+'”':'Listening. Say how many players and their names, then stop talking.',kind:''}:(setupNote||{text:'',kind:''});
+  const note=on?{text:setupSes.text?'Hearing: “'+setupSes.text+'”':'Listening. Say the names of the players. It stops 2 seconds after you finish, or tap to stop.',kind:''}:(setupNote||{text:'',kind:''});
   m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';
   const v=setupPend;
   if(!v){out.innerHTML='';return;}
   out.innerHTML=`<p class="vp-heard">Heard: “${esc(v.text)}”</p>
-    ${v.r.names.length?`<ol>${v.r.names.map(n=>`<li>${esc(n)}</li>`).join('')}</ol>`:''}
     ${v.r.problems.length?`<p class="vp-unused">${v.r.problems.map(esc).join(' ')}</p>`:''}
-    <div class="vp-bar" style="margin-top:10px"><button id="setupUse" onclick="setupApply()" ${v.r.names.length?'':'disabled'}>${v.left!=null?'Starting in '+v.left+'…':'Use these players'}</button><button class="ghost" onclick="setupAgain()">Try again</button><button class="ghost" onclick="setupCancel()">Cancel</button></div>`;}
+    <div class="vp-bar" style="margin-top:10px"><button class="ghost" id="setupAgainBtn" onclick="setupAgain()">🎤 Say again</button>${v.prev?'<button class="ghost" id="setupUndoBtn" onclick="setupCancel()">Undo names</button>':''}</div>`;}
 function setupTap(){
   if(!voiceSR()||isLive())return;
   if(setupSes){const s=setupSes;if(s.stopping)return;s.stopping=true;try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),VOICE_STOP_MS);setupPaint();return;}
@@ -1668,26 +1692,28 @@ function setupListen(){
   const SR=voiceSR();if(!SR||isLive())return;
   setupStop();if(setupSes)setupEnd(setupSes,true);
   const s={rec:null,text:'',fin:false,err:null,audio:false,done:false};
-  const r=new SR();s.rec=r;r.lang=voiceLang();r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  const r=new SR();s.rec=r;r.lang=voiceLang();r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
   const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),1500);},ms);
   r.onaudiostart=r.onsoundstart=r.onspeechstart=()=>{s.audio=true;};
   r.onresult=e=>{if(s.done)return;let t='',fin=false;s.audio=true;
-    for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true;}
-    s.text=t;clearTimeout(s.idle);
-    if(fin){s.fin=true;clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),VOICE_FINAL_MS);}
+    for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)fin=true;}
+    t=voiceJoin(e);s.text=t;clearTimeout(s.idle);
+    if(fin)s.fin=true;
+    if(t.trim()){s.idle=quiet(VOICE_PAUSE_MS);setupPaint();return;}
     else s.idle=quiet(VOICE_IDLE_MS);
     setupPaint();};
   r.onerror=e=>{if(s.done)return;s.err=(e&&e.error)||'error';clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),300);}; // an error ends the session at once, so the button is free again
   r.onend=()=>setupEnd(s);
   s.noaudio=setTimeout(()=>{if(s.done||s.audio||s.text)return;s.err=s.err||'busy';setupEnd(s);},VOICE_NOAUDIO_MS); // no sound at all: the microphone is most likely held by a call
   s.watch=setTimeout(()=>{if(!s.text.trim())quiet(0);},VOICE_QUIET_MS);
+  s.max=setTimeout(()=>quiet(0),VOICE_MAX_MS);
   setupSes=s;setupNote=null;setupPend=null;
   try{r.start();}catch(e){
     r.onend=null;try{r.abort();}catch(_){}
     setTimeout(()=>{if(setupSes!==s||s.done)return;r.onend=()=>setupEnd(s);try{r.start();}catch(e2){s.err='could not start';setupEnd(s);}},VOICE_RETRY_MS);}
   setupPaint();}
 function setupEnd(s,drop){
-  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);clearTimeout(s.noaudio);
+  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);clearTimeout(s.noaudio);clearTimeout(s.max);
   const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=r.onsoundstart=r.onspeechstart=null;try{r.abort();}catch(e){}}
   if(setupSes===s)setupSes=null;
   if(drop||isLive()){setupPaint();return;}
@@ -1698,32 +1724,30 @@ function setupEnd(s,drop){
     :(s.audio||s.err==='no-speech'?'The microphone was on but no words came through. Speak closer to the phone and tap again.'
     :'The microphone did not turn on. It may be busy: end any phone or Claude call, then tap again.'))).replace(' Nothing was saved.','')};
   setupPaint();}
-function setupStop(){if(setupPend)clearInterval(setupPend.timer);setupPend=null;}
+function setupStop(){setupPend=null;}
+// What was heard fills the player boxes below; the round starts only when ▶ Start round is tapped.
 function setupShow(text){
-  setupStop();
-  const r=parseVoiceSetup(text),clean=r.names.length>0&&!r.problems.length;
-  setupPend={text,r,left:clean?SETUP_SAVE_S:null,timer:null};
-  setupNote=!r.names.length?{kind:'warn',text:'No names were heard. Tap the microphone and try again.'}
-    :(clean?{kind:'ok',text:r.names.length+' players heard. Starting the round by itself, or tap Cancel.'}
-    :{kind:'warn',text:'Something did not match, so it waits for you. Tap Use these players, or Try again.'});
-  if(clean)setupPend.timer=setInterval(()=>{const v=setupPend;if(!v||v.left==null)return;if(document.hidden)return;v.left--;if(v.left<=0)setupApply();else setupPaint();},1000);
+  const r=parseVoiceSetup(text);
+  setupPend={text,r,prev:null};
+  if(!r.names.length){setupNote={kind:'warn',text:'No names were heard. Tap 🎤 Say again, or type the names below.'};setupPaint();return;}
+  setupPend.prev=state.players.map(p=>({...p}));
+  setupFill(r.names);
+  setupNote={kind:r.problems.length?'warn':'ok',text:r.names.length+' name'+(r.names.length===1?'':'s')+' put in the boxes below. Fix, remove or add any, then tap ▶ Start round.'};
   setupPaint();}
-function setupAgain(){setupStop();setupNote=null;setupListen();}
-function setupCancel(){setupStop();setupNote={kind:'',text:'Cancelled. The players were not changed.'};setupPaint();}
-function setupApply(){
-  const v=setupPend;if(!v||!v.r.names.length||isLive())return;
-  setupStop();
+function setupFill(names){
   const old=state.players,taken=new Set();
-  state.players=v.r.names.map(n=>{const m=old.find(p=>voiceNorm(p.name)===voiceNorm(n)&&!taken.has(p.id));
+  state.players=names.map(n=>{const m=old.find(p=>voiceNorm(p.name)===voiceNorm(n)&&!taken.has(p.id));
     if(m){taken.add(m.id);return {...m,name:n};} // same name as before keeps its handicap
     return {id:'p'+state.nextId++,name:n,handicap:0};});
   Object.keys(state.ctpWinners||{}).forEach(k=>{if(!state.players.find(p=>p.id===state.ctpWinners[k]))delete state.ctpWinners[k];});
   customPairs=false;
-  setupNote={kind:'ok',text:'Players set: '+state.players.map(p=>p.name).join(', ')+'.'};
-  refresh(['players','scorecard','pairings','ctp','results']);
-  startLive();
-  if(isLive()){voiceNote={hi:0,kind:'ok',text:'Round started with '+state.players.map(p=>p.name).join(', ')+'. Tap Speak scores and say hole 1.'};renderLive();}
-  else{setupNote={kind:'warn',text:'Players set. The last round\'s scores are still here: tap ▶ Start round twice to clear them and start.'};setupPaint();}}
+  refresh(['players','scorecard','pairings','ctp','results']);}
+function setupAgain(){setupNote=null;setupListen();}
+function setupCancel(){ // Undo names: put back the players from before this listening
+  const v=setupPend;if(!v||!v.prev)return;
+  state.players=v.prev;setupPend=null;customPairs=false;
+  setupNote={kind:'',text:'Names put back as they were.'};
+  refresh(['players','scorecard','pairings','ctp','results']);}
 let newRoundArmed=false;
 function liveNewRound(){ // PREVIEW: drop the round in progress and go back to the setup screen (two taps, scores are lost)
   if(!isLive())return;

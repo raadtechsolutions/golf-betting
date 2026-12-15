@@ -205,6 +205,29 @@
   .dots-chip button { width:34px; height:34px; border-radius:50%; background:#fff; color:#1f3a5a; font-size:20px; padding:0; line-height:1; }
   .dots-chip button:hover { background:#fff; }
   .dots-chip b { min-width:16px; text-align:center; font-size:16px; }
+  /* ---- live: voice scoring (Speak scores button, EN / ES switch, confirm panel) ---- */
+  .voicebar { display:flex; gap:10px; align-items:center; margin-top:10px; }
+  .voice-btn { flex:1; min-width:0; min-height:48px; font-size:16px; border-radius:12px; }
+  .voice-btn.on, .voice-btn.on:hover { background:var(--red); }
+  .voice-lang { margin-top:0; flex:none; }
+  .voice-lang button { padding:0 13px; min-height:44px; font-weight:700; }
+  .voice-msg { font-size:13px; color:var(--ink-soft); margin:6px 0 0; overflow-wrap:anywhere; }
+  .voice-msg.warn { color:var(--amber); font-weight:600; }
+  .voice-msg.ok { color:var(--green-700); font-weight:600; }
+  body.voice-open { overflow:hidden; }
+  #voicePanel { position:fixed; inset:0; z-index:21; }
+  #voicePanel.anim .sheet-panel { animation:sheetUp .18s ease-out; }
+  #voicePanel h3 { margin:0 0 4px; font-size:16px; }
+  #voicePanel td:first-child, #voicePanel th:first-child { text-align:left; }
+  #voicePanel td { padding:8px 6px; font-size:15px; }
+  .vp-heard { margin:0 0 10px; color:var(--ink-soft); overflow-wrap:anywhere; }
+  .vp-q { display:inline-block; min-width:24px; background:var(--amber-bg); color:var(--amber); font-weight:800; border-radius:6px; padding:0 6px; }
+  .vp-was { color:var(--ink-soft); font-size:12px; font-weight:400; }
+  .vp-off td { color:var(--ink-soft); }
+  .vp-unused { color:var(--red); font-weight:600; margin:10px 0 0; overflow-wrap:anywhere; }
+  .vp-bar { display:flex; gap:8px; margin-top:12px; }
+  .vp-bar button { flex:1; min-width:0; min-height:48px; padding:8px 6px; }
+  .vp-bar button:disabled { opacity:.4; cursor:default; }
   @media (max-width:420px){ .vcol{width:68px;} .vcol button{width:52px;height:52px;} .vval{font-size:34px;} .tee-pad{width:150px;height:150px;} .tee-arrow.n,.tee-arrow.s{left:49px;} .tee-arrow.w,.tee-arrow.e{top:53px;} .hit-big{width:74px;height:74px;font-size:17px;} .enter-btn{height:56px;font-size:17px;padding:0 16px;} }
   @media (max-width:640px){ body{font-size:14px;} input.score-in{width:38px;} }
 </style>
@@ -323,8 +346,8 @@
   </section>
 
   <p class="footer-note">All pools zero-sum: what winners collect equals what the group put in. Robin settles directly between players at the $/point rate on point differences. If screenshot import can't start (no internet or a blocked network), scores can always be entered by hand.</p>
-  <div class="footer-note" style="margin-top:6px"><b>v17.3</b> — Closest to the pin: if nobody wins a par 3, everyone gets their bet back (before, every player was charged and nobody was paid); this also applies to rounds already saved, in the list and when opened
-    <details class="verhist"><summary>Version history</summary><div><b>v17.2</b> — dots are played off the lowest handicap: each player shows "• used/expected" (handicap − lowest) and the app warns when a player has too many; Saved tab gets Export / Restore backup · <b>v17.1</b> — Saved tab is just the archive: no working sections underneath; opening a round shows its results and scorecard read-only ("Edit in Play tab" to change it) · <b>v17</b> — one player list (in the Play tab; the Import tab shows the players read from the card), Round setup shows only the settings of the games ticked, read-only Grint-style scorecard summary at the bottom ("Fix a cell" for import corrections), CTP picked on the par-3 score sheet · <b>v16.4</b> — saved rounds moved to a third tab · <b>v16.3</b> — player name/handicap fields no longer need a second tap after editing another one · <b>v16.2</b> — two tabs at the top (Enter as you play / Import from Grint); player names and handicaps editable right in the live tab, before and during the round · <b>v16.1</b> — live round screen redesigned Grint-style: player list with Add Score, score sheet with big Score/Putts steppers, tee-shot pad (HIT or missed direction), green, dots and closest-to-pin; Enter moves to the next player · <b>v16</b> — live round: enter each hole on the course (strokes, putts, dots, fairway, green, CTP) and see Robin/Medal/CTP money update after every hole; autosaves on the phone and resumes if the page reloads · <b>v15.1</b> — GIR% totals must be a valid ninth (11%, 22%…) or they're ignored; mismatch warnings quote the text actually read · <b>v15</b> — player rows must look like players (phantom rows from misread stat labels can't appear); misread stat labels (e.g. GIR%) located from their neighbours instead of dropping the stat · <b>v14</b> — self-verifying import: fairways &amp; greens checked against the card's printed totals, dots cross-checked between players, per-player ✓/⚠ summary · Robin warns loudly when a variable is skipped for missing data</div></details></div>
+  <div class="footer-note" style="margin-top:6px"><b>v17.4</b> — say the scores instead of tapping them: on a live hole tap "🎤 Speak scores" (English or Spanish), check what was heard for each player, and it saves by itself after 4 seconds when everything was clear, or waits for Save when something was not
+    <details class="verhist"><summary>Version history</summary><div><b>v17.3</b> — Closest to the pin: if nobody wins a par 3, everyone gets their bet back (before, every player was charged and nobody was paid); this also applies to rounds already saved, in the list and when opened · <b>v17.2</b> — dots are played off the lowest handicap: each player shows "• used/expected" (handicap − lowest) and the app warns when a player has too many; Saved tab gets Export / Restore backup · <b>v17.1</b> — Saved tab is just the archive: no working sections underneath; opening a round shows its results and scorecard read-only ("Edit in Play tab" to change it) · <b>v17</b> — one player list (in the Play tab; the Import tab shows the players read from the card), Round setup shows only the settings of the games ticked, read-only Grint-style scorecard summary at the bottom ("Fix a cell" for import corrections), CTP picked on the par-3 score sheet · <b>v16.4</b> — saved rounds moved to a third tab · <b>v16.3</b> — player name/handicap fields no longer need a second tap after editing another one · <b>v16.2</b> — two tabs at the top (Enter as you play / Import from Grint); player names and handicaps editable right in the live tab, before and during the round · <b>v16.1</b> — live round screen redesigned Grint-style: player list with Add Score, score sheet with big Score/Putts steppers, tee-shot pad (HIT or missed direction), green, dots and closest-to-pin; Enter moves to the next player · <b>v16</b> — live round: enter each hole on the course (strokes, putts, dots, fairway, green, CTP) and see Robin/Medal/CTP money update after every hole; autosaves on the phone and resumes if the page reloads · <b>v15.1</b> — GIR% totals must be a valid ninth (11%, 22%…) or they're ignored; mismatch warnings quote the text actually read · <b>v15</b> — player rows must look like players (phantom rows from misread stat labels can't appear); misread stat labels (e.g. GIR%) located from their neighbours instead of dropping the stat · <b>v14</b> — self-verifying import: fairways &amp; greens checked against the card's printed totals, dots cross-checked between players, per-player ✓/⚠ summary · Robin warns loudly when a variable is skipped for missing data</div></details></div>
 </main>
 
 <script>
@@ -1200,6 +1223,7 @@ function initials(name){return String(name).trim().split(/\s+/).map(w=>w[0]||'')
 function renderLive(){
   const wrap=document.getElementById('liveWrap');if(!wrap)return;
   renderSheet();
+  voiceSync();
   const[top,rest]=liveShell();
   if(!state.live){
     const n=state.players.length;
@@ -1226,6 +1250,7 @@ function renderLive(){
   html+=`<div style="text-align:right;margin-top:4px"><button class="ghost small" onclick="toggleLivePlayers()">${livePlayersOpen?'Done':'✎ Players'}</button></div>`;
   top.innerHTML=html;html='';
   renderLiveEditor(livePlayersOpen);
+  html+=voiceBarHtml();
   html+='<div class="plist">';
   state.players.forEach(p=>{
     const s=state.scores[p.id][hi];const run=playerRunning(p.id);const pi=pairOf[p.id];
@@ -1234,8 +1259,9 @@ function renderLive(){
     let summary='';
     if(entered){
       const bits=[`<b>${s.strokes}</b>`,s.putts!=null?`${s.putts} putt${s.putts===1?'':'s'}`:'<span class="warn">putts?</span>'];
-      if(par!==3)bits.push(s.fir?'FW ✓':'FW ✗');
-      bits.push(s.gir?'GR ✓':'GR ✗');
+      // null = not recorded (a hole spoken without saying it): shown as unknown, never as a miss
+      if(par!==3)bits.push(s.fir==null?'<span class="warn">FW ?</span>':(s.fir?'FW ✓':'FW ✗'));
+      bits.push(s.gir==null?'<span class="warn">GR ?</span>':(s.gir?'GR ✓':'GR ✗'));
       if(s.dots)bits.push(`•${s.dots}`);
       if(state.ctpWinners[hi]===p.id)bits.push('🎯');
       summary=bits.join(' · ');
@@ -1286,6 +1312,7 @@ function renderLive(){
   }
   html+='</div>';
   rest.innerHTML=html;
+  voicePaint();
 }
 function ordSuffix(n){const v=n%100;if(v>=11&&v<=13)return 'th';return['th','st','nd','rd'][n%10]||'th';}
 
@@ -1306,7 +1333,7 @@ function init(){refresh(['players','scorecard','pairings','ctp','results']);}
 /* ===================== VOICE (one spoken hole → scores) ===================== */
 // The "understanding" half of voice scoring: turns the text a phone heard for ONE hole into
 // scores per player. Pure like ENGINE (no DOM, no `state`, no saving) so it can be tested
-// directly. Nothing calls it yet: the microphone and the confirm screen come later.
+// directly. The microphone and the confirm panel that use it are further down this section.
 // English and Spanish are accepted together because the group mixes them in one sentence.
 // The rule throughout is "never guess": what was not said stays null, and every word that
 // was not used is handed back so the screen can show it instead of dropping it silently.
@@ -1315,6 +1342,13 @@ const VOICE_NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,
 const VOICE_PUTT=['putt','putts','put','puts','pat','pats']; // speech recognition spells it several ways
 const VOICE_MISS=['missed','miss','no','fallo','sin'];       // compared without accents, so "falló" is covered
 const VOICE_FW=['fairway','calle'],VOICE_GR=['green'];
+const VOICE_ZERO=['zero','cero','0','no'];                   // only before a putt word: "no putts" is a chip-in
+// Small words people put around the scores ("Rod cinco con dos putts, green in regulation").
+// They are stepped over as if they had not been said. Before this, any of them ended the
+// player's part like an unknown name and the rest of his score was lost. "for" and "por" are
+// left out on purpose: that is how a phone often hears "four".
+const VOICE_SKIP=['con','with','and','y','e','in','en','on','regulation','regulacion','hit','hizo','made','had','tuvo','took','got','saco',
+  'the','el','la','a','an','de','is','es','strokes','stroke','golpes','golpe','tiros','tiro','score','hole','hoyo','um','uh','eh','este','pues'];
 function voiceWords(s){return String(s==null?'':s).match(/[\p{L}\p{M}\p{N}]+/gu)||[];} // punctuation is ignored
 function voiceNorm(w){return w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();} // no case, no accents
 // parseVoiceScores('Rod five, two putts, missed fairway, green',players,4)
@@ -1322,7 +1356,7 @@ function voiceNorm(w){return w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').t
 // scores has one entry (by player id) per player whose name was heard; unused lists the pieces
 // of text that were not understood, in the words as they were heard.
 function parseVoiceScores(text,players,par){
-  const words=voiceWords(text),tok=words.map(voiceNorm),used=words.map(()=>false);
+  const words=voiceWords(text),tok=words.map(voiceNorm),used=words.map(()=>false); // used: true, false, or null for a skipped small word
   const names=(players||[]).map(p=>({id:p.id,t:voiceWords(p.name).map(voiceNorm)})).filter(n=>n.t.length);
   const scores={},said={};
   const mark=(a,b)=>{for(let k=a;k<b;k++)used[k]=true;};
@@ -1332,7 +1366,9 @@ function parseVoiceScores(text,players,par){
     names.forEach(n=>{if(!n.t.every((w,k)=>tok[i+k]===w))return;
       if(n.t.length>len){len=n.t.length;ids=[n.id];}else if(n.t.length===len)ids.push(n.id);});
     return len?{len,id:ids.length===1?ids[0]:null}:null;};
-  const isNum=w=>/^\d+$/.test(w)||Object.prototype.hasOwnProperty.call(VOICE_NUM,w);
+  const isNum=w=>/^\d+$/.test(w)||Object.prototype.hasOwnProperty.call(VOICE_NUM,w)||w==='zero'||w==='cero';
+  // the next word that counts after word i: small words are stepped over, a player's name ends the search (-1)
+  const nextAt=i=>{let j=i+1;while(j<tok.length&&!nameAt(j)&&VOICE_SKIP.includes(tok[j]))j++;return j<tok.length&&!nameAt(j)?j:-1;};
   const numOf=w=>{const n=/^\d+$/.test(w)?parseInt(w,10):VOICE_NUM[w];return n>=1&&n<=15?n:null;};
   // said[id][field] remembers the words that set a value. The same thing said again with a
   // different value (a correction, or a mishearing) leaves no way to know which is right, so the
@@ -1347,26 +1383,183 @@ function parseVoiceScores(text,players,par){
     if(nm){cur=nm.id;numSeen=false;
       if(cur!=null){if(!scores[cur]){scores[cur]={strokes:null,putts:null,fir:null,gir:null};said[cur]={};}mark(i,i+nm.len);}
       i+=nm.len;continue;}
+    const w=tok[i];
+    if(VOICE_SKIP.includes(w)){used[i]=null;i++;continue;}
     if(cur==null){i++;continue;}
-    const w=tok[i],nx=nameAt(i+1)?undefined:tok[i+1];
+    const j=nextAt(i),nx=j<0?undefined:tok[j];
+    if(VOICE_ZERO.includes(w)&&VOICE_PUTT.includes(nx)){set(cur,'putts',0,i,j+1);numSeen=true;i=j+1;continue;}
     if(isNum(w)){const n=numOf(w);
-      if(n!=null&&VOICE_PUTT.includes(nx)){set(cur,'putts',n,i,i+2);numSeen=true;i+=2;continue;}
+      if((w==='un'||w==='una')&&nx!=null&&isNum(nx)){used[i]=null;i++;continue;} // "un cinco" is "a five", not a 1
+      if(n!=null&&VOICE_PUTT.includes(nx)){set(cur,'putts',n,i,j+1);numSeen=true;i=j+1;continue;}
       // strokes are the FIRST number after the name. Any other number without a putt word (or one
       // outside 1–15) is left unused rather than assumed to be putts.
       if(n!=null&&!numSeen)set(cur,'strokes',n,i,i+1);
       numSeen=true;i++;continue;}
     const miss=VOICE_MISS.includes(w)&&(VOICE_FW.includes(nx)||VOICE_GR.includes(nx));
-    const what=miss?nx:w,end=i+(miss?2:1);
+    const what=miss?nx:w,end=miss?j+1:i+1;
     if(VOICE_FW.includes(what)){if(par===3)mark(i,end);else set(cur,'fir',!miss,i,end);i=end;continue;} // no fairway on a par 3: ignored, stays null
     if(VOICE_GR.includes(what)){set(cur,'gir',!miss,i,end);i=end;continue;}
     if(VOICE_MISS.includes(w)||VOICE_PUTT.includes(w)){i++;continue;} // a known word with nothing to attach to: unused
     // A word we do not know could be the name of somebody who is not in the round. What comes
     // after it may be that person's score, so nothing more is given to the current player.
     cur=null;i++;}
-  const unused=[];let run=[];
-  words.forEach((w,i)=>{if(!used[i]){run.push(w);return;}if(run.length){unused.push(run.join(' '));run=[];}});
-  if(run.length)unused.push(run.join(' '));
+  // a skipped small word is only reported when it sits inside text that was not understood
+  const unused=[];let run=[],gap=[];
+  const flush=()=>{if(run.length)unused.push(run.join(' '));run=[];gap=[];};
+  words.forEach((w,i)=>{if(used[i])flush();else if(used[i]===null){if(run.length)gap.push(w);}else{run.push(...gap,w);gap=[];}});
+  flush();
   return{scores,unused};}
+
+// ---- listening: the "Speak scores" button on the live hole, and the confirm panel ----
+// Speech recognition mishears on a golf course (wind, people talking, weak signal), so what is
+// heard is never written straight into the round. It goes to the confirm panel first, and the
+// panel saves by itself only when every player heard has strokes and no word was left over.
+const VOICE_LANG_KEY='gbVoiceLang'; // 'en-US' or 'es-MX'. A key of its own: gbRounds, gbLive and gbTab are not touched
+let VOICE_SAVE_MS=4000;             // countdown before a clean hole saves by itself (the checks shorten it)
+let VOICE_FINAL_MS=700,VOICE_QUIET_MS=10000,VOICE_IDLE_MS=5000,VOICE_RETRY_MS=400; // listening timers, see voiceListen
+let voiceSes=null;     // the one listening session: {hi,rec,text,fin,err,audio,done,watch,idle,force}
+let voicePend=null;    // what the confirm panel shows: {text,hi,par,res,due,timer}
+let voiceNote=null;    // short message under the button: {hi,text,kind}
+let voiceLangSel=null;
+const VOICE_ERR={
+  'not-allowed':'The microphone is not allowed for this page. Allow it in the browser settings for this site, then tap again. Nothing was saved.',
+  'service-not-allowed':'Speech is turned off on this phone (on iPhone: Settings, then Siri & Dictation). Nothing was saved.',
+  'network':'No signal for speech recognition. Nothing was saved. Try again, or tap the scores in.',
+  'audio-capture':'The microphone never turned on. A phone call may be holding it. Nothing was saved.',
+  'language-not-supported':'This phone cannot listen in that language. Try the other one (EN / ES). Nothing was saved.'};
+function voiceSR(){return window.SpeechRecognition||window.webkitSpeechRecognition||null;}
+function voiceLang(){
+  if(!voiceLangSel){let l=null;try{l=localStorage.getItem(VOICE_LANG_KEY);}catch(e){}voiceLangSel=l==='es-MX'?'es-MX':'en-US';}
+  return voiceLangSel;}
+function voiceSetLang(l){voiceLangSel=l==='es-MX'?'es-MX':'en-US';try{localStorage.setItem(VOICE_LANG_KEY,voiceLangSel);}catch(e){}voicePaint();}
+function voiceBarHtml(){ // nothing at all when the browser cannot listen: the screen stays exactly as it was
+  if(!voiceSR())return '';
+  return `<div id="voiceBar"><div class="voicebar"><button class="voice-btn" onclick="voiceTap()">🎤 Speak scores</button>
+    <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}')">${t}</button>`).join('')}</div></div>
+    <p class="voice-msg" role="status"></p></div>`;}
+function voicePaint(){ // updates the bar in place: rebuilding the button while a finger is on it could swallow the tap
+  const bar=document.getElementById('voiceBar');if(!bar)return;
+  const on=!!voiceSes,b=bar.querySelector('.voice-btn'),m=bar.querySelector('.voice-msg'),lang=voiceLang();
+  b.classList.toggle('on',on);b.textContent=on?'● Listening… tap to stop':'🎤 Speak scores';
+  bar.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
+  const note=on?{text:voiceSes.text||'Listening. Say the scores for this hole, then stop talking.',kind:''}
+    :(voiceNote&&state.live&&voiceNote.hi===state.live.hole?voiceNote:{text:'',kind:''});
+  m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';}
+function voiceSync(){ // called on every live render: listening and the panel belong to one hole of a live round
+  if(voiceSes&&(!state.live||voiceSes.hi!==state.live.hole||curTab!=='live'))voiceEnd(voiceSes,true);
+  if(voicePend&&(!state.live||voicePend.hi!==state.live.hole))voiceClose();
+  if(!state.live)voiceNote=null;}
+function voiceTap(){
+  if(!voiceSR()||!isLive())return;
+  if(voiceSes){const s=voiceSes; // a second tap stops listening and uses what was heard so far
+    try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),1200);return;}
+  voiceListen();}
+// One listening session at a time, and every tap makes a NEW recognizer: reusing one is what made
+// a retry record nothing. A session is closed by whichever comes first: the recognizer's "end",
+// a final result (after a short delay), or a timer, because iPhone Safari does not always send
+// "end". Once closed, its handlers are removed and checked (s.done), so a late event from an old
+// recognizer cannot change the screen.
+function voiceListen(){
+  const SR=voiceSR();if(!SR||!isLive())return;
+  voiceClose();if(voiceSes)voiceEnd(voiceSes,true);
+  const s={hi:state.live.hole,rec:null,text:'',fin:false,err:null,audio:false,done:false};
+  const r=new SR();s.rec=r;r.lang=voiceLang();r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),1500);},ms);
+  r.onaudiostart=()=>{s.audio=true;};
+  r.onresult=e=>{if(s.done)return;let t='',fin=false;
+    for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true;}
+    s.text=t;clearTimeout(s.idle);
+    if(fin){s.fin=true;clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),VOICE_FINAL_MS);}
+    else s.idle=quiet(VOICE_IDLE_MS); // words came, then silence, and the phone never said it was done
+    voicePaint();};
+  r.onerror=e=>{if(!s.done)s.err=(e&&e.error)||'error';};
+  r.onend=()=>voiceEnd(s);
+  s.watch=setTimeout(()=>{if(!s.text.trim())quiet(0);},VOICE_QUIET_MS); // 10 seconds with no words at all
+  voiceSes=s;voiceNote=null;
+  try{r.start();}catch(e){ // the previous recognizer is still letting go of the microphone: abort and start again, once
+    try{r.abort();}catch(_){}
+    setTimeout(()=>{if(voiceSes!==s||s.done)return;try{r.start();}catch(e2){s.err='could not start';voiceEnd(s);}},VOICE_RETRY_MS);}
+  voicePaint();}
+function voiceEnd(s,drop){
+  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);
+  const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=null;try{r.abort();}catch(e){}}
+  if(voiceSes===s)voiceSes=null;
+  const t=s.text.trim();
+  if(drop||!isLive()||state.live.hole!==s.hi){voicePaint();return;}
+  if(t&&(s.fin||!s.err)){voicePaint();voiceHeard(t);return;}
+  // nothing usable: say which, and save nothing
+  voiceNote={hi:s.hi,kind:'warn',text:VOICE_ERR[s.err]
+    ||(s.err&&s.err!=='no-speech'&&s.err!=='aborted'?'Listening failed ('+s.err+'). Nothing was saved. Try again, or tap the scores in.'
+    :(s.audio||s.err==='no-speech'?'The microphone was on but no words came through. Nothing was saved. Speak closer to the phone and tap again.'
+    :'The microphone never turned on. A phone call may be holding it. Nothing was saved.'))};
+  voicePaint();}
+// The text heard for the current hole → the confirm panel. Listening ends here, and the checks start
+// here, because speech recognition cannot run in the headless test browser.
+function voiceHeard(text){
+  if(!isLive())return;
+  voiceClose();if(sheet)closeSheet(); // one editor at a time
+  const hi=state.live.hole,par=state.holes[hi].par,res=parseVoiceScores(text,state.players,par);
+  const heard=state.players.filter(p=>res.scores[p.id]);
+  voicePend={text:String(text),hi,par,res,due:null,timer:null};voiceNote=null;
+  // saves by itself only when nothing is in doubt; a missing score or a word left over waits for a tap on Save
+  if(heard.length&&!res.unused.length&&heard.every(p=>res.scores[p.id].strokes!=null)){
+    voicePend.due=Date.now()+VOICE_SAVE_MS;voicePend.timer=setInterval(voiceTick,200);}
+  voiceShowPanel(true);voicePaint();}
+function voiceTick(){
+  const v=voicePend;if(!v||v.due==null)return;
+  const left=v.due-Date.now();if(left<=0){voiceSave();return;}
+  const b=document.getElementById('vpSave');if(b)b.textContent='Saving in '+Math.ceil(left/1000)+'…';}
+function voiceClose(){if(voicePend)clearInterval(voicePend.timer);voicePend=null;voiceShowPanel();}
+function voiceCancel(){if(!voicePend)return;const hi=voicePend.hi;voiceClose();voiceNote={hi,kind:'',text:'Cancelled. Nothing was saved.'};voicePaint();}
+function voiceAgain(){if(!voicePend)return;voiceClose();voiceNote=null;if(voiceSR())voiceListen();else voicePaint();}
+function voiceSave(){
+  const v=voicePend;if(!v)return;
+  if(!isLive()||state.live.hole!==v.hi){voiceClose();return;}
+  const hi=v.hi,saved=[];
+  // only players whose strokes were heard. With none there is nothing to save: the panel stays until Try again or Cancel
+  const who=state.players.filter(p=>{const h=v.res.scores[p.id];return h&&h.strokes!=null;});
+  if(!who.length)return;
+  voiceClose();
+  who.forEach(p=>{const h=v.res.scores[p.id];
+    // the same fields the tap sheet writes (sheetEnter). What was not said stays null = not recorded,
+    // so Robin skips and flags it instead of scoring a made-up miss. Dots already on the hole are
+    // kept and the Closest to the pin winner is not touched: those stay as taps.
+    const s=state.scores[p.id][hi];
+    s.strokes=h.strokes;s.putts=h.putts;
+    s.fir=v.par===3?null:h.fir;s.firDir=null;
+    s.gir=h.gir;
+    ['strokes','putts','dots'].forEach(k=>setFlag(p.id,hi,k,false));
+    saved.push(p.name+' '+h.strokes);});
+  voiceNote={hi,kind:'ok',text:'Saved by voice: '+saved.join(', ')+'.'};
+  renderResults();renderScorecard();renderCtp();saveLive();}
+function voiceShowPanel(fresh){ // the slide-up animation only plays when the panel opens
+  let el=document.getElementById('voicePanel');
+  if(!el){if(!voicePend)return;el=document.createElement('div');el.id='voicePanel';document.body.appendChild(el);}
+  const v=voicePend;
+  document.body.classList.toggle('voice-open',!!v);el.classList.toggle('anim',!!fresh);
+  if(!v){el.innerHTML='';el.style.display='none';return;}
+  const Q='<span class="vp-q">?</span>',yn=x=>x===true?'✓ hit':(x===false?'✗ miss':Q);
+  const heard=state.players.filter(p=>v.res.scores[p.id]),n=heard.filter(p=>v.res.scores[p.id].strokes!=null).length;
+  const rows=state.players.map(p=>{const h=v.res.scores[p.id],old=state.scores[p.id][v.hi].strokes;
+    if(!h)return `<tr class="vp-off"><td>${esc(p.name)}</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>`;
+    return `<tr><td>${esc(p.name)}${h.strokes==null?'<br><small class="vp-was">no strokes heard: not saved</small>':''}</td>
+      <td>${h.strokes==null?Q:`<b>${h.strokes}</b>`}${old!=null?` <small class="vp-was">was ${old}</small>`:''}</td>
+      <td>${h.putts==null?Q:h.putts}</td><td>${v.par===3?'—':yn(h.fir)}</td><td>${yn(h.gir)}</td></tr>`;}).join('');
+  const status=!heard.length?'Nothing was understood, so there is nothing to save.'
+    :(!n?'No strokes were heard, so there is nothing to save.'
+    :(v.due!=null?'Saving by itself. Tap Cancel or Try again to stop it.'
+    :'Something was not clear, so nothing is saved until you tap Save.'));
+  el.style.display='';
+  el.innerHTML=`<div class="sheet-back" onclick="voiceCancel()"></div>
+  <div class="sheet-panel" role="dialog" aria-label="Scores heard for hole ${state.holes[v.hi].number}">
+    <div class="sheet-grip"></div>
+    <h3>Hole ${state.holes[v.hi].number} · par ${v.par}</h3>
+    <p class="vp-heard">Heard: “${esc(v.text)}”</p>
+    <table><thead><tr><th>Player</th><th>Strokes</th><th>Putts</th><th>Fairway</th><th>Green</th></tr></thead><tbody>${rows}</tbody></table>
+    ${v.res.unused.length?`<p class="vp-unused">Not understood: ${v.res.unused.map(esc).join(' · ')}</p>`:''}
+    <p class="voice-msg ${v.due!=null?'ok':'warn'}" role="status">${status}</p>
+    <div class="vp-bar"><button id="vpSave" onclick="voiceSave()" ${n?'':'disabled'}>${v.due!=null?'Saving in '+Math.ceil(Math.max(1,v.due-Date.now())/1000)+'…':'Save'}</button><button class="ghost" id="vpAgain" onclick="voiceAgain()">Try again</button><button class="ghost" id="vpCancel" onclick="voiceCancel()">Cancel</button></div>
+  </div>`;}
 
 /* ===================== GRINT IMPORT ===================== */
 const TEMPLATES=[{"d":"0","bits":"0000111111110000000111111111100000111110011110000011100000111100001110000011110000111000000111000011100000011100001110000001110000111000000111000011100000011100001110000011110000111000001111000011111001111000000111111111100000001111111100000000000110000000"},{"d":"1","bits":"0000000011110000000000011111000000000111111100000000111101110000000111100111000000000000011100000000000001110000000000000111000000000000011100000000000001110000000000000111000000000000011100000000000001110000000000000111000000000000011100000000000001110000"},{"d":"2","bits":"0000111111110000000111111111000000011111111110000011110000111000001111000011110000000000001110000000000001111000000000000111000000000001111100000000001111000000000001111100000000001111000000000001111100000000001111111111110000111111111111000011111111111100"},{"d":"2","bits":"0000011111100000000011111111000000111111111110000011100000111000001110000011100000000000001110000000000001111000000000001111000000000001111100000000001111100000000001111000000000001111000000000001111000000000001111100000000000111111111111000011111111111000"},{"d":"2","bits":"0000011111110000000011111111000000011111111110000001110000111100001111000011110000000000001111000000000001111000000000000111000000000001111100000000000111000000000001111100000000000111000000000001111100000000000111100000000000111111111111000011111111111100"},{"d":"2","bits":"0000111111110000000011111111100000111110011110000011100000111000001110000011100000000000001110000000000001111000000000001111000000000001111000000000001111000000000011111000000000001111000000000011111000000000001111111111100000111111111111000011111111111000"},{"d":"3","bits":"0011111111111000001111111111100000111111111110000000000001110000000000001110000000000001110000000000001111000000000001111111000000000011111110000000000000111100000000000001110000000000000111000011100000111100001111100111100000011111111110000000011111100000"},{"d":"3","bits":"0011111111111000001111111111100000000000011110000000000011100000000000011110000000000011100000000000011111110000000001111111100000000000011110000000000000111100000000000001110001110000000111000111100000111100001111111111100000011111111100000000111111100000"},{"d":"3","bits":"0011111111111000001111111111100000000000011110000000000011100000000000011110000000000011110000000000011111000000000001111111000000000111111110000000000000111100000000000001110000000000000111000011100000111100001111101111100000011111111110000000011111000000"},{"d":"3","bits":"0001111111111000000111111111100000000000011110000000000001110000000000001110000000000001110000000000001111100000000000111111100000000011111111000000000000011100000000000001110000000000000111000011110000111100000111111111100000011111111110000000001111100000"},{"d":"4","bits":"0000000011110000000000011111000000000011111100000000001111110000000001110111000000001110011100000001111001110000000111000111000000111000011100000011100001110000011111111111111001111111111111100011111111111100000000000111000000000000011100000000000001110000"},{"d":"4","bits":"0000000111110000000000011111000000000011111100000000011101110000000011100111000000001110011100000001110001110000001110000111000000111000011100000111000001110000011111111111110001111111111111000000000001110000000000000111000000000000011100000000000001110000"},{"d":"5","bits":"0000111111111000000011111111100000011111111110000001110000000000000111000000000000011000000000000001111111110000001111111111100000111100001110000000000000111100000000000001110000111000000111000011110000111100001111101111100000011111111110000000001111000000"},{"d":"5","bits":"0001111111111000000111111111100000111000000000000011100000000000001110000000000000111011110000000011111111110000001111000111100000111000001111000000000000011100000000000001110000111000000111000011100000111100001111111111100000011111111100000000111111100000"},{"d":"5","bits":"0001111111111000000111111111100000011100000000000001100000000000001110000000000000111001100000000011111111111000001111000111100000111000001110000000000000111100000000000011110001110000001111000111100000111000011111111111100000011111111100000001111111100000"},{"d":"6","bits":"0000000111100000000000111100000000000011100000000000011110000000000011110000000000001111111000000001111111111000001111100111100000111000001110000011100000111100001110000001110000111000001111000011110000111000001111101111100000011111111110000000001111000000"},{"d":"6","bits":"0000001111100000000000111100000000000111110000000000111100000000000011100000000000011111111000000011111111111000001111000111100000111000001111000011100000011100011110000001110000111000000111000011100000111100001111111111100000011111111100000000111111100000"},{"d":"6","bits":"0000000111100000000000111100000000000111100000000000011100000000000111110000000000011111111000000011111111111000001111000011100001111000001111000111000000111100011100000001110001110000001111000111100000111000001111111111100000011111111100000000111111100000"},{"d":"6","bits":"0000000111000000000000011100000000000011110000000000011100000000000011110000000000001111110000000001111111110000000111100111100000111100001111000011100000011100011110000001110000111000000111000011110000111100000111100111100000011111111100000000011111000000"},{"d":"7","bits":"0011111111111000001111111111100000000000001110000000000000111000000000000111100000000000011100000000000011100000000000001110000000000000111000000000000111100000000000011100000000000011100000000000011110000000000001111000000000000111000000000000111100000000"},{"d":"7","bits":"0011111111111000001111111111100000000000001110000000000001111000000000001111000000000000111000000000000011100000000000001110000000000001110000000000001111000000000000111000000000000111100000000000011110000000000001110000000000001111000000000000111000000000"},{"d":"7","bits":"0011111111111000001111111111100000111111111110000000000000111000000000000111100000000000011100000000000011110000000000001110000000000000111000000000000111000000000000111100000000000011100000000000001110000000000000111000000000000111000000000000111000000000"},{"d":"7","bits":"0011111111111000001111111111100000111111111110000000000001111000000000000111000000000000111000000000000011100000000000001110000000000001111000000000000111000000000000111000000000000011100000000000011110000000000001110000000000001111000000000000111000000000"},{"d":"8","bits":"0001111111111000000111111111100000111100001111000011100000011100001110000001110000011100001110000001111111111000000111111111100000011111111110000011110000111100011100000001110001110000000111000011100000011100001111111111110000011111111110000000111111110000"},{"d":"8","bits":"0001111111110000000111111111100000111100001110000111000000111000011110000011100000111000001110000001111111111000000111111111000000111111111110000111100000111100011100000001110001110000000111000111000000111100011111101111100000011111111110000001111111100000"},{"d":"8","bits":"0000111111100000000111111111000000111110011110000011100000111000001110000011100000111000001110000011111111111000000011111111000000111111111110000011100000111000001110000011110000111000000111000011100000111100001111000111100000111111111110000000011111000000"},{"d":"8","bits":"0000111111110000000011111111100000011110011110000011100000011100001110000001110000011100001110000001111111111000000011111111000000111111111111000011100000011100001110000001110000111000000111000011100000011100001111100011110000011111111110000000001111100000"},{"d":"9","bits":"0001111111110000000111111111100001111100011110000111000000111000011100000011110001110000001110000111100000111000001111000111100000011111111110000001111111110000000000001110000000000001111000000000001111000000000001111000000000000111000000000000111100000000"},{"d":"9","bits":"0000111111100000000111111111000000111111111110000011100000111000001110000011110000111000001111000011100000111000001111000011100000111111111110000000111111110000000001111110000000000001111000000000001111000000000000111000000000000111100000000000111000000000"}];

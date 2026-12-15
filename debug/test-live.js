@@ -9,6 +9,9 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
 (async()=>{
   const br=await chromium.launch(process.env.PW_CHROME?{executablePath:process.env.PW_CHROME}:{});
   const ctx=await br.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  // Issue #6: this whole walk-through runs as a phone whose browser cannot listen (the test browser ships a
+  // SpeechRecognition of its own), so every check below also proves the app is unchanged without it.
+  await ctx.addInitScript(()=>{delete window.SpeechRecognition;delete window.webkitSpeechRecognition;});
   const pg=await ctx.newPage();
   pg.on('pageerror',e=>{console.log('PAGEERROR',e.message);fails++;});
   pg.on('console',m=>{if(m.type()==='error')console.log('CONSOLE',m.text());});
@@ -97,11 +100,23 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   await vcheck('Rod five Jon four Rod six',4,{p1:sc(null,null,null,null),p2:sc(4,null,null,null)},['five','six'],'a player named twice with two different strokes → strokes unknown, both reported');
   ok(same(await voice('José María cinco dos putts jose cuatro',4,[{id:'a',name:'José'},{id:'b',name:'José María'}]),{scores:{b:sc(5,2,null,null),a:sc(4,null,null,null)},unused:[]}),'voice: names match without accents or capitals, and the longest name wins');
   ok(same(await voice('Rod five two putts',4,[{id:'a',name:'Rod'},{id:'b',name:'rod'},{id:'c',name:''}]),{scores:{},unused:['Rod five two putts']}),'voice: two players with the same name cannot be told apart → nobody gets a score');
-  // pure, unused and silent: nothing on the page changes, nothing is fetched, and no screen calls it yet
+  // rule fixes from Rod's tests on 14 Dec (issue #6)
+  await vcheck('Rod un cinco dos putts',4,{p1:sc(5,2,null,null)},[],'"un cinco" is "a five": Rod 5 strokes, 2 putts, nothing left over');
+  await vcheck('Rod una cinco Jon cuatro un putt Max un Leo una',4,{p1:sc(5,null,null,null),p2:sc(4,1,null,null),p3:sc(1,null,null,null),p4:sc(1,null,null,null)},[],'"un putt" is still 1 putt, and "un" / "una" alone is still strokes 1');
+  ok(await pg.evaluate(()=>['zero putts','cero putts','0 putts','no putts'].every(t=>{const r=parseVoiceScores('Rod four '+t+' green',[{id:'p1',name:'Rod'}],4);return r.scores.p1.strokes===4&&r.scores.p1.putts===0&&r.scores.p1.gir===true&&r.unused.length===0;})),'voice: zero putts, cero putts, 0 putts and no putts all give putts 0');
+  await vcheck('Rod zero Jon 0 Max cero',4,{p1:sc(null,null,null,null),p2:sc(null,null,null,null),p3:sc(null,null,null,null)},['zero','0','cero'],'strokes still accept only 1–15: zero is not a score');
+  await vcheck('Rod cinco con dos putts, no fairway, green in regulation',4,{p1:sc(5,2,false,true)},[],'"Rod cinco con dos putts, no fairway, green in regulation" → Rod 5/2/missed/hit, nothing left over');
+  ok(await pg.evaluate(()=>['con','with','and','y','in','en','regulation','hit','made','had','the','el','la','de','strokes','golpes','tiros','um','uh'].every(w=>{const r=parseVoiceScores('Rod five '+w+' two putts '+w+' green',[{id:'p1',name:'Rod'}],4);return JSON.stringify(r)===JSON.stringify({scores:{p1:{strokes:5,putts:2,fir:null,gir:true}},unused:[]});})),'voice: small words (con, with, and, y, in, en, regulation, hit, made, had, the, el, la, de, strokes, golpes, tiros, um, uh) are skipped and the rest of the player\'s part is kept');
+  await vcheck('Rod made a five, missed the fairway, no the green, two the putts',4,{p1:sc(5,2,false,false)},[],'a small word between "missed" and "fairway" (or a number and "putts") does not turn a miss into a hit');
+  await vcheck('And Rod five Bob and six two putts',4,{p1:sc(5,null,null,null)},['Bob and six two putts'],'a small word does not hide a name that is not in the round: his scores still go to nobody');
+  await vcheck('Rod five for two putts',4,{p1:sc(5,null,null,null)},['for two putts'],'"for" is not skipped (it is how a phone often hears "four")');
+  ok(same(await voice('de la Cruz cinco y dos putts el green',4,[{id:'a',name:'De la Cruz'}]),{scores:{a:sc(5,2,null,true)},unused:[]}),'voice: a player whose name starts with a small word is still found by name');
+  // pure and silent: nothing on the page changes and nothing is fetched
   ok(pureBefore===await pg.evaluate(()=>JSON.stringify([state,{...localStorage},document.body.innerHTML]))&&same(VP,[{id:'p1',name:'Rod'},{id:'p2',name:'Jon'},{id:'p3',name:'Max'},{id:'p4',name:'Leo'}]),'voice: parsing changes nothing in the round, on the phone storage or on the screen');
   pg.off('request',onReq);
   ok(reqs.length===0,'voice: parsing makes no network call'+(reqs.length?': '+reqs.join(', '):''));
-  ok(html.toString().split('parseVoiceScores(').length-1===2,'voice: the parser is not called from any screen yet (only its definition and the example in its comment)');
+  // (Until issue #6 a check here said the parser was not called from any screen. Issue #6 makes the confirm panel
+  // call it, so Rod agreed on 14 Dec to replace that check with "voice panel: the heard text is read by the parser" below.)
   // tabs
   ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'no horizontal overflow at phone width (page fits 390px)');
   ok(await pg.evaluate(()=>getComputedStyle(document.getElementById('importCard')).display==='none'&&getComputedStyle(document.getElementById('liveCard')).display!=='none'),'live tab shown by default, import hidden');
@@ -138,6 +153,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   ok(await pg.$('#liveWrap button'),'start button rendered');
   await pg.click('#liveWrap .bar button:not(.ghost)');
   ok(await pg.evaluate(()=>state.live&&state.live.hole===0),'live started at hole 1');
+  ok(await pg.evaluate(()=>window.SpeechRecognition===undefined&&window.webkitSpeechRecognition===undefined&&!voiceSR()&&!document.getElementById('voiceBar')&&!document.querySelector('#liveWrap .voice-btn, #liveWrap .voice-lang')&&!document.getElementById('liveWrap').textContent.includes('Speak scores')),'voice: with speech recognition unavailable, the Speak scores button and the EN / ES switch are absent from the live hole');
   ok((await pg.textContent('.live-title b')).replace(/\s/g,'')==='1st','title shows 1st');
   // Grint-style flow: player rows + Add Score sheet
   ok((await pg.$$('.prow')).length===4,'4 player rows');
@@ -311,6 +327,262 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   await pg.evaluate(()=>openSheet('p3'));
   await pg.waitForTimeout(300);
   await pg.screenshot({path:'live-sheet.png',fullPage:false});
+
+  // ===== Voice scoring 2 of 2 (issue #6): Speak scores button, EN / ES switch and the confirm panel =====
+  // A second phone with a stand-in SpeechRecognition (the real one cannot run headless). Like iPhone Safari it
+  // sends results but no "end" unless told to. say() = words heard, late() = an event that was already on its way.
+  const ctx2=await br.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await ctx2.addInitScript(()=>{
+    window.__recs=[];window.__sr={throwNext:0,noAudio:false,endOnStop:false};
+    class FakeSR{
+      constructor(){this.started=0;this.stopped=0;this.aborted=0;this.threw=0;window.__recs.push(this);}
+      start(){if(window.__sr.throwNext>0){window.__sr.throwNext--;this.threw++;const e=new Error('recognition has already started');e.name='InvalidStateError';throw e;}
+        this.started++;this.h={result:this.onresult,end:this.onend};
+        if(!window.__sr.noAudio&&this.onaudiostart)this.onaudiostart();}
+      stop(){this.stopped++;if(window.__sr.endOnStop){const f=this.onend;setTimeout(()=>{if(f)f();},0);}}
+      abort(){this.aborted++;}
+      say(text,final){if(this.onresult)this.onresult({results:[Object.assign([{transcript:text}],{isFinal:final!==false})]});}
+      fail(code){if(this.onerror)this.onerror({error:code});if(this.onend)this.onend();}
+      end(){if(this.onend)this.onend();}
+      late(text){this.h.result({results:[Object.assign([{transcript:text}],{isFinal:true})]});this.h.end();}
+    }
+    window.SpeechRecognition=FakeSR;window.webkitSpeechRecognition=FakeSR;
+  });
+  const p2=await ctx2.newPage();
+  p2.on('pageerror',e=>{console.log('PAGEERROR (voice page)',e.message);fails++;});
+  const reqs2=[];p2.on('request',r=>reqs2.push(r.url()));
+  await p2.goto('http://localhost:8765/');
+  const setup2=()=>p2.evaluate(()=>{state.players=[{id:'p1',name:'Rod',handicap:14},{id:'p2',name:'Jon',handicap:5},{id:'p3',name:'Max',handicap:21},{id:'p4',name:'Leo',handicap:11}];init();});
+  await setup2();
+  ok(await p2.evaluate(()=>!state.live&&!document.getElementById('voiceBar')),'voice: no Speak scores button before the round starts');
+  await p2.click('#liveWrap .bar button:not(.ghost)');
+  ok(await p2.evaluate(()=>{const b=document.querySelector('#liveWrap .voice-btn'),l=[...document.querySelectorAll('#liveWrap .voice-lang button')];
+    return state.live.hole===0&&state.holes[0].par===4&&!!b&&b.textContent==='🎤 Speak scores'&&b.getBoundingClientRect().height>=44&&l.map(x=>x.textContent).join()==='EN,ES'&&l[0].classList.contains('on')&&!l[1].classList.contains('on')&&localStorage.getItem('gbVoiceLang')===null;}),'voice: with speech recognition available, the live hole shows "🎤 Speak scores" and the EN / ES switch (EN to start with)');
+  ok(await p2.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'voice: no horizontal overflow at 390px with the button and switch showing');
+  const FULL='Rod five two putts fairway green Jon four one putt missed fairway green Max six three putts fairway missed green Leo five two putts missed fairway missed green';
+  const FULLROWS=[['Rod','5','2','✓ hit','✓ hit'],['Jon','4','1','✗ miss','✓ hit'],['Max','6','3','✓ hit','✗ miss'],['Leo','5','2','✗ miss','✗ miss']];
+  const FULLSAVED=[[5,2,true,true],[4,1,false,true],[6,3,true,false],[5,2,false,false]];
+  const hole2=hi=>p2.evaluate(hi=>state.players.map(p=>{const s=state.scores[p.id][hi];return[s.strokes,s.putts,s.fir,s.gir];}),hi);
+  const NONE=[0,1,2,3].map(()=>[null,null,false,false]); // a hole nobody has a score on
+  const panel=()=>p2.evaluate(()=>{const el=document.querySelector('#voicePanel .sheet-panel');if(!el||getComputedStyle(document.getElementById('voicePanel')).display==='none')return null;
+    const trs=[...el.querySelectorAll('tbody tr')];
+    return{heard:el.querySelector('.vp-heard').textContent,rows:trs.map(tr=>[...tr.children].map(td=>td.textContent.trim())),q:trs.map(tr=>tr.querySelectorAll('.vp-q').length),off:trs.map(tr=>tr.classList.contains('vp-off')),
+      unused:(el.querySelector('.vp-unused')||{textContent:''}).textContent,status:el.querySelector('.voice-msg').textContent,save:el.querySelector('#vpSave').textContent,saveOff:el.querySelector('#vpSave').disabled,
+      buttons:[...el.querySelectorAll('.vp-bar button')].map(b=>b.textContent.replace(/Saving in \d…/,'Save')).join()};});
+  const bar=()=>p2.evaluate(()=>{const b=document.querySelector('#liveWrap .voice-btn');return{on:b.classList.contains('on'),txt:b.textContent,msg:document.querySelector('#voiceBar .voice-msg').textContent,recs:window.__recs.length};});
+  const clear2=()=>p2.evaluate(()=>{state.players.forEach(p=>liveClear(p.id));});
+  const fast=()=>p2.evaluate(()=>{VOICE_FINAL_MS=60;VOICE_RETRY_MS=60;});
+  await fast();
+
+  // every tap records again: three taps in a row, the recognizer sends a final result and never "end"
+  await p2.click('#liveWrap .voice-btn');
+  let b2=await bar();
+  ok(b2.recs===1&&b2.on&&b2.txt.includes('Listening')&&b2.msg.includes('Listening')&&await p2.evaluate(()=>window.__recs[0].started===1&&window.__recs[0].lang==='en-US'),'voice: one tap starts listening in English and the button shows it is listening');
+  await p2.evaluate(()=>window.__recs[0].say('Rod five two putts fairway green'));
+  await p2.waitForTimeout(250);
+  let pn=await panel();b2=await bar();
+  ok(!!pn&&pn.heard.includes('“Rod five two putts fairway green”')&&!b2.on&&pn.buttons==='Save,Try again,Cancel','voice: tap 1 — the final result closes the session with no "end" event and the panel shows the text heard, with Save, Try again and Cancel');
+  ok(pn.save==='Saving in 4…','voice: a clean hole shows the 4-second countdown on the Save button ("Saving in 4…")');
+  await p2.click('#vpAgain');
+  b2=await bar();
+  ok(b2.recs===2&&b2.on&&(await panel())===null&&await p2.evaluate(()=>window.__recs[1]!==window.__recs[0]&&window.__recs[1].started===1&&window.__recs[0].started===1),'voice: tap 2 (Try again) makes a new recognizer and listens again');
+  await p2.evaluate(()=>window.__recs[1].say('Jon four one putt'));
+  await p2.waitForTimeout(250);
+  pn=await panel();
+  ok(!!pn&&pn.heard.includes('“Jon four one putt”')&&!pn.heard.includes('Rod'),'voice: tap 2 — records and shows its own heard text');
+  await p2.evaluate(()=>{window.__recs[0].late('Max nine');window.__recs[1].late('Leo nine');});
+  await p2.waitForTimeout(250);
+  pn=await panel();
+  ok(!!pn&&pn.heard.includes('“Jon four one putt”')&&!pn.heard.includes('nine')&&same(pn.rows[1],['Jon','4','1','?','?']),'voice: a late event from an old recognizer does not change the screen');
+  await p2.click('#vpCancel');
+  ok((await panel())===null&&(await bar()).msg.includes('Nothing was saved'),'voice: Cancel closes the panel and says nothing was saved');
+  await p2.click('#liveWrap .voice-btn');
+  await p2.evaluate(()=>window.__recs[2].say('Max six three putts'));
+  await p2.waitForTimeout(250);
+  pn=await panel();
+  ok((await bar()).recs===3&&!!pn&&pn.heard.includes('“Max six three putts”')&&await p2.evaluate(()=>window.__recs.every(r=>r.started===1)),'voice: tap 3 — a third recognizer records and shows its own heard text');
+  await p2.click('#vpCancel');
+  ok(same(await hole2(0),NONE),'voice: three recordings looked at and cancelled → no score was saved');
+  // start() throws because the old recognizer is still busy → abort and start again, once
+  await p2.evaluate(()=>{window.__sr.throwNext=1;});
+  await p2.click('#liveWrap .voice-btn');
+  await p2.waitForTimeout(200);
+  ok(await p2.evaluate(()=>{const r=window.__recs[3];return window.__recs.length===4&&r.threw===1&&r.aborted>=1&&r.started===1;})&&(await bar()).on,'voice: if start() throws because the old recognizer is still busy, it is aborted and started again once');
+  await p2.evaluate(()=>window.__recs[3].say('Leo five'));
+  await p2.waitForTimeout(250);
+  ok(((await panel())||{heard:''}).heard.includes('“Leo five”'),'voice: the restarted recognizer records');
+  await p2.click('#vpCancel');
+  // tapping the button again stops listening and uses what was heard so far
+  await p2.evaluate(()=>{window.__sr.endOnStop=true;});
+  await p2.click('#liveWrap .voice-btn');
+  await p2.evaluate(()=>window.__recs[4].say('Rod five',false));
+  ok((await bar()).msg==='Rod five'&&(await panel())===null,'voice: words show under the button while listening');
+  await p2.click('#liveWrap .voice-btn');
+  await p2.waitForTimeout(150);
+  ok(await p2.evaluate(()=>window.__recs.length===5&&window.__recs[4].stopped===1)&&((await panel())||{heard:''}).heard.includes('“Rod five”')&&!(await bar()).on,'voice: tapping the button again stops listening (no new recognizer) and shows what was heard');
+  await p2.click('#vpCancel');
+  // refused, silent, no signal: a message says which, and nothing is saved
+  const failCase=async(setup,act,want,label)=>{
+    await p2.evaluate(setup);await p2.click('#liveWrap .voice-btn');await p2.evaluate(act);await p2.waitForTimeout(150);
+    const b=await bar();ok(!b.on&&b.msg.includes(want)&&b.msg.includes('Nothing was saved')&&(await panel())===null&&same(await hole2(0),NONE),'voice: '+label+' → "'+want+'…", nothing saved'+(b.msg.includes(want)?'':' — got "'+b.msg+'"'));};
+  await failCase(()=>{window.__sr.noAudio=true;},()=>window.__recs[window.__recs.length-1].fail('not-allowed'),'not allowed','microphone refused');
+  await failCase(()=>{window.__sr.noAudio=true;},()=>window.__recs[window.__recs.length-1].end(),'never turned on','the microphone never turned on');
+  await failCase(()=>{window.__sr.noAudio=false;},()=>window.__recs[window.__recs.length-1].end(),'was on but no words came through','microphone on but no words');
+  await failCase(()=>{window.__sr.noAudio=false;},()=>window.__recs[window.__recs.length-1].fail('network'),'No signal','no signal');
+  await failCase(()=>{window.__sr.noAudio=false;},()=>{const r=window.__recs[window.__recs.length-1];r.say('Rod five',false);r.fail('network');},'No signal','recognition failing after a few words');
+  await failCase(()=>{window.__sr.noAudio=false;VOICE_QUIET_MS=80;},()=>{},'was on but no words came through','no words for the whole quiet limit (10 seconds on the phone): it stops listening by itself');
+  ok(await p2.evaluate(()=>{const r=window.__recs[window.__recs.length-1];const ok=r.stopped===1;VOICE_QUIET_MS=10000;window.__sr.endOnStop=false;return ok;}),'voice: after the quiet limit the recognizer was told to stop');
+  // words, then silence, and the phone never says it is done (no final result, no "end")
+  await p2.evaluate(()=>{VOICE_IDLE_MS=80;window.__sr.endOnStop=true;});
+  await p2.click('#liveWrap .voice-btn');
+  await p2.evaluate(()=>window.__recs[window.__recs.length-1].say('Jon four',false));
+  await p2.waitForTimeout(300);
+  ok(((await panel())||{heard:''}).heard.includes('“Jon four”')&&!(await bar()).on,'voice: words then silence with no final result → listening still stops by itself and shows what was heard');
+  await p2.click('#vpCancel');
+  await p2.evaluate(()=>{VOICE_IDLE_MS=5000;window.__sr.endOnStop=false;});
+
+  // the confirm panel, from the heard text (voiceHeard is where listening hands over)
+  ok(await p2.evaluate(()=>{const real=parseVoiceScores,calls=[];window.parseVoiceScores=function(...a){calls.push(a);return real(...a);};
+    voiceHeard('Rod five');window.parseVoiceScores=real;voiceCancel();
+    return calls.length===1&&calls[0][0]==='Rod five'&&calls[0][1]===state.players&&calls[0][2]===state.holes[state.live.hole].par;}),'voice panel: the heard text is read by the parser, with the round\'s players and the current hole\'s par');
+  await p2.evaluate(t=>voiceHeard(t),FULL);
+  pn=await panel();
+  ok(!!pn&&pn.heard.includes(FULL)&&same(pn.rows,FULLROWS)&&pn.q.every(n=>n===0)&&pn.unused===''&&pn.save==='Saving in 4…','voice panel: hole 1 par 4, the full English sentence → four rows: Rod 5/2/hit/hit, Jon 4/1/miss/hit, Max 6/3/hit/miss, Leo 5/2/miss/miss');
+  ok(same(await hole2(0),NONE)&&await p2.evaluate(()=>!holeComplete(0)&&playedHoleCount()===0),'voice panel: before Save no score exists for hole 1');
+  ok(await p2.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth&&[...document.querySelectorAll('#voicePanel .sheet-panel, #voicePanel table, #voicePanel .vp-bar')].every(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=window.innerWidth+0.5&&el.scrollWidth<=el.clientWidth+1;})),'voice panel: no horizontal overflow at 390px with the confirm panel open');
+  await p2.evaluate(()=>{state.scores.p1[0].dots=2;setFlag('p1',0,'strokes',true);setFlag('p1',0,'putts',true);});
+  await p2.click('#vpSave');
+  ok((await panel())===null&&same(await hole2(0),FULLSAVED),'voice panel: after Save the four players have strokes 5, 4, 6, 5 and putts 2, 1, 3, 2 on hole 1 (fairway and green as said)');
+  ok(await p2.evaluate(()=>{const t=document.getElementById('liveWrap').textContent,r=document.getElementById('resultsWrap').textContent,s=document.querySelector('.prow:nth-child(1) .psum').textContent;
+    return holeComplete(0)&&t.includes('Through hole 1')&&r.includes('through hole 1')&&s.includes('5')&&s.includes('2 putts')&&s.includes('FW ✓')&&s.includes('GR ✓')&&document.querySelector('#scorecardWrap table.sc')!==null&&t.includes('Saved by voice: Rod 5, Jon 4, Max 6, Leo 5.');}),'voice panel: after Save the player rows, the standings and the results update');
+  ok(await p2.evaluate(()=>state.scores.p1[0].dots===2&&!isFlagged('p1',0,'strokes')&&!isFlagged('p1',0,'putts')&&state.scores.p1[0].firDir===null&&Object.keys(state.ctpWinners).length===0),'voice panel: Save keeps the dots already on the hole and clears the same flags the tap sheet clears');
+  ok(await p2.evaluate(()=>{const l=JSON.parse(localStorage.getItem('gbLive'));return l.state.scores.p3[0].strokes===6&&l.state.scores.p3[0].putts===3;}),'voice panel: a voice save is written to the phone like a tapped score (saveLive)');
+  // saves by itself when the countdown ends, with no tap at all
+  await clear2();
+  await p2.evaluate(()=>{VOICE_SAVE_MS=600;});
+  await p2.evaluate(t=>voiceHeard(t),FULL);
+  pn=await panel();
+  ok(!!pn&&pn.save==='Saving in 1…'&&pn.status.includes('Saving by itself')&&same(await hole2(0),NONE),'voice panel: the same sentence starts the countdown, and nothing is saved while it runs');
+  await p2.waitForTimeout(1100);
+  ok((await panel())===null&&same(await hole2(0),FULLSAVED),'voice panel: with no tap at all, the four scores are saved when the countdown ends');
+  // Cancel and Try again during the countdown save nothing
+  await clear2();
+  await p2.evaluate(t=>voiceHeard(t),FULL);await p2.click('#vpCancel');await p2.waitForTimeout(1000);
+  ok((await panel())===null&&same(await hole2(0),NONE),'voice panel: Cancel during the countdown saves nothing');
+  await p2.evaluate(t=>voiceHeard(t),FULL);await p2.click('#vpAgain');await p2.waitForTimeout(1000);
+  ok((await panel())===null&&same(await hole2(0),NONE)&&(await bar()).on,'voice panel: Try again during the countdown saves nothing (and listens again)');
+  await p2.evaluate(()=>voiceEnd(voiceSes,true));
+  ok(!(await bar()).on,'voice: listening dropped');
+  // text not understood → no countdown, waits for Save
+  await p2.evaluate(()=>voiceHeard('Rod five two putts Bob'));
+  pn=await panel();
+  ok(!!pn&&pn.save==='Save'&&!pn.saveOff&&pn.unused.includes('Bob')&&pn.status.includes('nothing is saved until you tap Save')&&await p2.evaluate(()=>voicePend.due===null&&voicePend.timer===null),'voice panel: "Rod five two putts Bob" → "Bob" shown as not understood, no countdown');
+  await p2.waitForTimeout(1000);
+  ok(!!(await panel())&&same(await hole2(0),NONE),'voice panel: text not understood → nothing is saved while it waits');
+  await p2.click('#vpSave');
+  ok(same(await hole2(0),[[5,2,null,null],[null,null,false,false],[null,null,false,false],[null,null,false,false]]),'voice panel: after tapping Save, Rod has 5 strokes and 2 putts, and nobody else has a score');
+  // partial: only strokes heard for two players
+  await p2.evaluate(()=>voiceHeard('Rod five Jon four'));
+  pn=await panel();
+  ok(!!pn&&same(pn.rows,[['Rod','5 was 5','?','?','?'],['Jon','4','?','?','?'],['Max','—','—','—','—'],['Leo','—','—','—','—']])&&same(pn.q,[3,3,0,0])&&same(pn.off,[false,false,true,true]),'voice panel: "Rod five Jon four" → Rod and Jon with "?" for putts, fairway and green, no values for Max and Leo, and Rod\'s old strokes beside the new');
+  await p2.click('#vpSave');
+  ok(same(await hole2(0),[[5,null,null,null],[4,null,null,null],[null,null,false,false],[null,null,false,false]]),'voice panel: Save stores strokes for Rod and Jon only; putts, fairway and green are not recorded (null), never a default');
+  ok(await p2.evaluate(()=>{const a=document.querySelector('.prow:nth-child(1) .psum').textContent,c=document.querySelector('.prow:nth-child(3)');return a.includes('putts?')&&a.includes('FW ?')&&a.includes('GR ?')&&!c.classList.contains('done');}),'voice panel: values that were not said show as "?" on the player row, not as a miss');
+  // nothing understood
+  await p2.evaluate(()=>voiceHeard('Bob five'));
+  pn=await panel();
+  ok(!!pn&&pn.saveOff&&pn.save==='Save'&&pn.status.includes('Nothing was understood')&&pn.unused.includes('Bob five')&&pn.off.every(x=>x),'voice panel: "Bob five" → the panel says nothing was understood and Save is disabled');
+  await p2.evaluate(()=>voiceSave());
+  ok(!!(await panel())&&same(await hole2(0),[[5,null,null,null],[4,null,null,null],[null,null,false,false],[null,null,false,false]]),'voice panel: with nothing understood, even a forced Save changes nothing');
+  await p2.click('#vpCancel');
+  await p2.evaluate(()=>voiceHeard('Max two putts'));
+  pn=await panel();
+  ok(!!pn&&pn.saveOff&&pn.status.includes('No strokes were heard')&&pn.rows[2][0].includes('not saved')&&pn.q[2]===3,'voice panel: a name with putts but no strokes → nothing to save, Save disabled');
+  await p2.click('#voicePanel .sheet-back',{position:{x:5,y:5}});
+  ok((await panel())===null&&await p2.evaluate(()=>state.scores.p3[0].strokes===null&&state.scores.p3[0].putts===null),'voice panel: tapping outside the panel cancels and saves nothing');
+  // a long sentence with a very long word still fits
+  await p2.evaluate(()=>voiceHeard('Rod five two putts fairway green '+'supercalifragilisticoespialidoso'.repeat(3)+' and then a lot more words that nobody in the group understood at all on this hole'));
+  ok(await p2.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth&&[...document.querySelectorAll('#voicePanel .sheet-panel, #voicePanel .vp-heard, #voicePanel .vp-unused')].every(el=>el.getBoundingClientRect().right<=window.innerWidth+0.5&&el.scrollWidth<=el.clientWidth+1)),'voice panel: no horizontal overflow at 390px with a long heard text');
+  await p2.click('#vpCancel');
+  // par 3: fairway is not applicable, the Closest to the pin winner stays as tapped
+  await p2.evaluate(()=>{liveGo(2);liveCtp('p2');});
+  await p2.evaluate(()=>voiceHeard('Rod three two putts fairway green'));
+  pn=await panel();
+  ok(!!pn&&same(pn.rows[0],['Rod','3','2','—','✓ hit']),'voice panel: on a par 3 the fairway column shows "—"');
+  await p2.click('#vpSave');
+  ok(same((await hole2(2))[0],[3,2,null,true])&&await p2.evaluate(()=>state.ctpWinners[2]==='p2'),'voice panel: par 3 saved with fairway not applicable, and the Closest to the pin winner is not touched');
+  // moving to another hole drops a panel that belongs to the hole before
+  await p2.evaluate(()=>{voiceHeard('Jon three');liveGo(3);});
+  ok((await panel())===null&&await p2.evaluate(()=>state.scores.p2[2].strokes===null&&state.scores.p2[3].strokes===null),'voice panel: a panel for one hole is never saved onto another');
+  // ES is remembered under its own key; the round keys keep their shape
+  await p2.evaluate(()=>liveGo(0));
+  await p2.click('#liveWrap .voice-lang button[data-lang="es-MX"]');
+  ok(await p2.evaluate(()=>localStorage.getItem('gbVoiceLang')==='es-MX'&&document.querySelector('.voice-lang button[data-lang="es-MX"]').classList.contains('on')&&!document.querySelector('.voice-lang button[data-lang="en-US"]').classList.contains('on')),'voice: choosing ES is stored under the new key gbVoiceLang');
+  const before2=await p2.evaluate(()=>JSON.stringify(state.scores));
+  await p2.reload();await fast();
+  ok(await p2.evaluate(()=>!!state.live&&document.querySelector('.voice-lang button[data-lang="es-MX"]').classList.contains('on')&&!document.querySelector('.voice-lang button[data-lang="en-US"]').classList.contains('on')),'voice: after a reload the live hole still shows ES selected');
+  ok(before2===await p2.evaluate(()=>JSON.stringify(state.scores))&&same((await hole2(0)).slice(0,2),[[5,null,null,null],[4,null,null,null]]),'voice: scores saved by voice are still there after reloading the page');
+  await p2.click('#liveWrap .voice-btn');
+  ok(await p2.evaluate(()=>window.__recs.length===1&&window.__recs[0].lang==='es-MX'),'voice: with ES selected the phone listens in Spanish (es-MX)');
+  await p2.evaluate(()=>window.__recs[0].say('Max seis tres putts calle falló green'));
+  await p2.waitForTimeout(250);
+  pn=await panel();
+  ok(!!pn&&same(pn.rows[2],['Max','6','3','✓ hit','✗ miss']),'voice: a Spanish sentence through the microphone reaches the panel');
+  await p2.click('#vpCancel');
+  await p2.click('#liveWrap .voice-lang button[data-lang="en-US"]');
+  ok(await p2.evaluate(()=>localStorage.getItem('gbVoiceLang')==='en-US'),'voice: switching back to EN is stored too');
+
+  // a whole round: `voiceHoles` are spoken, the rest tapped. Live = final, zero-sum, and the stored shapes.
+  const playRound=voiceHoles=>p2.evaluate(voiceHoles=>{
+    startLive();startLive();
+    for(let hi=0;hi<18;hi++){
+      liveGo(hi);const par=state.holes[hi].par;
+      if(voiceHoles.includes(hi)){
+        // every third spoken hole leaves the green out for everybody: not recorded, so Robin skips it
+        voiceHeard(state.players.map((p,k)=>`${p.name} ${par+((hi+k)%3)-1}, ${1+((hi+2*k)%3)} putts${par===3?'':((hi+k)%2?', fairway':', missed fairway')}${hi%3===0?'':((hi+k)%3?', green':', no green')}`).join('. '));
+        voiceSave();
+      }else if(hi===1){ // one hole through the tap sheet itself
+        state.players.forEach((p,k)=>{openSheet(p.id);sheetAdj('strokes',k%2);sheetTee(k%2?'hit':'L');if(k===0)sheetToggle('gir');sheetEnter();});closeSheet();
+      }else state.players.forEach((p,k)=>{liveSet(p.id,'strokes','tap');for(let n=0;n<(hi+k)%3;n++)liveSet(p.id,'strokes',1);liveSet(p.id,'putts','tap');if((hi+k)%2&&par!==3)liveSet(p.id,'fir');if((hi+k)%3===0)liveSet(p.id,'gir');});
+      if((hi+1)%4===0)liveSet('p3','dots');
+      if(par===3&&hi!==6)liveCtp(state.players[hi%4].id);
+    }
+    const sig=o=>Object.keys(o).sort().join();
+    const live=JSON.parse(localStorage.getItem('gbLive'));
+    const r=computeAll(buildRound());const add=o=>Math.round(Object.values(o).reduce((a,b)=>a+b,0)*100)/100;
+    const cells=Object.values(state.scores).flat();
+    return{total:r.total,sums:{robin:add(r.robinPay.net),medal:add(r.medal.net),ctp:add(r.ctp.net),total:add(r.total)},moved:Object.values(r.total).some(v=>v!==0),
+      skipped:r.robin.skipped,complete:state.holes.every((h,i)=>holeComplete(i)),
+      liveShape:[sig(live),sig(live.state),sig(live.ui),sig(live.state.live)].join(' | '),
+      cellKeys:[...new Set(cells.flatMap(c=>Object.keys(c)))].sort().join(),
+      cellsOk:cells.every(c=>Number.isInteger(c.strokes)&&(c.putts===null||Number.isInteger(c.putts))&&Number.isInteger(c.dots)&&[true,false,null].includes(c.fir)&&[true,false,null].includes(c.gir)),
+      nullGir:cells.filter(c=>c.gir===null).length};
+  },voiceHoles);
+  const finish=name=>p2.evaluate(name=>{endLive();const total=computeAll(buildRound()).total;document.getElementById('roundName').value=name;saveRound(true);
+    const sig=o=>Object.keys(o).sort().join();const r=loadStore()[0];
+    return{total,name:r.name,shape:[sig(r),sig(r.state),sig(r.ui)].join(' | '),summary:r.summary};},name);
+  const tapped=await playRound([]);const tappedSaved=await finish('Tapped round');
+  const mixed=await playRound([0,2,3,6,9,10,13,17]);
+  ok(mixed.complete&&mixed.moved&&mixed.nullGir===16&&mixed.skipped.gir>0&&tapped.nullGir===0,'voice round: 8 holes spoken and 10 tapped, every hole complete; greens left unsaid are not recorded and Robin reports them as skipped');
+  ok(same(mixed.sums,{robin:0,medal:0,ctp:0,total:0}),'voice round: totals are zero-sum for every game and overall after voice entry: '+JSON.stringify(mixed.sums));
+  ok(mixed.liveShape===tapped.liveShape&&mixed.cellKeys===tapped.cellKeys&&mixed.cellKeys==='dots,fir,firDir,gir,putts,strokes'&&mixed.cellsOk&&tapped.cellsOk,'voice round: gbLive is stored in the same shape as a tapped round: '+mixed.liveShape);
+  await p2.reload();
+  const reloaded=await p2.evaluate(()=>({live:!!state.live,total:computeAll(buildRound()).total}));
+  ok(reloaded.live&&same(reloaded.total,mixed.total),'voice round: same totals after reloading the page: '+JSON.stringify(reloaded.total));
+  const mixedSaved=await finish('Voice round');
+  ok(same(mixedSaved.total,mixed.total)&&Math.abs(Object.values(mixedSaved.total).reduce((a,b)=>a+b,0))<0.005,'voice round: live totals = final totals for a round entered partly by voice and partly by tapping');
+  ok(mixedSaved.shape===tappedSaved.shape&&mixedSaved.name==='Voice round'&&tappedSaved.name==='Tapped round','voice round: gbRounds is stored in the same shape as a tapped round: '+mixedSaved.shape);
+  ok(await p2.evaluate(()=>Object.keys(localStorage).sort().join()==='gbRounds,gbTab,gbVoiceLang'&&!localStorage.getItem('gbRounds').includes('gbVoiceLang')&&!localStorage.getItem('gbRounds').includes('en-US')),'voice round: the only new key on the phone is gbVoiceLang, and the language is not written into the rounds');
+  await p2.reload();
+  await p2.click('#tab-saved');
+  ok(await p2.evaluate(()=>loadStore().length===2&&document.querySelectorAll('#savedList .seg').length===2),'voice round: both saved rounds load after a reload');
+  await p2.evaluate(()=>viewSaved(loadStore().find(r=>r.name==='Voice round').id));
+  const openV=await p2.evaluate(()=>{const o={};document.querySelectorAll('#savedList .totals-table tbody tr').forEach(tr=>{o[tr.firstElementChild.textContent]=parseFloat(tr.lastElementChild.textContent.replace(/[+$]/g,'').replace('−','-'));});return o;});
+  ok(same(Object.entries(openV).sort(),[['Rod',mixed.total.p1],['Jon',mixed.total.p2],['Max',mixed.total.p3],['Leo',mixed.total.p4]].sort()),'voice round: opening the saved voice round shows the same totals: '+JSON.stringify(openV));
+  ok(await p2.evaluate(()=>!state.live&&!document.getElementById('voiceBar')&&(voiceHeard('Rod five'),!voicePend)),'voice: with no live round there is no button and heard text opens nothing');
+  const urls=[...new Set(html.toString().match(/https?:\/\/[^"'` )<]+/g)||[])];
+  ok(reqs2.length>0&&reqs2.every(u=>u.startsWith('http://localhost:8765/'))&&same(urls,['https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js']),'voice: no new dependency — the voice page loaded nothing but the app itself, and tesseract.js is still the only outside address in index.html');
+  await ctx2.close();
   await br.close();srv.close();
   console.log(fails?`\n${fails} FAILED`:'\nALL PASSED');process.exit(fails?1:0);
 })();

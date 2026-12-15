@@ -242,7 +242,7 @@
 </style>
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 3 of v17.4 (microphone + say the players) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 4 of v17.4 (microphone + say the players) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -1451,7 +1451,7 @@ function parseVoiceScores(text,players,par){
 // panel saves by itself only when every player heard has strokes and no word was left over.
 const VOICE_LANG_KEY='gbVoiceLang'; // 'en-US' or 'es-MX'. A key of its own: gbRounds, gbLive and gbTab are not touched
 let VOICE_SAVE_MS=4000;             // countdown before a clean hole saves by itself (the checks shorten it)
-let VOICE_FINAL_MS=700,VOICE_QUIET_MS=10000,VOICE_IDLE_MS=5000,VOICE_RETRY_MS=400; // listening timers, see voiceListen
+let VOICE_FINAL_MS=700,VOICE_QUIET_MS=10000,VOICE_IDLE_MS=5000,VOICE_RETRY_MS=400,VOICE_NOAUDIO_MS=5000,VOICE_STOP_MS=600; // listening timers, see voiceListen
 let voiceSes=null;     // the one listening session: {hi,rec,text,fin,err,audio,done,watch,idle,force}
 let voicePend=null;    // what the confirm panel shows: {text,hi,par,res,lose,auto,scroll,left,last,timer}
 let voiceNote=null;    // short message under the button: {hi,text,kind}
@@ -1460,7 +1460,9 @@ const VOICE_ERR={
   'not-allowed':'The microphone is not allowed for this page. Allow it in the browser settings for this site, then tap again. Nothing was saved.',
   'service-not-allowed':'Speech is turned off on this phone (on iPhone: Settings, then Siri & Dictation). Nothing was saved.',
   'network':'No signal for speech recognition. Nothing was saved. Try again, or tap the scores in.',
-  'audio-capture':'The microphone never turned on. A phone call may be holding it. Nothing was saved.',
+  'audio-capture':'The microphone did not turn on. It may be busy: end any phone or Claude call, then tap again. Nothing was saved.',
+  'busy':'The microphone did not turn on. It may be busy: end any phone or Claude call, then tap again. Nothing was saved.',
+  'could not start':'The microphone did not turn on. It may be busy: end any phone or Claude call, then tap again. Nothing was saved.',
   'language-not-supported':'This phone cannot listen in that language. Try the other one (EN / ES). Nothing was saved.'};
 function voiceSR(){return window.SpeechRecognition||window.webkitSpeechRecognition||null;}
 function voiceLang(){
@@ -1475,7 +1477,7 @@ function voiceBarHtml(){ // nothing at all when the browser cannot listen: the s
 function voicePaint(){ // updates the bar in place: words arrive several times a second while listening
   const bar=document.getElementById('voiceBar');if(!bar)return;
   const on=!!voiceSes,b=bar.querySelector('.voice-btn'),m=bar.querySelector('.voice-msg'),lang=voiceLang();
-  b.classList.toggle('on',on);b.textContent=on?'● Listening… tap to stop':'🎤 Speak scores';
+  b.classList.toggle('on',on);b.textContent=on?(voiceSes.stopping?'Stopping…':'● Listening… tap to stop'):'🎤 Speak scores';
   bar.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
   const note=on?{text:voiceSes.text||'Listening. Say the scores for this hole, then stop talking.',kind:''}
     :(voiceNote&&state.live&&voiceNote.hi===state.live.hole?voiceNote:{text:'',kind:''});
@@ -1488,7 +1490,7 @@ function voiceSync(){ // called on every live render: listening and the panel be
 function voiceTap(){
   if(!voiceSR()||!isLive())return;
   if(voiceSes){const s=voiceSes; // a second tap stops listening and uses what was heard so far
-    try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),1200);return;}
+    if(s.stopping)return;s.stopping=true;try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),VOICE_STOP_MS);voicePaint();return;}
   voiceListen();}
 // One listening session at a time, and every tap makes a NEW recognizer: reusing one is what made
 // a retry record nothing. A session is closed by whichever comes first: the recognizer's "end",
@@ -1501,15 +1503,16 @@ function voiceListen(){
   const s={hi:state.live.hole,rec:null,text:'',fin:false,err:null,audio:false,done:false};
   const r=new SR();s.rec=r;r.lang=voiceLang();r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
   const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),1500);},ms);
-  r.onaudiostart=()=>{s.audio=true;};
-  r.onresult=e=>{if(s.done)return;let t='',fin=false;
+  r.onaudiostart=r.onsoundstart=r.onspeechstart=()=>{s.audio=true;};
+  r.onresult=e=>{if(s.done)return;let t='',fin=false;s.audio=true;
     for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true;}
     s.text=t;clearTimeout(s.idle);
     if(fin){s.fin=true;clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),VOICE_FINAL_MS);}
     else s.idle=quiet(VOICE_IDLE_MS); // words came, then silence, and the phone never said it was done
     voicePaint();};
-  r.onerror=e=>{if(!s.done)s.err=(e&&e.error)||'error';};
+  r.onerror=e=>{if(s.done)return;s.err=(e&&e.error)||'error';clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),300);}; // an error ends the session at once, so the button is free again
   r.onend=()=>voiceEnd(s);
+  s.noaudio=setTimeout(()=>{if(s.done||s.audio||s.text)return;s.err=s.err||'busy';voiceEnd(s);},VOICE_NOAUDIO_MS); // no sound at all: the microphone is most likely held by a call
   s.watch=setTimeout(()=>{if(!s.text.trim())quiet(0);},VOICE_QUIET_MS); // 10 seconds with no words at all
   voiceSes=s;voiceNote=null;
   try{r.start();}catch(e){ // the previous recognizer is still letting go of the microphone: abort and start again, once
@@ -1517,8 +1520,8 @@ function voiceListen(){
     setTimeout(()=>{if(voiceSes!==s||s.done)return;r.onend=()=>voiceEnd(s);try{r.start();}catch(e2){s.err='could not start';voiceEnd(s);}},VOICE_RETRY_MS);}
   voicePaint();}
 function voiceEnd(s,drop){
-  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);
-  const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=null;try{r.abort();}catch(e){}}
+  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);clearTimeout(s.noaudio);
+  const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=r.onsoundstart=r.onspeechstart=null;try{r.abort();}catch(e){}}
   if(voiceSes===s)voiceSes=null;
   const t=s.text.trim();
   if(drop||!isLive()||state.live.hole!==s.hi||curTab!=='live'){voicePaint();return;}
@@ -1527,7 +1530,7 @@ function voiceEnd(s,drop){
   voiceNote={hi:s.hi,kind:'warn',text:VOICE_ERR[s.err]
     ||(s.err&&s.err!=='no-speech'&&s.err!=='aborted'?'Listening failed ('+s.err+'). Nothing was saved. Try again, or tap the scores in.'
     :(s.audio||s.err==='no-speech'?'The microphone was on but no words came through. Nothing was saved. Speak closer to the phone and tap again.'
-    :'The microphone never turned on. A phone call may be holding it. Nothing was saved.'))};
+    :'The microphone did not turn on. It may be busy: end any phone or Claude call, then tap again. Nothing was saved.'))};
   voicePaint();}
 // The text heard for the current hole → the confirm panel. Listening ends here, and the checks start
 // here, because speech recognition cannot run in the headless test browser.
@@ -1647,7 +1650,7 @@ function setupHtml(){
 function setupPaint(){
   const box=document.getElementById('setupVoice');if(!box)return;
   const on=!!setupSes,b=document.getElementById('setupBtn'),m=document.getElementById('setupMsg'),out=document.getElementById('setupOut'),lang=voiceLang();
-  b.classList.toggle('on',on);b.textContent=on?'● Listening… tap to stop':'🎤 Say the players';
+  b.classList.toggle('on',on);b.textContent=on?(setupSes.stopping?'Stopping…':'● Listening… tap to stop'):'🎤 Say the players';
   box.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
   const note=on?{text:setupSes.text?'Hearing: “'+setupSes.text+'”':'Listening. Say how many players and their names, then stop talking.',kind:''}:(setupNote||{text:'',kind:''});
   m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';
@@ -1659,7 +1662,7 @@ function setupPaint(){
     <div class="vp-bar" style="margin-top:10px"><button id="setupUse" onclick="setupApply()" ${v.r.names.length?'':'disabled'}>${v.left!=null?'Starting in '+v.left+'…':'Use these players'}</button><button class="ghost" onclick="setupAgain()">Try again</button><button class="ghost" onclick="setupCancel()">Cancel</button></div>`;}
 function setupTap(){
   if(!voiceSR()||isLive())return;
-  if(setupSes){const s=setupSes;try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),1200);return;}
+  if(setupSes){const s=setupSes;if(s.stopping)return;s.stopping=true;try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),VOICE_STOP_MS);setupPaint();return;}
   setupListen();}
 function setupListen(){
   const SR=voiceSR();if(!SR||isLive())return;
@@ -1667,15 +1670,16 @@ function setupListen(){
   const s={rec:null,text:'',fin:false,err:null,audio:false,done:false};
   const r=new SR();s.rec=r;r.lang=voiceLang();r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
   const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),1500);},ms);
-  r.onaudiostart=()=>{s.audio=true;};
-  r.onresult=e=>{if(s.done)return;let t='',fin=false;
+  r.onaudiostart=r.onsoundstart=r.onspeechstart=()=>{s.audio=true;};
+  r.onresult=e=>{if(s.done)return;let t='',fin=false;s.audio=true;
     for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true;}
     s.text=t;clearTimeout(s.idle);
     if(fin){s.fin=true;clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),VOICE_FINAL_MS);}
     else s.idle=quiet(VOICE_IDLE_MS);
     setupPaint();};
-  r.onerror=e=>{if(!s.done)s.err=(e&&e.error)||'error';};
+  r.onerror=e=>{if(s.done)return;s.err=(e&&e.error)||'error';clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),300);}; // an error ends the session at once, so the button is free again
   r.onend=()=>setupEnd(s);
+  s.noaudio=setTimeout(()=>{if(s.done||s.audio||s.text)return;s.err=s.err||'busy';setupEnd(s);},VOICE_NOAUDIO_MS); // no sound at all: the microphone is most likely held by a call
   s.watch=setTimeout(()=>{if(!s.text.trim())quiet(0);},VOICE_QUIET_MS);
   setupSes=s;setupNote=null;setupPend=null;
   try{r.start();}catch(e){
@@ -1683,8 +1687,8 @@ function setupListen(){
     setTimeout(()=>{if(setupSes!==s||s.done)return;r.onend=()=>setupEnd(s);try{r.start();}catch(e2){s.err='could not start';setupEnd(s);}},VOICE_RETRY_MS);}
   setupPaint();}
 function setupEnd(s,drop){
-  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);
-  const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=null;try{r.abort();}catch(e){}}
+  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);clearTimeout(s.noaudio);
+  const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=r.onsoundstart=r.onspeechstart=null;try{r.abort();}catch(e){}}
   if(setupSes===s)setupSes=null;
   if(drop||isLive()){setupPaint();return;}
   const t=s.text.trim();
@@ -1692,7 +1696,7 @@ function setupEnd(s,drop){
   setupNote={kind:'warn',text:(VOICE_ERR[s.err]
     ||(s.err&&s.err!=='no-speech'&&s.err!=='aborted'?'Listening failed ('+s.err+'). Try again, or type the names below.'
     :(s.audio||s.err==='no-speech'?'The microphone was on but no words came through. Speak closer to the phone and tap again.'
-    :'The microphone never turned on. A phone call may be holding it.'))).replace(' Nothing was saved.','')};
+    :'The microphone did not turn on. It may be busy: end any phone or Claude call, then tap again.'))).replace(' Nothing was saved.','')};
   setupPaint();}
 function setupStop(){if(setupPend)clearInterval(setupPend.timer);setupPend=null;}
 function setupShow(text){

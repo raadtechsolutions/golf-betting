@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PREVIEW · Golf Betting — Robin · Medal · Closest to the Pin</title>
+<style>
+  :root {
+    --green-900:#14351f; --green-800:#1d4a2c; --green-700:#276b3d; --green-600:#2f8049;
+    --green-100:#e7f2ea; --green-50:#f3f8f4;
+    --sand:#f7f4ec; --ink:#1c2620; --ink-soft:#5b6b60; --line:#dde6df;
+    --red:#b3402f; --amber:#8a6d1a; --amber-bg:#fdf3d7; --card:#ffffff; --radius:14px;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--green-50); color:var(--ink); font-size:15px; line-height:1.45;
+  }
+  header { background:linear-gradient(135deg,var(--green-900),var(--green-700)); color:#fff; padding:20px 20px 16px; }
+  header h1 { margin:0; font-size:20px; font-weight:700; letter-spacing:.2px; }
+  header p { margin:4px 0 0; opacity:.85; font-size:13px; }
+  main { max-width:1080px; margin:0 auto; padding:16px 14px 60px; }
+  section.card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-top:16px; box-shadow:0 1px 2px rgba(20,53,31,.04); }
+  h2 { font-size:15px; margin:0 0 10px; color:var(--green-800); text-transform:uppercase; letter-spacing:.6px; }
+  h3 { font-size:14px; margin:14px 0 6px; color:var(--ink); }
+  .hint { color:var(--ink-soft); font-size:12.5px; margin:2px 0 10px; }
+  label { font-size:12.5px; color:var(--ink-soft); display:block; margin-bottom:2px; }
+  input[type=text], input[type=number], select {
+    border:1px solid var(--line); border-radius:8px; padding:6px 8px; font-size:14px; background:#fff; color:var(--ink); width:100%;
+  }
+  input:focus, select:focus { outline:2px solid var(--green-600); outline-offset:0; border-color:var(--green-600); }
+  button { background:var(--green-700); color:#fff; border:none; border-radius:9px; padding:8px 14px; font-size:14px; font-weight:600; cursor:pointer; }
+  button:hover { background:var(--green-600); }
+  button.ghost { background:transparent; color:var(--green-700); border:1.5px solid var(--green-700); }
+  button.ghost:hover { background:var(--green-100); }
+  button.small { padding:4px 10px; font-size:12.5px; border-radius:7px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+  .row > div { flex:1 1 120px; min-width:100px; }
+  table { border-collapse:collapse; width:100%; font-size:13.5px; }
+  th, td { border:1px solid var(--line); padding:4px 6px; text-align:center; }
+  th { background:var(--green-100); color:var(--green-900); font-weight:600; font-size:12.5px; }
+  .scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  input.score-in { width:44px; min-width:34px; text-align:center; padding:4px 2px; appearance:textfield; -moz-appearance:textfield; }
+  input.score-in::-webkit-outer-spin-button, input.score-in::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+  input.flagged { background:var(--amber-bg); border-color:var(--amber); }
+  .cb { width:16px; height:16px; accent-color:var(--green-700); }
+  td.holecell { background:var(--sand); font-weight:700; }
+  .player-grid { display:grid; grid-template-columns:auto 1fr 90px 34px; gap:8px 10px; align-items:center; }
+  .player-grid .head { font-size:12px; color:var(--ink-soft); }
+  .del { background:transparent; border:none; color:var(--red); font-size:16px; cursor:pointer; padding:2px 6px; }
+  .pill { display:inline-block; background:var(--green-100); color:var(--green-900); border-radius:999px; padding:2px 10px; font-size:12.5px; font-weight:600; margin:2px 4px 2px 0; }
+  .pill.warn { background:var(--amber-bg); color:var(--amber); }
+  .money-pos { color:var(--green-700); font-weight:700; }
+  .money-neg { color:var(--red); font-weight:700; }
+  .totals-table td { padding:7px 8px; font-size:14px; }
+  .totals-table td:first-child { text-align:left; font-weight:600; }
+  .settle li { margin:3px 0; }
+  .seg { border:1px dashed var(--line); border-radius:10px; padding:10px; margin-top:8px; }
+  .seg-title { font-weight:700; font-size:13px; color:var(--green-800); margin-bottom:6px; }
+  .pairline { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:4px 0; }
+  .pairline select { width:auto; min-width:110px; }
+  .vs { font-size:12px; color:var(--ink-soft); font-weight:700; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .footer-note { color:var(--ink-soft); font-size:12px; margin-top:24px; }
+  .verhist { margin-top:6px; } .verhist summary { cursor:pointer; color:var(--green-700); font-weight:600; } .verhist div { margin-top:4px; }
+  .winner { background:#fff8e1; }
+  .drop {
+    border:2px dashed var(--green-600); border-radius:12px; padding:22px; text-align:center;
+    color:var(--green-800); background:var(--green-50); cursor:pointer; transition:background .15s;
+  }
+  .drop.over { background:var(--green-100); }
+  .drop b { display:block; font-size:15px; margin-bottom:4px; }
+  .drop span { font-size:12.5px; color:var(--ink-soft); }
+  #importStatus { margin-top:10px; font-size:13px; }
+  #importStatus .ok { color:var(--green-700); font-weight:600; }
+  #importStatus .warn { color:var(--amber); font-weight:600; }
+  #importStatus .err { color:var(--red); font-weight:600; }
+  .togglerow { display:flex; gap:14px; flex-wrap:wrap; margin:6px 0 2px; }
+  .togglerow label { display:flex; align-items:center; gap:5px; font-size:13px; color:var(--ink); margin:0; cursor:pointer; }
+  .tabs { display:flex; gap:6px; margin-top:16px; background:#e3ece5; padding:4px; border-radius:12px; }
+  .tabs button { flex:1 1 0; min-width:0; background:transparent; color:var(--green-900); border-radius:9px; padding:10px 4px; font-size:13.5px; line-height:1.2; }
+  .tabs button:hover { background:rgba(255,255,255,.5); }
+  .tabs button.on { background:#fff; box-shadow:0 1px 3px rgba(20,53,31,.15); }
+  .tabpane { margin-top:10px; }
+  .ped { display:grid; grid-template-columns:1fr 78px 36px; gap:8px; align-items:center; margin-top:6px; }
+  .ped input { height:42px; font-size:15px; }
+  .ped .del { font-size:20px; }
+  .sv-results h3:first-child { margin-top:6px; }
+  /* ---- read-only scorecard summary ---- */
+  table.sc { font-size:12.5px; }
+  table.sc caption { caption-side:top; text-align:left; padding:0 0 6px; }
+  table.sc th, table.sc td { padding:3px 4px; min-width:26px; }
+  table.sc .sc-left { text-align:left; position:sticky; left:0; background:#fff; z-index:1; min-width:64px; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  table.sc th.sc-left { background:var(--green-100); }
+  table.sc .sc-tot { background:var(--sand); font-weight:700; }
+  table.sc tr.sc-par td { color:var(--ink-soft); background:#fafcfa; }
+  table.sc tr.sc-player td { border-top:2px solid var(--green-100); font-size:14px; }
+  table.sc .sc-name { font-weight:700; }
+  table.sc .sc-s { display:inline-block; min-width:18px; line-height:18px; border-radius:50%; }
+  table.sc .sc-birdie .sc-s { border:1.5px solid var(--green-700); color:var(--green-700); }
+  table.sc .sc-eagle .sc-s { border:3px double var(--green-700); color:var(--green-700); }
+  table.sc .sc-bogey .sc-s { border:1.5px solid var(--ink-soft); border-radius:3px; }
+  table.sc .sc-double .sc-s { border:3px double var(--red); border-radius:3px; color:var(--red); }
+  table.sc .sc-dots { display:block; font-size:8px; line-height:6px; color:var(--ink-soft); letter-spacing:1px; }
+  table.sc tr.sc-stat td { color:var(--ink-soft); font-size:12px; }
+  table.sc .sc-hit { color:var(--green-700); font-weight:700; } table.sc .sc-miss { color:#c9d1cb; } table.sc .sc-na { color:#c9d1cb; }
+  table.sc td.flagged, table.sc .flagged { background:var(--amber-bg); }
+  /* ---- live round (hole-by-hole entry) ---- */
+  .live-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .live-head .nav { width:52px; height:46px; font-size:22px; padding:0; border-radius:12px; }
+  .live-head .nav:disabled { opacity:.35; cursor:default; }
+  .live-title { text-align:center; flex:1; }
+  .live-title b { font-size:20px; display:block; }
+  .parsel { display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; margin-top:4px; }
+  .parsel button { background:#fff; color:var(--ink-soft); border-radius:0; padding:3px 12px; font-size:13px; }
+  .parsel button.on { background:var(--green-700); color:#fff; }
+  .lp { border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-top:8px; background:#fff; }
+  .lp.done { border-color:var(--green-600); background:var(--green-50); }
+  .lp-name { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:15px; }
+  .lp-name small { font-weight:400; color:var(--ink-soft); font-size:12px; }
+  .lp-ctrls { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; align-items:center; }
+  .stp { display:inline-flex; align-items:center; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; }
+  .stp button { background:var(--green-100); color:var(--green-900); border-radius:0; width:42px; height:42px; padding:0; font-size:20px; line-height:1; }
+  .stp button:hover { background:var(--green-100); }
+  .stp .val { min-width:44px; text-align:center; font-weight:700; font-size:18px; cursor:pointer; user-select:none; }
+  .stp .val.empty { color:#b5bfb8; font-weight:400; font-size:14px; }
+  .stp .lbl { font-size:11px; color:var(--ink-soft); padding:0 0 0 8px; text-transform:uppercase; letter-spacing:.4px; }
+  .tog { height:42px; padding:0 14px; border-radius:10px; border:1.5px solid var(--line); background:#fff; color:var(--ink-soft); font-weight:700; font-size:14px; }
+  .tog:hover { background:#fff; }
+  .tog.on { background:var(--green-700); color:#fff; border-color:var(--green-700); }
+  .tog.on:hover { background:var(--green-700); }
+  .live-stand { margin-top:14px; border-top:1px solid var(--line); padding-top:10px; }
+  .live-stand table td { font-size:14px; padding:6px 8px; }
+  .live-stand td:first-child { text-align:left; font-weight:600; }
+  .holedots { display:flex; gap:3px; flex-wrap:wrap; margin:8px 0 0; }
+  .holedots span { width:16px; height:16px; border-radius:4px; background:var(--line); font-size:9px; line-height:16px; text-align:center; color:var(--ink-soft); cursor:pointer; }
+  .holedots span.done { background:var(--green-600); color:#fff; }
+  .holedots span.cur { outline:2px solid var(--green-900); outline-offset:1px; }
+  /* ---- live: Grint-style player list + score sheet ---- */
+  .live-title b sup { font-size:12px; margin-left:1px; }
+  .pairs-line { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:8px 0 2px; font-size:12.5px; color:var(--ink-soft); }
+  .pairtag i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+  .plist { margin-top:8px; border-top:1px solid var(--line); }
+  .prow { display:flex; align-items:center; gap:12px; padding:10px 2px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .prow.done { background:var(--green-50); }
+  .avatar { width:44px; height:44px; border-radius:50%; background:var(--green-800); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; font-size:15px; flex:none; }
+  .pinfo { flex:1; min-width:0; }
+  .pname { font-weight:700; font-size:16px; }
+  .pname .hcp, .sheet-name .hcp { color:var(--ink-soft); font-weight:400; font-size:13px; }
+  .dotsb { display:inline-block; font-size:11.5px; font-weight:600; color:var(--ink-soft); background:var(--green-50); border:1px solid var(--line); border-radius:999px; padding:0 7px; vertical-align:middle; }
+  .dotsb.full { color:var(--green-700); border-color:var(--green-600); }
+  .dotsb.over { color:#fff; background:var(--red); border-color:var(--red); }
+  .dots-chip.over { background:var(--amber-bg); color:var(--amber); }
+  .pdot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .prun { margin-top:2px; font-size:14px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .prun .topar { background:var(--green-700); color:#fff; border-radius:999px; padding:1px 9px; font-weight:700; font-size:13px; }
+  .prun .gross { color:var(--ink-soft); }
+  .prun .psum { color:var(--ink-soft); font-size:12.5px; }
+  .prun .psum b { color:var(--ink); font-size:14px; }
+  .prun .warn { color:var(--amber); font-weight:700; }
+  .addscore { background:#fff; color:var(--green-700); border:1px solid var(--line); border-radius:12px; width:84px; min-height:56px; font-size:15px; line-height:1.15; flex:none; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  .addscore:hover { background:var(--green-50); }
+  .prow.done .addscore { font-size:13.5px; min-height:44px; }
+  body.sheet-open { overflow:hidden; }
+  #sheet { position:fixed; inset:0; z-index:20; }
+  .sheet-back { position:absolute; inset:0; background:rgba(10,20,14,.55); }
+  .sheet-panel { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:18px 18px 0 0; padding:8px 16px calc(16px + env(safe-area-inset-bottom)); max-height:92vh; overflow-y:auto; box-shadow:0 -8px 30px rgba(0,0,0,.25); }
+  #sheet.anim .sheet-panel { animation:sheetUp .18s ease-out; }
+  @keyframes sheetUp { from { transform:translateY(40px); opacity:.6; } to { transform:none; opacity:1; } }
+  .sheet-grip { width:44px; height:5px; border-radius:3px; background:#d9e0db; margin:2px auto 10px; }
+  .sheet-head { display:flex; align-items:center; gap:12px; padding-bottom:10px; border-bottom:2px solid var(--green-100); }
+  .sheet-head .avatar { width:48px; height:48px; }
+  .sheet-who { flex:1; min-width:0; }
+  .sheet-name { font-weight:700; font-size:18px; }
+  .sheet-run b { font-size:22px; color:var(--green-900); }
+  .sheet-run span { color:var(--ink-soft); font-size:16px; }
+  .sheet-run small { color:var(--ink-soft); }
+  .enter-btn { background:#3b6fb6; color:#fff; font-size:19px; font-weight:600; padding:0 22px; height:64px; border-radius:12px; }
+  .enter-btn:hover { background:#2f5e9e; }
+  .sheet-body { display:flex; gap:12px; justify-content:space-between; align-items:flex-start; padding:14px 0 10px; }
+  .vstep-wrap { display:flex; gap:14px; }
+  .vlabel { text-align:center; font-size:15px; color:var(--ink); margin-bottom:8px; }
+  .vcol { background:#e4edf7; border-radius:999px; width:76px; padding:8px 0; display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .vcol button { width:58px; height:58px; border-radius:50%; background:#fff; color:#1f3a5a; font-size:28px; font-weight:400; padding:0; line-height:1; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .vcol button:hover { background:#fff; }
+  .vval { font-size:40px; font-weight:700; color:#1f3a5a; line-height:1.2; padding:10px 0; }
+  .vval.under { color:var(--green-700); } .vval.over { color:var(--red); }
+  .tee-wrap { flex:1; min-width:150px; }
+  .tee-pad { position:relative; width:170px; height:170px; margin:0 auto; border-radius:50%; background:#e4edf7; }
+  .tee-arrow { position:absolute; width:52px; height:44px; background:transparent; color:#1f3a5a; font-size:22px; padding:0; border-radius:12px; }
+  .tee-arrow.n { top:2px; left:59px; } .tee-arrow.s { bottom:2px; left:59px; }
+  .tee-arrow.w { left:2px; top:63px; } .tee-arrow.e { right:2px; top:63px; }
+  .tee-arrow:hover { background:transparent; }
+  .tee-arrow.on { background:var(--red); color:#fff; }
+  .hit-big { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:84px; height:84px; border-radius:50%; background:#fff; color:#1f3a5a; font-size:19px; font-weight:800; letter-spacing:.5px; padding:0; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+  .tee-wrap > .hit-big { position:static; transform:none; display:block; margin:0 auto; width:120px; height:120px; }
+  .hit-big.on { background:#9bd236; color:#1f3a1f; }
+  .hit-big:hover { background:#fff; } .hit-big.on:hover { background:#9bd236; }
+  .sheet-row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; padding-top:10px; border-top:1px solid var(--line); }
+  .chip { display:inline-flex; align-items:center; gap:6px; height:46px; padding:0 14px; border-radius:999px; background:#e4edf7; color:#1f3a5a; font-weight:600; font-size:14px; border:none; }
+  .chip:hover { background:#e4edf7; }
+  .chip.on { background:var(--green-700); color:#fff; }
+  .chip.on:hover { background:var(--green-700); }
+  .chip .ico { font-size:16px; }
+  .dots-chip button { width:34px; height:34px; border-radius:50%; background:#fff; color:#1f3a5a; font-size:20px; padding:0; line-height:1; }
+  .dots-chip button:hover { background:#fff; }
+  .dots-chip b { min-width:16px; text-align:center; font-size:16px; }
+  /* ---- live: voice scoring (Speak scores button, EN / ES switch, confirm panel) ---- */
+  .voicebar { display:flex; gap:10px; align-items:center; margin-top:10px; }
+  .voice-btn { flex:1; min-width:0; min-height:48px; font-size:16px; border-radius:12px; }
+  .voice-btn.on, .voice-btn.on:hover { background:var(--red); }
+  .voice-lang { margin-top:0; flex:none; }
+  .voice-lang button { padding:0 13px; min-height:44px; font-weight:700; }
+  .voice-msg { font-size:13px; color:var(--ink-soft); margin:6px 0 0; overflow-wrap:anywhere; }
+  .voice-msg.warn { color:var(--amber); font-weight:600; }
+  .voice-msg.ok { color:var(--green-700); font-weight:600; }
+  body.voice-open { overflow:hidden; }
+  #voicePanel { position:fixed; inset:0; z-index:21; }
+  #voicePanel.anim .sheet-panel { animation:sheetUp .18s ease-out; }
+  #voicePanel h3 { margin:0 0 4px; font-size:16px; }
+  #voicePanel td:first-child, #voicePanel th:first-child { text-align:left; }
+  #voicePanel td { padding:8px 6px; font-size:15px; }
+  .vp-heard { margin:0 0 10px; color:var(--ink-soft); overflow-wrap:anywhere; max-height:5.8em; overflow-y:auto; }
+  /* the rows take whatever height is left and scroll inside it, so Save / Try again / Cancel stay in view with many players */
+  #voicePanel .sheet-panel { display:flex; flex-direction:column; }
+  #voicePanel .sheet-panel > * { flex:none; }
+  #voicePanel .sheet-panel > .vp-rows { flex:0 1 auto; min-height:112px; overflow-y:auto; }
+  .vp-more { margin:6px 0 0; font-weight:700; color:var(--amber); }
+  .vp-q { display:inline-block; min-width:24px; background:var(--amber-bg); color:var(--amber); font-weight:800; border-radius:6px; padding:0 6px; }
+  .vp-was { color:var(--ink-soft); font-size:12px; font-weight:400; }
+  .vp-off td { color:var(--ink-soft); }
+  .vp-unused { color:var(--red); font-weight:600; margin:10px 0 0; overflow-wrap:anywhere; max-height:4.4em; overflow-y:auto; }
+  .vp-bar { display:flex; gap:8px; margin-top:12px; }
+  .vp-bar button { flex:1; min-width:0; min-height:48px; padding:8px 6px; }
+  .vp-bar button:disabled { opacity:.4; cursor:default; }
+  @media (max-width:420px){ .vcol{width:68px;} .vcol button{width:52px;height:52px;} .vval{font-size:34px;} .tee-pad{width:150px;height:150px;} .tee-arrow.n,.tee-arrow.s{left:49px;} .tee-arrow.w,.tee-arrow.e{top:53px;} .hit-big{width:74px;height:74px;font-size:17px;} .enter-btn{height:56px;font-size:17px;padding:0 16px;} }
+  @media (max-width:640px){ body{font-size:14px;} input.score-in{width:38px;} }
+</style>
+</head>
+<body>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview of v17.4 (microphone) · not the group's app yet</div>
+<header>
+  <h1>⛳ Golf Betting</h1>
+  <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
+</header>
+<main>
+
+  <div class="tabs" role="tablist">
+    <button id="tab-live" class="on" role="tab" onclick="showTab('live')">✍️ Play</button>
+    <button id="tab-import" role="tab" onclick="showTab('import')">📷 Import</button>
+    <button id="tab-saved" role="tab" onclick="showTab('saved')">💾 Saved</button>
+  </div>
+
+  <section class="card tabpane" id="liveCard" data-tab="live">
+    <h2>Enter as you play</h2>
+    <div id="liveWrap"></div>
+  </section>
+
+  <section class="card tabpane" id="importCard" data-tab="import">
+    <h2>Import from Grint</h2>
+    <div class="drop" id="dropZone">
+      <b>Drop Grint screenshots here — or click to choose</b>
+      <span>Scorecard view and/or the expanded stats view (putts · driving · GIR). Add as many screenshots as needed to cover all players; they merge into one round. You can also paste (⌘V) a screenshot.</span>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+    <div id="importStatus"></div>
+    <div id="importPed" class="seg" style="margin-top:10px;display:none"></div>
+  </section>
+
+  <section class="card tabpane" id="savedCard" data-tab="saved">
+    <h2>Saved rounds</h2>
+    <p class="hint">Stored on this phone, inside this app. Open a round to see its results and scorecard. <b>Heads-up:</b> the home-screen app and Safari keep separate storage, and removing the icon from the home screen wipes the app's storage — to get a new version just close the app fully and reopen it (no need to delete the icon). Export a backup now and then to be safe.</p>
+    <div id="savedList"></div>
+    <div class="bar" id="backupBar" style="margin-top:14px">
+      <button class="ghost small" onclick="exportRounds()">⬇ Export backup</button>
+      <button class="ghost small" onclick="document.getElementById('restoreFile').click()">⬆ Restore backup</button>
+      <input type="file" id="restoreFile" accept="application/json,.json" style="display:none" onchange="restoreRounds(this.files[0]);this.value=''">
+    </div>
+  </section>
+
+  <section class="card" id="setup">
+    <h2>Round setup</h2>
+    <h3 style="margin-top:4px">Games played</h3>
+    <p class="hint">Tick what the group is playing today — only those games are counted, and only their settings are shown.</p>
+    <div class="togglerow">
+      <label><input class="cb" type="checkbox" id="g-robin" checked onchange="onGamesChange()"> Robin</label>
+      <label><input class="cb" type="checkbox" id="g-medal" checked onchange="onGamesChange()"> Medal</label>
+      <label><input class="cb" type="checkbox" id="g-ctp" checked onchange="onGamesChange()"> Closest to the pin</label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div style="flex:2 1 200px"><label>Round name</label><input type="text" id="roundName" value="" placeholder="Saturday game"></div>
+    </div>
+    <div id="robinBlock">
+      <h3>Robin</h3>
+      <div class="row">
+        <div style="flex:0 1 160px"><label>$ per point</label><input type="number" id="betRobin" value="1" min="0" step="0.5"></div>
+      </div>
+      <div id="robinVarsBlock">
+      <p class="hint" style="margin-top:8px">Point variables (compared pair against pair on every hole):</p>
+      <div class="togglerow">
+        <label><input class="cb" type="checkbox" id="rv-fir" checked onchange="renderResults()"> Fairways</label>
+        <label><input class="cb" type="checkbox" id="rv-gir" checked onchange="renderResults()"> Greens</label>
+        <label><input class="cb" type="checkbox" id="rv-low" checked onchange="renderResults()"> Low ball</label>
+        <label><input class="cb" type="checkbox" id="rv-comb" checked onchange="renderResults()"> Combined score</label>
+        <label><input class="cb" type="checkbox" id="rv-putts" checked onchange="renderResults()"> Putts</label>
+      </div>
+      </div>
+    </div>
+    <div id="poolBlock">
+      <h3 id="poolTitle">Medal &amp; Closest to the pin</h3>
+      <div class="row">
+        <div id="betMedalWrap"><label>Medal bet / player ($)</label><input type="number" id="betMedal" value="10" min="0" step="1"></div>
+        <div id="betCtpWrap"><label>CTP bet / player ($)</label><input type="number" id="betCtp" value="10" min="0" step="1"></div>
+      </div>
+      <p class="hint" style="margin-top:8px">Prize split of each pool:</p>
+      <div class="row">
+        <div><label>Places paid (≤8 players)</label><input type="text" id="splitSmall" value="60/40"></div>
+        <div><label>Places paid (9+ players)</label><input type="text" id="splitLarge" value="60/30/10"></div>
+      </div>
+    </div>
+    <div class="bar" style="margin-top:14px">
+      <button class="ghost small" onclick="loadSample()">Load sample round</button>
+      <button class="ghost small" onclick="resetAll()">Clear everything</button>
+    </div>
+  </section>
+
+  <section class="card" id="cardPairings">
+    <h2>Robin pairings</h2>
+    <p class="hint">Default rotation: 1&2 v 3&4 → 1&3 v 2&4 → 1&4 v 2&3 every six holes. Pick one couple and the other fills in by itself.</p>
+    <div id="pairingsWrap"></div>
+  </section>
+
+  <section class="card" id="cardCtp">
+    <h2>Closest to the pin</h2>
+    <p class="hint">Pick the winner on each par 3 (leave blank if nobody hit the green).</p>
+    <div id="ctpWrap"></div>
+  </section>
+
+  <section class="card" id="cardResults">
+    <h2>Results</h2>
+    <div id="resultsWrap"><p class="hint">Enter a round (or import one) and results appear here.</p></div>
+    <div class="bar" id="saveBar" style="display:none">
+      <button onclick="saveRound(false)">💾 <span id="saveBtnLabel">Save this round</span></button>
+      <button class="ghost small" id="saveAsNewBtn" style="display:none" onclick="saveRound(true)">Save as a new round</button>
+    </div>
+  </section>
+
+  <section class="card" id="cardScorecard">
+    <h2 style="display:flex;justify-content:space-between;align-items:center">Scorecard <button class="ghost small" id="scToggle" onclick="toggleScorecard()">✎ Fix a cell</button></h2>
+    <p class="hint" id="scHint">Summary of everything entered or read from Grint. Handicap strokes show as dots next to the score; <b>P</b>&nbsp;putts · <b>FW</b>&nbsp;fairway · <b>GR</b>&nbsp;green in regulation. Cells the reader wasn't sure about are <b style="background:var(--amber-bg);padding:0 4px;border-radius:4px">highlighted</b>.</p>
+    <div class="scroll" id="scorecardWrap"></div>
+  </section>
+
+  <p class="footer-note">All pools zero-sum: what winners collect equals what the group put in. Robin settles directly between players at the $/point rate on point differences. If screenshot import can't start (no internet or a blocked network), scores can always be entered by hand.</p>
+  <div class="footer-note" style="margin-top:6px"><b>v17.4</b> — say the scores instead of tapping them: on a live hole tap "🎤 Speak scores" (English or Spanish), check what was heard for each player, and it saves by itself after 4 seconds when everything was clear, or waits for Save when something was not; anything not said shows as "?" and stays unrecorded, on the tap sheet too, until it is tapped
+    <details class="verhist"><summary>Version history</summary><div><b>v17.3</b> — Closest to the pin: if nobody wins a par 3, everyone gets their bet back (before, every player was charged and nobody was paid); this also applies to rounds already saved, in the list and when opened · <b>v17.2</b> — dots are played off the lowest handicap: each player shows "• used/expected" (handicap − lowest) and the app warns when a player has too many; Saved tab gets Export / Restore backup · <b>v17.1</b> — Saved tab is just the archive: no working sections underneath; opening a round shows its results and scorecard read-only ("Edit in Play tab" to change it) · <b>v17</b> — one player list (in the Play tab; the Import tab shows the players read from the card), Round setup shows only the settings of the games ticked, read-only Grint-style scorecard summary at the bottom ("Fix a cell" for import corrections), CTP picked on the par-3 score sheet · <b>v16.4</b> — saved rounds moved to a third tab · <b>v16.3</b> — player name/handicap fields no longer need a second tap after editing another one · <b>v16.2</b> — two tabs at the top (Enter as you play / Import from Grint); player names and handicaps editable right in the live tab, before and during the round · <b>v16.1</b> — live round screen redesigned Grint-style: player list with Add Score, score sheet with big Score/Putts steppers, tee-shot pad (HIT or missed direction), green, dots and closest-to-pin; Enter moves to the next player · <b>v16</b> — live round: enter each hole on the course (strokes, putts, dots, fairway, green, CTP) and see Robin/Medal/CTP money update after every hole; autosaves on the phone and resumes if the page reloads · <b>v15.1</b> — GIR% totals must be a valid ninth (11%, 22%…) or they're ignored; mismatch warnings quote the text actually read · <b>v15</b> — player rows must look like players (phantom rows from misread stat labels can't appear); misread stat labels (e.g. GIR%) located from their neighbours instead of dropping the stat · <b>v14</b> — self-verifying import: fairways &amp; greens checked against the card's printed totals, dots cross-checked between players, per-player ✓/⚠ summary · Robin warns loudly when a variable is skipped for missing data</div></details></div>
+</main>
+
+<script>
+/* ===================== ENGINE ===================== */
+function sum(arr){return arr.reduce((a,b)=>a+b,0);}
+function round2(x){return Math.round(x*100)/100;}
+function splitForCount(nPlayers,payoutSplits){const t=payoutSplits.largeThreshold??9;return nPlayers>=t?payoutSplits.large:payoutSplits.small;}
+function rankEntries(entries,lowerIsBetter=true){
+  const sorted=[...entries].sort((a,b)=>lowerIsBetter?a.value-b.value:b.value-a.value);
+  const out=[];let i=0;
+  while(i<sorted.length){let j=i;
+    while(j+1<sorted.length&&sorted[j+1].value===sorted[i].value)j++;
+    for(let k=i;k<=j;k++)out.push({...sorted[k],rank:i+1,tieSize:j-i+1});
+    i=j+1;}
+  return out;}
+function distributePool(pool,ranked,splits){
+  const payouts={};ranked.forEach(r=>{payouts[r.id]=0;});
+  const groups=new Map();
+  ranked.forEach(r=>{if(!groups.has(r.rank))groups.set(r.rank,[]);groups.get(r.rank).push(r.id);});
+  for(const[rank,ids]of groups){
+    const first=rank-1,span=ids.length;let share=0;
+    for(let p=first;p<first+span&&p<splits.length;p++)share+=splits[p];
+    if(share>0){const each=pool*share/span;ids.forEach(id=>{payouts[id]=round2(each);});}}
+  return payouts;}
+function computeRobin(round){
+  const V=round.robinVars||{fir:true,gir:true,low:true,combined:true,putts:true};
+  const pts={};round.players.forEach(p=>{pts[p.id]=0;});
+  const detail=[];
+  // holes where an ENABLED variable had to be skipped for missing data — surfaced loudly in results
+  const skipped={fir:0,gir:0,putts:0,holes:0};
+  for(const seg of round.segments){
+    const segDetail={holes:seg.holes,pairs:[]};
+    const groups=seg.groups&&seg.groups.length?seg.groups:chunkPairsIntoGroups(seg.pairs.length);
+    const pairPts=seg.pairs.map(()=>0);
+    for(const h of seg.holes){
+      const hole=round.holes[h];const isPar3=hole.par===3;
+      for(const g of groups){
+        const metrics=g.map(pi=>{
+          const pair=seg.pairs[pi];
+          const ss=pair.map(pid=>round.scores[pid]?.[h]).filter(s=>s&&s.strokes!=null);
+          if(ss.length<pair.length)return{pi,valid:false};
+          return{pi,valid:true,
+            fir:(isPar3||ss.some(s=>s.fir==null))?null:ss.filter(s=>s.fir).length,
+            gir:ss.some(s=>s.gir==null)?null:ss.filter(s=>s.gir).length,
+            low:Math.min(...ss.map(s=>s.strokes-(s.dots||0))),
+            combined:sum(ss.map(s=>s.strokes-(s.dots||0))),
+            putts:ss.every(s=>s.putts!=null)?sum(ss.map(s=>s.putts)):null};});
+        const valid=metrics.filter(m=>m.valid);
+        if(valid.length<2){skipped.holes++;continue;}
+        // count variable wins per pair on this hole, then award only the DIFFERENCE to the leading pair
+        const wins=new Map();valid.forEach(m=>wins.set(m.pi,0));
+        if(V.fir&&!isPar3){if(valid.every(m=>m.fir!=null))tallyWin(valid,'fir',wins,true);else skipped.fir++;}
+        if(V.gir){if(valid.every(m=>m.gir!=null))tallyWin(valid,'gir',wins,true);else skipped.gir++;}
+        if(V.low)tallyWin(valid,'low',wins,false);
+        if(V.combined)tallyWin(valid,'combined',wins,false);
+        if(V.putts){if(valid.every(m=>m.putts!=null))tallyWin(valid,'putts',wins,false);else skipped.putts++;}
+        const entries=[...wins.entries()].sort((a,b)=>b[1]-a[1]);
+        if(entries.length>=2&&entries[0][1]>entries[1][1]){
+          const d=entries[0][1]-entries[1][1];
+          pairPts[entries[0][0]]+=d;
+          pairPts[entries[1][0]]-=d;
+        }}}
+    seg.pairs.forEach((pair,pi)=>{
+      segDetail.pairs.push({pair:[...pair],points:pairPts[pi]});
+      for(const pid of pair)pts[pid]+=pairPts[pi];});
+    detail.push(segDetail);}
+  return{points:pts,detail,skipped};
+  // Every variable is head-to-head between the pairs on each hole; ties push.
+  // higherBetter: fairways/greens count (more is better); others lower is better.
+  // Per hole, each pair's variable wins are tallied and only the net difference scores.
+  function tallyWin(valid,key,wins,higherBetter){
+    const vals=valid.map(m=>m[key]);
+    const best=higherBetter?Math.max(...vals):Math.min(...vals);
+    const winners=valid.filter(m=>m[key]===best);
+    if(winners.length===1)wins.set(winners[0].pi,wins.get(winners[0].pi)+1);}}
+function chunkPairsIntoGroups(nPairs){
+  const groups=[];
+  for(let i=0;i<nPairs;i+=2){groups.push(i+1<nPairs?[i,i+1]:[i]);}
+  return groups;}
+function activeIds(round){
+  return round.players.filter(p=>(round.scores[p.id]||[]).some(s=>s&&s.strokes!=null)).map(p=>p.id);}
+function robinSettlement(points,rate,onlyIds){
+  const ids=onlyIds||Object.keys(points);
+  const net={};ids.forEach(id=>{net[id]=0;});
+  const matrix=[];
+  for(let i=0;i<ids.length;i++){
+    for(let j=i+1;j<ids.length;j++){
+      const a=ids[i],b=ids[j];
+      const diff=(points[a]-points[b])*rate;
+      if(diff>0){matrix.push({from:b,to:a,amount:round2(diff)});}
+      else if(diff<0){matrix.push({from:a,to:b,amount:round2(-diff)});}
+      net[a]=round2(net[a]+diff);net[b]=round2(net[b]-diff);}}
+  return{net,matrix};}
+function computeMedal(round){
+  const entries=round.players.map(p=>{
+    const ss=round.scores[p.id]||[];
+    const played=ss.filter(s=>s&&s.strokes!=null);
+    const gross=sum(played.map(s=>s.strokes));
+    const net=gross-(p.handicap||0);
+    return{id:p.id,gross,net,holesPlayed:played.length};});
+  const active=entries.filter(e=>e.holesPlayed>0);
+  const pool=round.bets.medalPerPlayer*active.length;
+  const ranked=rankEntries(active.map(e=>({id:e.id,value:e.net})),true);
+  const splits=splitForCount(active.length,round.payoutSplits);
+  const payouts=distributePool(pool,ranked,splits);
+  const net={};
+  round.players.forEach(p=>{
+    const played=active.some(e=>e.id===p.id);
+    net[p.id]=played?round2((payouts[p.id]||0)-round.bets.medalPerPlayer):0;});
+  return{entries:active,ranked,pool,payouts,net};}
+function computeCTP(round){
+  const wins={};round.players.forEach(p=>{wins[p.id]=0;});
+  const par3s=round.holes.map((h,i)=>({h,i})).filter(x=>x.h.par===3);
+  for(const{i}of par3s){const w=round.ctpWinners?.[i];if(w!=null&&wins[w]!=null)wins[w]+=1;}
+  const act=activeIds(round);
+  const pool=round.bets.ctpPerPlayer*act.length;
+  const contenders=Object.entries(wins).filter(([,n])=>n>0).map(([id,n])=>({id,value:n}));
+  const splits=splitForCount(act.length,round.payoutSplits);
+  // Rod's rule: if nobody wins a par 3, every player's bet is returned. Without this the pool
+  // was collected and paid to no one, so the game stopped adding up to $0.
+  const refunded=contenders.length===0;
+  let payouts={};
+  if(!refunded){
+    const ranked=rankEntries(contenders,false);
+    const effSplits=splits.slice(0,contenders.length);
+    const total=sum(effSplits);
+    const normSplits=effSplits.map(s=>s/total);
+    payouts=distributePool(pool,ranked,normSplits);}
+  const net={};
+  round.players.forEach(p=>{net[p.id]=!refunded&&act.includes(p.id)?round2((payouts[p.id]||0)-round.bets.ctpPerPlayer):0;});
+  return{wins,pool,payouts,net,par3Count:par3s.length,refunded};}
+// Minimal-transfer settlement from net totals: greedy largest-debtor -> largest-creditor.
+function settleTransfers(totals){
+  const creditors=[],debtors=[];
+  for(const[id,v]of Object.entries(totals)){
+    const c=Math.round(v*100);
+    if(c>0)creditors.push({id,c});else if(c<0)debtors.push({id,c:-c});
+  }
+  creditors.sort((a,b)=>b.c-a.c);debtors.sort((a,b)=>b.c-a.c);
+  const transfers=[];
+  let i=0,j=0;
+  while(i<debtors.length&&j<creditors.length){
+    const amt=Math.min(debtors[i].c,creditors[j].c);
+    if(amt>0)transfers.push({from:debtors[i].id,to:creditors[j].id,amount:amt/100});
+    debtors[i].c-=amt;creditors[j].c-=amt;
+    if(debtors[i].c===0)i++;
+    if(creditors[j].c===0)j++;
+  }
+  return transfers;
+}
+function computeAll(round){
+  const robin=computeRobin(round);
+  // Signed zero-sum points: money is simply points x $/point.
+  const robinPay={net:{}};
+  round.players.forEach(p=>{robinPay.net[p.id]=round2((robin.points[p.id]||0)*round.bets.robinPerPoint);});
+  const medal=computeMedal(round);
+  const ctp=computeCTP(round);
+  const total={};
+  round.players.forEach(p=>{total[p.id]=round2((robinPay.net[p.id]||0)+(medal.net[p.id]||0)+(ctp.net[p.id]||0));});
+  return{robin,robinPay,medal,ctp,total};}
+function defaultSegments(playerIds,nHoles){
+  const segHoles=[];
+  const segCount=nHoles>=18?3:(nHoles>=12?2:1);
+  const per=Math.floor(nHoles/segCount);
+  for(let s=0;s<segCount;s++){
+    const start=s*per;const end=s===segCount-1?nHoles:start+per;
+    segHoles.push(Array.from({length:end-start},(_,k)=>start+k));}
+  const rotations=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
+  return segHoles.map((holes,s)=>{
+    const pairs=[];const groups=[];
+    for(let base=0;base<playerIds.length;base+=4){
+      const grpIds=playerIds.slice(base,base+4);
+      if(grpIds.length<2)break;
+      const rot=rotations[s%3];const gi=[];
+      for(const[x,y]of rot){
+        if(grpIds[x]!=null&&grpIds[y]!=null){pairs.push([grpIds[x],grpIds[y]]);gi.push(pairs.length-1);}}
+      if(gi.length)groups.push(gi);}
+    return{holes,pairs,groups};});}
+
+/* ===================== APP STATE ===================== */
+const DEFAULT_PARS=[4,4,3,4,5,4,3,4,4,4,3,5,4,4,3,4,5,4];
+let state=null;
+let customPairs=false;
+
+function freshState(){
+  return {
+    players:[
+      {id:'p1',name:'Player 1',handicap:0},
+      {id:'p2',name:'Player 2',handicap:0},
+      {id:'p3',name:'Player 3',handicap:0},
+      {id:'p4',name:'Player 4',handicap:0},
+    ],
+    nextId:5,
+    holes:DEFAULT_PARS.map((par,i)=>({number:i+1,par})),
+    scores:{},
+    segments:null,
+    ctpWinners:{},
+    flags:{},
+  };
+}
+function ensureScores(){
+  state.players.forEach(p=>{
+    if(!state.scores[p.id]) state.scores[p.id]=state.holes.map(()=>({strokes:null,putts:null,dots:0,fir:false,gir:false}));
+    while(state.scores[p.id].length<state.holes.length) state.scores[p.id].push({strokes:null,putts:null,dots:0,fir:false,gir:false});
+  });
+  Object.keys(state.scores).forEach(id=>{
+    if(!state.players.find(p=>p.id===id)) delete state.scores[id];
+  });
+}
+function ensureSegments(){
+  if(!state.segments||!customPairs){
+    state.segments=defaultSegments(state.players.map(p=>p.id),state.holes.length);
+  }else{
+    state.segments.forEach(seg=>{
+      seg.pairs=seg.pairs.filter(pair=>pair.every(pid=>state.players.find(p=>p.id===pid)));
+      seg.groups=null;
+    });
+  }
+}
+function pname(id){const p=state.players.find(p=>p.id===id);return p?p.name:'?';}
+function parseSplit(txt){
+  const parts=(txt||'').split('/').map(s=>parseFloat(s.trim())).filter(n=>!isNaN(n)&&n>0);
+  if(!parts.length)return null;
+  const tot=parts.reduce((a,b)=>a+b,0);
+  return parts.map(p=>p/tot);
+}
+function getBets(){
+  return {
+    medalPerPlayer:parseFloat(document.getElementById('betMedal').value)||0,
+    ctpPerPlayer:parseFloat(document.getElementById('betCtp').value)||0,
+    robinPerPoint:parseFloat(document.getElementById('betRobin').value)||0,
+  };
+}
+function getSplits(){
+  return {
+    small:parseSplit(document.getElementById('splitSmall').value)||[0.6,0.4],
+    large:parseSplit(document.getElementById('splitLarge').value)||[0.6,0.3,0.1],
+    largeThreshold:9,
+  };
+}
+function getGames(){
+  return {
+    robin:document.getElementById('g-robin').checked,
+    medal:document.getElementById('g-medal').checked,
+    ctp:document.getElementById('g-ctp').checked,
+  };
+}
+function onGamesChange(){ // only the settings of the games being played are shown
+  const g=getGames();
+  const show=(id,on)=>{const el=document.getElementById(id);if(el)el.style.display=on?'':'none';};
+  show('robinBlock',g.robin);
+  show('cardPairings',g.robin);
+  show('poolBlock',g.medal||g.ctp);
+  show('betMedalWrap',g.medal);
+  show('betCtpWrap',g.ctp);
+  const pt=document.getElementById('poolTitle');
+  if(pt)pt.textContent=g.medal&&g.ctp?'Medal & Closest to the pin':(g.medal?'Medal':'Closest to the pin');
+  // CTP winners are picked on the par-3 score sheet during a live round; the picker section is for imported rounds
+  show('cardCtp',g.ctp&&!isLive()&&!(state&&state.liveDone));
+  renderResults();
+}
+function getRobinVars(){
+  return {
+    fir:document.getElementById('rv-fir').checked,
+    gir:document.getElementById('rv-gir').checked,
+    low:document.getElementById('rv-low').checked,
+    combined:document.getElementById('rv-comb').checked,
+    putts:document.getElementById('rv-putts').checked,
+  };
+}
+function isFlagged(pid,hi,field){return !!state.flags?.[pid]?.[hi+':'+field];}
+function setFlag(pid,hi,field,on){
+  state.flags[pid]=state.flags[pid]||{};
+  if(on)state.flags[pid][hi+':'+field]=true;else delete state.flags[pid][hi+':'+field];
+}
+
+/* ===================== RENDER ===================== */
+// Player editors never rebuild their inputs while the player set is unchanged: a rebuild on
+// every name/handicap change destroyed the field the user was tapping next (needed two taps).
+function syncPlayerInputs(container){
+  state.players.forEach(p=>{
+    const n=container.querySelector(`input[data-name="${p.id}"]`);
+    if(n&&n.value!==p.name&&document.activeElement!==n)n.value=p.name;
+    const h=container.querySelector(`input[data-hcp="${p.id}"]`);
+    if(h&&document.activeElement!==h){if(String(h.value)!==String(p.handicap))h.value=p.handicap;h.classList.toggle('flagged',!!p.hcpMissing);}
+  });
+}
+function renderPlayers(){ // the Import tab's copy of the player editor (names/handicaps read from the card can be fixed here)
+  const c=document.getElementById('importPed');if(!c)return;
+  const anyScore=state.players.some(p=>(state.scores[p.id]||[]).some(x=>x&&x.strokes!=null));
+  const show=anyScore&&!isLive();
+  c.style.display=show?'':'none';
+  if(!show)return;
+  const ids=state.players.map(p=>p.id).join(',');
+  if(c.dataset.ids===ids){syncPlayerInputs(c);return;}
+  c.dataset.ids=ids;
+  c.innerHTML='<p class="hint" style="margin:0 0 4px"><b>Players read from the card</b> — fix a name or a missing handicap here.</p>'+playerEditorHtml();
+}
+let scOpen=true; // kept for saved-round compatibility (unused)
+let scEdit=false;
+function toggleScorecard(){scEdit=!scEdit;renderScorecard();}
+function scoreClass(strokes,par){const d=strokes-par;return d<=-2?'sc-eagle':(d===-1?'sc-birdie':(d===0?'':(d===1?'sc-bogey':'sc-double')));}
+function renderScorecard(){
+  const wrap=document.getElementById('scorecardWrap');
+  const btn=document.getElementById('scToggle');
+  const flagCount=Object.values(state.flags||{}).reduce((a,f)=>a+Object.keys(f).length,0);
+  const anyScore=state.players.some(p=>(state.scores[p.id]||[]).some(x=>x&&x.strokes!=null));
+  if(btn){btn.textContent=scEdit?'Done':'✎ Fix a cell';btn.style.display=anyScore?'':'none';}
+  if(!anyScore){wrap.innerHTML='<p class="hint" style="margin:0">The scorecard fills in as you enter holes (or after an import).</p>';return;}
+  if(scEdit){renderScorecardEditable(wrap);return;}
+  wrap.innerHTML=scorecardHtml(state,getGames());
+}
+// Pure: read-only scorecard summary for any state (used for the working round and the saved-round viewer)
+function scorecardHtml(st,G){
+  const pn=id=>{const p=st.players.find(p=>p.id===id);return p?p.name:'?';};
+  const flg=(pid,hi,f)=>!!st.flags?.[pid]?.[hi+':'+f];
+  const flagCount=Object.values(st.flags||{}).reduce((a,f)=>a+Object.keys(f).length,0);
+  const nH=st.holes.length;const nine=nH>=18?9:nH;
+  const segs=nH>=18?[{label:'OUT',from:0,to:9},{label:'IN',from:9,to:18}]:[{label:'TOT',from:0,to:nH}];
+  let html=`<table class="sc">${flagCount?`<caption><span class="pill warn">${flagCount} cell${flagCount>1?'s':''} to check — tap "Fix a cell"</span></caption>`:''}<thead><tr><th class="sc-left">Hole</th>`;
+  segs.forEach((sg,k)=>{for(let i=sg.from;i<sg.to;i++)html+=`<th>${st.holes[i].number}</th>`;html+=`<th class="sc-tot">${sg.label}</th>`;});
+  if(segs.length>1)html+='<th class="sc-tot">TOT</th>';
+  html+='<th class="sc-tot">HCP</th><th class="sc-tot">NET</th></tr>';
+  html+='<tr class="sc-par"><td class="sc-left">Par</td>';
+  let parAll=0;segs.forEach(sg=>{let t=0;for(let i=sg.from;i<sg.to;i++){html+=`<td>${st.holes[i].par}</td>`;t+=st.holes[i].par;}parAll+=t;html+=`<td class="sc-tot">${t}</td>`;});
+  if(segs.length>1)html+=`<td class="sc-tot">${parAll}</td>`;
+  html+='<td></td><td></td></tr></thead><tbody>';
+  st.players.forEach(p=>{
+    const ss=st.scores[p.id];
+    const rowStart=`<tr class="sc-player"><td class="sc-left sc-name">${esc(p.name)}</td>`;
+    html+=rowStart;
+    let gross=0,played=0;
+    segs.forEach(sg=>{let t=0,n=0;for(let i=sg.from;i<sg.to;i++){const s=ss[i];
+      if(s&&s.strokes!=null){t+=s.strokes;n++;html+=`<td class="${scoreClass(s.strokes,st.holes[i].par)} ${flg(p.id,i,'strokes')||flg(p.id,i,'dots')?'flagged':''}"><span class="sc-s">${s.strokes}</span>${s.dots?`<span class="sc-dots">${'•'.repeat(Math.min(4,s.dots))}</span>`:''}</td>`;}
+      else html+='<td></td>';}
+      gross+=t;played+=n;html+=`<td class="sc-tot">${n?t:''}</td>`;});
+    if(segs.length>1)html+=`<td class="sc-tot">${played?gross:''}</td>`;
+    html+=`<td class="sc-tot">${p.handicap||0}</td><td class="sc-tot">${played?gross-(p.handicap||0):''}</td></tr>`;
+    // stat rows
+    const stat=(label,cell,total)=>{let h=`<tr class="sc-stat"><td class="sc-left">${label}</td>`;segs.forEach(sg=>{let acc=[];for(let i=sg.from;i<sg.to;i++){const s=ss[i];h+=`<td>${s&&s.strokes!=null?cell(s,i):''}</td>`;if(s&&s.strokes!=null)acc.push(s);}h+=`<td class="sc-tot">${total(acc,sg)}</td>`;});if(segs.length>1)h+='<td class="sc-tot"></td>';h+='<td></td><td></td></tr>';return h;};
+    html+=stat('P',(s,i)=>s.putts==null?'<span class="sc-na">–</span>':`<span class="${flg(p.id,i,'putts')?'flagged':''}">${s.putts}</span>`,acc=>{const v=acc.filter(s=>s.putts!=null);return v.length?sum(v.map(s=>s.putts)):'';});
+    html+=stat('FW',(s,i)=>st.holes[i].par===3?'':(s.fir==null?'<span class="sc-na">–</span>':(s.fir?'<span class="sc-hit">◎</span>':'<span class="sc-miss">✕</span>')),acc=>{const v=acc.filter((s)=>s.fir!=null);const nP=acc.filter((s,k)=>true).length;const eligible=acc.filter(s=>s.fir!=null).length;return eligible?`${v.filter(s=>s.fir).length}/${eligible}`:'';});
+    html+=stat('GR',(s,i)=>s.gir==null?'<span class="sc-na">–</span>':(s.gir?'<span class="sc-hit">◎</span>':'<span class="sc-miss">✕</span>'),acc=>{const v=acc.filter(s=>s.gir!=null);return v.length?Math.round(100*v.filter(s=>s.gir).length/v.length)+'%':'';});
+  });
+  if(G.ctp){
+    const w=st.holes.map((h,i)=>h.par===3&&st.ctpWinners[i]?i:-1).filter(i=>i>=0);
+    if(w.length){html+=`<tr class="sc-stat"><td class="sc-left">🎯</td>`;segs.forEach(sg=>{for(let i=sg.from;i<sg.to;i++)html+=`<td>${st.ctpWinners[i]&&st.holes[i].par===3?esc(initials(pn(st.ctpWinners[i]))):''}</td>`;html+='<td class="sc-tot"></td>';});if(segs.length>1)html+='<td class="sc-tot"></td>';html+='<td></td><td></td></tr>';}
+  }
+  html+='</tbody></table>';
+  return html;
+}
+function renderScorecardEditable(wrap){
+  let html='<table><thead><tr><th rowspan="2">Hole</th><th rowspan="2">Par</th>';
+  state.players.forEach(p=>{html+=`<th colspan="5">${esc(p.name)}</th>`;});
+  html+='</tr><tr>';
+  state.players.forEach(()=>{html+='<th>S</th><th title="Handicap strokes on this hole (dots)">•</th><th>P</th><th>FW</th><th>GR</th>';});
+  html+='</tr></thead><tbody>';
+  state.holes.forEach((h,hi)=>{
+    html+=`<tr><td class="holecell">${h.number}</td>
+      <td><input class="score-in" type="number" min="3" max="6" value="${h.par}" onchange="setPar(${hi},this.value)"></td>`;
+    state.players.forEach(p=>{
+      const s=state.scores[p.id][hi];
+      const p3=h.par===3;
+      html+=`<td><input class="score-in ${isFlagged(p.id,hi,'strokes')?'flagged':''}" type="number" min="1" value="${s.strokes??''}" onchange="setScore('${p.id}',${hi},'strokes',this.value)"></td>
+        <td><input class="score-in ${isFlagged(p.id,hi,'dots')?'flagged':''}" style="width:34px" type="number" min="0" max="4" value="${s.dots||0}" onchange="setScore('${p.id}',${hi},'dots',this.value)"></td>
+        <td><input class="score-in ${isFlagged(p.id,hi,'putts')?'flagged':''}" type="number" min="0" value="${s.putts??''}" onchange="setScore('${p.id}',${hi},'putts',this.value)"></td>
+        <td>${p3?'—':`<input class="cb" type="checkbox" ${s.fir?'checked':''} onchange="setScore('${p.id}',${hi},'fir',this.checked)">`}</td>
+        <td><input class="cb" type="checkbox" ${s.gir?'checked':''} onchange="setScore('${p.id}',${hi},'gir',this.checked)"></td>`;
+    });
+    html+='</tr>';
+  });
+  html+='</tbody></table>';
+  wrap.innerHTML=html;
+}
+function renderPairings(){
+  const wrap=document.getElementById('pairingsWrap');
+  let html='';
+  state.segments.forEach((seg,si)=>{
+    const first=state.holes[seg.holes[0]].number,last=state.holes[seg.holes[seg.holes.length-1]].number;
+    html+=`<div class="seg"><div class="seg-title">Holes ${first}–${last}</div>`;
+    const groups=seg.groups&&seg.groups.length?seg.groups:chunkPairsIntoGroups(seg.pairs.length);
+    groups.forEach(g=>{
+      html+='<div class="pairline">';
+      g.forEach((pi,k)=>{
+        if(k>0)html+='<span class="vs">vs</span>';
+        html+=pairSelects(si,pi);
+      });
+      html+='</div>';
+    });
+    html+='</div>';
+  });
+  wrap.innerHTML=html;
+}
+function pairSelects(si,pi){
+  const pair=state.segments[si].pairs[pi];
+  return pair.map((pid,slot)=>{
+    let opts=state.players.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('');
+    return `<select onchange="setPairSlot(${si},${pi},${slot},this.value)">${opts}</select>`;
+  }).join(' <span style="color:var(--ink-soft)">&amp;</span> ');
+}
+function renderCtp(){
+  const wrap=document.getElementById('ctpWrap');
+  const par3s=state.holes.map((h,i)=>({h,i})).filter(x=>x.h.par===3);
+  if(!par3s.length){wrap.innerHTML='<p class="hint">No par 3s on the card — set pars in the scorecard.</p>';return;}
+  let html='<div class="row">';
+  par3s.forEach(({h,i})=>{
+    let opts='<option value="">— no winner —</option>'+state.players.map(p=>`<option value="${p.id}" ${state.ctpWinners[i]===p.id?'selected':''}>${esc(p.name)}</option>`).join('');
+    html+=`<div><label>Hole ${h.number}</label><select onchange="setCtp(${i},this.value)">${opts}</select></div>`;
+  });
+  html+='</div>';
+  wrap.innerHTML=html;
+}
+function renderResults(){
+  renderLive();
+  const wrap=document.getElementById('resultsWrap');
+  const anyScore=state.players.some(p=>state.scores[p.id]&&state.scores[p.id].some(s=>s.strokes!=null));
+  const sb=document.getElementById('saveBar');
+  if(sb){sb.style.display=anyScore?'':'none';if(anyScore)updateSaveBar();}
+  if(!anyScore){wrap.innerHTML='<p class="hint">Enter a round (or import one) and results appear here.</p>';return;}
+  wrap.innerHTML=resultsHtml(state,buildRound(),getGames(),isLive()?{played:playedHoleCount()}:null);
+}
+// Pure: results markup for any state/round (used for the working round and for the saved-round viewer)
+function resultsHtml(st,round,G,live){
+  const pn=id=>{const p=st.players.find(p=>p.id===id);return p?p.name:'?';};
+  const r=computeAll(round);
+  if(!G.robin&&!G.medal&&!G.ctp)return '<p class="hint">No games selected — tick at least one game in Round setup.</p>';
+  const gTotal={};
+  st.players.forEach(p=>{
+    gTotal[p.id]=round2((G.robin?(r.robinPay.net[p.id]||0):0)+(G.medal?(r.medal.net[p.id]||0):0)+(G.ctp?(r.ctp.net[p.id]||0):0));
+  });
+  let html='';
+  if(live)html+=`<p class="hint" style="margin:0 0 6px"><span class="pill">⏱ Live — through hole ${live.played} of ${st.holes.length}</span> Medal and CTP pools are paid as if the round ended now.</p>`;
+  html+='<h3>💰 Who owes what (grand total)</h3><table class="totals-table"><thead><tr><th style="text-align:left">Player</th>'
+    +(G.robin?'<th>Robin</th>':'')+(G.medal?'<th>Medal</th>':'')+(G.ctp?'<th>CTP</th>':'')+'<th>Total</th></tr></thead><tbody>';
+  const order=[...st.players].sort((a,b)=>(gTotal[b.id]||0)-(gTotal[a.id]||0));
+  order.forEach(p=>{
+    html+=`<tr><td>${esc(p.name)}</td>`
+      +(G.robin?`<td>${money(r.robinPay.net[p.id])}</td>`:'')
+      +(G.medal?`<td>${money(r.medal.net[p.id])}</td>`:'')
+      +(G.ctp?`<td>${money(r.ctp.net[p.id])}</td>`:'')
+      +`<td>${money(gTotal[p.id])}</td></tr>`;
+  });
+  html+='</tbody></table>';
+
+  const transfers=settleTransfers(gTotal);
+  if(transfers.length){
+    html+='<h3>💸 Settle up (fewest payments, all games combined)</h3><ul class="settle">';
+    transfers.forEach(t=>{html+=`<li>${esc(pn(t.from))} pays ${esc(pn(t.to))} <b>$${t.amount}</b></li>`;});
+    html+='</ul>';
+  }
+
+  if(G.medal){
+  html+=`<h3>🏌️ Medal — pool $${r.medal.pool}</h3><table><thead><tr><th style="text-align:left">Player</th><th>Gross</th><th>Hcp</th><th>Net</th><th>Place</th><th>Wins</th></tr></thead><tbody>`;
+  const medalRank=Object.fromEntries(r.medal.ranked.map(x=>[x.id,x]));
+  [...r.medal.entries].sort((a,b)=>a.net-b.net).forEach(e=>{
+    const p=st.players.find(p=>p.id===e.id);
+    const rk=medalRank[e.id];
+    const paid=r.medal.payouts[e.id]||0;
+    html+=`<tr class="${paid>0?'winner':''}"><td style="text-align:left">${esc(p.name)}</td><td>${e.gross}</td><td>${p.handicap||0}</td><td><b>${e.net}</b></td><td>${rk.rank}${rk.tieSize>1?' (T)':''}</td><td>${paid>0?'$'+paid:'—'}</td></tr>`;
+  });
+  html+='</tbody></table>';
+  }
+
+  if(G.robin){
+  const V=round.robinVars;
+  const offVars=[['fir','fairways'],['gir','greens'],['low','low ball'],['combined','combined'],['putts','putts']].filter(([k])=>!V[k]).map(([,n])=>n);
+  html+=`<h3>🐦 Robin — $${round.bets.robinPerPoint}/point${offVars.length?` <span class="pill warn">off: ${offVars.join(', ')}</span>`:''}</h3>`;
+  const sk=r.robin.skipped||{};
+  const skMsgs=[];
+  if(sk.holes)skMsgs.push(`${sk.holes} hole${sk.holes>1?'s':''} skipped entirely (missing scores)`);
+  if(sk.fir)skMsgs.push(`fairways not counted on ${sk.fir} hole${sk.fir>1?'s':''}`);
+  if(sk.gir)skMsgs.push(`greens not counted on ${sk.gir} hole${sk.gir>1?'s':''}`);
+  if(sk.putts)skMsgs.push(`putts not counted on ${sk.putts} hole${sk.putts>1?'s':''}`);
+  if(skMsgs.length)html+=`<p class="hint" style="margin:4px 0"><span class="pill warn">⚠ ${skMsgs.join(' · ')} — someone is missing data. Fill it in the scorecard or re-import their stats screenshot, or these points stay uncounted.</span></p>`;
+  html+='<div>'+[...st.players].sort((a,b)=>(r.robin.points[b.id]||0)-(r.robin.points[a.id]||0)).map(p=>`<span class="pill">${esc(p.name)}: ${r.robin.points[p.id]||0} pts</span>`).join('')+'</div>';
+  r.robin.detail.forEach(seg=>{
+    if(!seg.holes.length)return;
+    const first=st.holes[seg.holes[0]].number,last=st.holes[seg.holes[seg.holes.length-1]].number;
+    html+=`<p class="hint" style="margin:8px 0 0">Holes ${first}–${last}: `+seg.pairs.map(pp=>`${esc(pn(pp.pair[0]))} & ${esc(pn(pp.pair[1]))} → ${pp.points} pts`).join(' · ')+'</p>';
+  });
+  }
+
+  if(G.ctp){
+  html+=`<h3>🎯 Closest to the pin — pool $${r.ctp.pool}</h3>`;
+  const winners=Object.entries(r.ctp.wins).filter(([,n])=>n>0);
+  if(r.ctp.refunded){html+=`<p class="hint">${live?'No par 3 winner yet — all bets are returned if nobody wins one.':'No par 3 winner — all bets returned.'}</p>`;}
+  else{
+    html+='<div>'+winners.sort((a,b)=>b[1]-a[1]).map(([id,n])=>`<span class="pill">${esc(pn(id))}: ${n} win${n>1?'s':''} ${r.ctp.payouts[id]?'→ $'+r.ctp.payouts[id]:''}</span>`).join('')+'</div>';
+  }
+  }
+  return html;
+}
+function money(v){
+  if(v==null)v=0;
+  const cls=v>0?'money-pos':(v<0?'money-neg':'');
+  const sign=v>0?'+':'';
+  return `<span class="${cls}">${sign}$${Math.abs(v)<0.005?0:v}</span>`;
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ===================== MUTATIONS ===================== */
+function setName(id,v){const p=state.players.find(p=>p.id===id);if(p)p.name=v.trim()||p.name;refresh(['players','scorecard','pairings','ctp','results']);}
+function setHcp(id,v){const p=state.players.find(p=>p.id===id);if(p){p.handicap=parseFloat(v)||0;p.hcpMissing=false;}refresh(['players','results']);}
+function addPlayer(){
+  const n=state.players.length+1;
+  state.players.push({id:'p'+state.nextId++,name:'Player '+n,handicap:0});
+  customPairs=false;
+  refresh(['players','scorecard','pairings','ctp','results']);
+}
+function removePlayer(id){
+  state.players=state.players.filter(p=>p.id!==id);
+  Object.keys(state.ctpWinners).forEach(k=>{if(state.ctpWinners[k]===id)delete state.ctpWinners[k];});
+  customPairs=false;
+  refresh(['players','scorecard','pairings','ctp','results']);
+}
+function setPar(hi,v){
+  state.holes[hi].par=parseInt(v)||4;
+  refresh(['scorecard','ctp','results']);
+}
+function setScore(pid,hi,key,v){
+  const s=state.scores[pid][hi];
+  if(key==='fir'||key==='gir')s[key]=!!v;
+  else{s[key]=v===''?null:Math.max(0,parseInt(v)||0);setFlag(pid,hi,key,false);}
+  refresh(['results']);
+}
+function setPairSlot(si,pi,slot,pid){
+  customPairs=true;
+  const seg=state.segments[si];
+  const groups=seg.groups&&seg.groups.length?seg.groups:chunkPairsIntoGroups(seg.pairs.length);
+  const g=groups.find(g=>g.includes(pi));
+  // the foursome this pair belongs to, as it stood before the change
+  const groupIds=g?[...new Set(g.flatMap(idx=>seg.pairs[idx]))]:null;
+  seg.pairs[pi][slot]=pid;
+  // Auto-complete: once one couple is set, the other couple of the foursome is the remaining two players.
+  if(g&&g.length===2&&groupIds&&groupIds.length===4&&groupIds.includes(pid)){
+    const ord=state.players.map(p=>p.id);
+    const rem=groupIds.filter(id=>!seg.pairs[pi].includes(id)).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));
+    if(rem.length===2){
+      const other=g.find(idx=>idx!==pi);
+      seg.pairs[other]=rem;
+    }
+  }
+  refresh(['pairings','results']);
+}
+function setCtp(hi,pid){
+  if(pid==='')delete state.ctpWinners[hi];else state.ctpWinners[hi]=pid;
+  refresh(['results']);
+}
+function resetAll(){
+  if(!confirmReset())return;
+  state=freshState();customPairs=false;
+  document.getElementById('importStatus').innerHTML='';
+  startNewRound();
+  init();onGamesChange();
+}
+let resetArmed=false;
+function confirmReset(){
+  if(resetArmed){resetArmed=false;return true;}
+  resetArmed=true;setTimeout(()=>{resetArmed=false;},2500);
+  alertBar('Tap "Clear everything" again to confirm.');
+  return false;
+}
+function alertBar(msg){
+  let el=document.getElementById('alertbar');
+  if(!el){el=document.createElement('div');el.id='alertbar';el.style.cssText='position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--green-900);color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.25)';document.body.appendChild(el);}
+  el.textContent=msg;el.style.display='block';
+  clearTimeout(el._t);el._t=setTimeout(()=>{el.style.display='none';},2400);
+}
+function loadSample(){
+  state=freshState();
+  state.players=[
+    {id:'p1',name:'Rod',handicap:10},
+    {id:'p2',name:'Jon',handicap:5},
+    {id:'p3',name:'Max',handicap:15},
+    {id:'p4',name:'Leo',handicap:8},
+  ];
+  state.nextId=5;
+  ensureScores();
+  const rng=mulberry32(42);
+  state.players.forEach((p,idx)=>{
+    state.holes.forEach((h,hi)=>{
+      const over=Math.floor(rng()*3)+(idx===0?0:1)-(rng()>0.8?1:0);
+      const strokes=Math.max(h.par-1,h.par+over);
+      const putts=Math.min(3,Math.max(1,Math.floor(rng()*3)));
+      state.scores[p.id][hi]={
+        strokes,putts,
+        fir:h.par===3?null:rng()>0.45,
+        gir:rng()>0.55,
+      };
+    });
+  });
+  const par3s=state.holes.map((h,i)=>h.par===3?i:-1).filter(i=>i>=0);
+  state.ctpWinners={};
+  par3s.forEach((hi,k)=>{if(rng()>0.25)state.ctpWinners[hi]=state.players[Math.floor(rng()*4)].id;});
+  customPairs=false;
+  startNewRound();
+  init();onGamesChange();
+  alertBar('Sample round loaded — scroll down to see the payouts.');
+}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+
+/* ===================== LIVE ROUND (hole-by-hole entry) ===================== */
+// state.live = {hole:<index>} while a round is being entered on the course.
+// Everything typed goes straight into state.scores / state.ctpWinners, so the normal
+// scorecard, pairings and results sections stay in sync; the engine simply scores the
+// holes played so far. The round autosaves to localStorage after every tap so a phone
+// reload (or switching apps) never loses it.
+const LIVE_KEY='gbLive';
+let curTab='live';
+function showTab(t){
+  curTab=t;
+  if(t!=='live'&&voiceSes)voiceEnd(voiceSes,true); // the microphone belongs to the live hole
+  document.querySelectorAll('.tabpane').forEach(el=>{el.style.display=el.dataset.tab===t?'':'none';});
+  // the Saved tab is just the archive: the working sections (setup, pairings, results, scorecard) belong to Play / Import
+  document.querySelectorAll('main > section.card:not(.tabpane)').forEach(el=>{el.style.display=t==='saved'?'none':'';});
+  if(t==='saved')renderSaved();else{onGamesChange();}
+  ['live','import','saved'].forEach(k=>document.getElementById('tab-'+k).classList.toggle('on',t===k));
+  try{localStorage.setItem('gbTab',t);}catch(e){}
+}
+let livePlayersOpen=false;
+function toggleLivePlayers(){livePlayersOpen=!livePlayersOpen;renderLive();}
+function playerEditorHtml(){ // same players as section 2 — edit names / handicaps here without leaving the live tab
+  let h='<div class="ped"><label style="margin:0">Name</label><label style="margin:0">Handicap</label><span></span>';
+  state.players.forEach(p=>{
+    h+=`<input type="text" data-name="${p.id}" value="${esc(p.name)}" placeholder="Name" autocomplete="off" onchange="setName('${p.id}',this.value)">
+        <input type="number" data-hcp="${p.id}" value="${p.handicap}" step="1" inputmode="numeric" onchange="setHcp('${p.id}',this.value)">
+        ${state.players.length>2?`<button class="del" title="Remove" onclick="removePlayer('${p.id}')">✕</button>`:'<span></span>'}`;
+  });
+  h+='</div><div class="bar" style="margin-top:8px"><button class="ghost small" onclick="addPlayer()">+ Add player</button></div>';
+  return h;
+}
+function renderLiveEditor(show){ // #livePed persists across renderLive calls; only rebuilt when players are added/removed
+  let c=document.getElementById('livePed');
+  if(!c)return;
+  c.style.display=show?'':'none';
+  const ids=state.players.map(p=>p.id).join(',');
+  if(c.dataset.ids===ids){syncPlayerInputs(c);return;}
+  c.dataset.ids=ids;c.innerHTML=playerEditorHtml();
+}
+function liveShell(){ // liveWrap = top | editor | rest; the editor node is created once and kept
+  const wrap=document.getElementById('liveWrap');
+  if(!document.getElementById('livePed')){
+    wrap.innerHTML='<div id="liveTop"></div><div id="livePed" class="seg" style="margin-top:4px"></div><div id="liveRest"></div>';
+  }
+  return[document.getElementById('liveTop'),document.getElementById('liveRest')];
+}
+function isLive(){return !!(state&&state.live);}
+function lastPlayedHole(){ // highest hole index with any strokes entered, -1 if none
+  let last=-1;
+  state.players.forEach(p=>{(state.scores[p.id]||[]).forEach((s,hi)=>{if(s&&s.strokes!=null&&hi>last)last=hi;});});
+  return last;
+}
+function playedHoleCount(){return lastPlayedHole()+1;}
+function liveSegments(){ // segments trimmed to the holes played so far, so unplayed holes aren't "skipped"
+  const last=lastPlayedHole();
+  return state.segments.map(seg=>({...seg,holes:seg.holes.filter(h=>h<=last)}));
+}
+function buildRound(){
+  return {
+    holes:state.holes,players:state.players,scores:state.scores,
+    segments:isLive()?liveSegments():state.segments,ctpWinners:state.ctpWinners,
+    bets:getBets(),payoutSplits:getSplits(),robinVars:getRobinVars(),
+  };
+}
+function startLive(){
+  const anyScore=state.players.some(p=>(state.scores[p.id]||[]).some(s=>s&&s.strokes!=null));
+  if(anyScore&&!state.live){
+    if(!liveArmed){liveArmed=true;setTimeout(()=>{liveArmed=false;},2500);alertBar('This clears the scores already entered — tap again to start a live round.');return;}
+    liveArmed=false;
+  }
+  state.players.forEach(p=>{state.scores[p.id]=state.holes.map(()=>({strokes:null,putts:null,dots:0,fir:false,gir:false}));});
+  state.ctpWinners={};state.flags={};
+  state.live={hole:0,startedAt:Date.now()};
+  loadedId=null;
+  document.getElementById('importStatus').innerHTML='';
+  if(!(document.getElementById('roundName').value||'').trim())document.getElementById('roundName').value=defaultRoundName();
+  scOpen=false;
+  init();onGamesChange();
+  saveLive();
+  document.getElementById('liveCard').scrollIntoView({behavior:'smooth'});
+}
+let liveArmed=false;
+function endLive(){
+  if(!state.live)return;
+  delete state.live;state.liveDone=true;
+  clearLive();
+  init();onGamesChange();
+  alertBar('Round finished — results below. Save it to keep it.');
+  document.getElementById('resultsWrap').scrollIntoView({behavior:'smooth'});
+}
+function saveLive(){
+  if(!state.live||!storeOK())return;
+  try{
+    localStorage.setItem(LIVE_KEY,JSON.stringify({
+      customPairs,
+      state:{players:state.players,nextId:state.nextId,holes:state.holes,scores:state.scores,segments:state.segments,ctpWinners:state.ctpWinners,flags:state.flags,live:state.live},
+      ui:{roundName:document.getElementById('roundName').value,bets:getBets(),games:getGames(),robinVars:getRobinVars(),
+          splitSmall:document.getElementById('splitSmall').value,splitLarge:document.getElementById('splitLarge').value},
+    }));
+  }catch(e){}
+}
+function clearLive(){try{localStorage.removeItem(LIVE_KEY);}catch(e){}}
+function restoreLive(){ // on load: pick up a round that was being entered when the page closed
+  if(!storeOK())return false;
+  let r;try{r=JSON.parse(localStorage.getItem(LIVE_KEY)||'null');}catch(e){return false;}
+  if(!r||!r.state||!r.state.live)return false;
+  state=freshState();
+  Object.assign(state,JSON.parse(JSON.stringify(r.state)));
+  state.flags=state.flags||{};
+  customPairs=!!r.customPairs;
+  const u=r.ui||{};
+  if(u.roundName!=null)document.getElementById('roundName').value=u.roundName;
+  if(u.bets){document.getElementById('betMedal').value=u.bets.medalPerPlayer;document.getElementById('betCtp').value=u.bets.ctpPerPlayer;document.getElementById('betRobin').value=u.bets.robinPerPoint;}
+  if(u.splitSmall)document.getElementById('splitSmall').value=u.splitSmall;
+  if(u.splitLarge)document.getElementById('splitLarge').value=u.splitLarge;
+  if(u.games){document.getElementById('g-robin').checked=!!u.games.robin;document.getElementById('g-medal').checked=!!u.games.medal;document.getElementById('g-ctp').checked=!!u.games.ctp;}
+  if(u.robinVars){document.getElementById('rv-fir').checked=!!u.robinVars.fir;document.getElementById('rv-gir').checked=!!u.robinVars.gir;document.getElementById('rv-low').checked=!!u.robinVars.low;document.getElementById('rv-comb').checked=!!u.robinVars.combined;document.getElementById('rv-putts').checked=!!u.robinVars.putts;}
+  scOpen=false;
+  loadedId=null;
+  onGamesChange();
+  return true;
+}
+function liveGo(hi){
+  if(!state.live)return;
+  state.live.hole=Math.max(0,Math.min(state.holes.length-1,hi));
+  renderLive();saveLive();
+  document.getElementById('liveCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+// ---- per-hole mutations (used by the sheet and by tests) ----
+function liveSet(pid,key,v){ // strokes / putts / dots / fir / gir for the current hole (direct edits)
+  const hi=state.live.hole;const s=state.scores[pid][hi];const par=state.holes[hi].par;
+  if(key==='fir'||key==='gir'){s[key]=!s[key];}
+  else if(key==='dots'){s.dots=((s.dots||0)+1)%4;}
+  else if(key==='strokes'){
+    if(v==='tap')s.strokes=s.strokes==null?par:s.strokes;
+    else{const base=s.strokes==null?par:s.strokes;s.strokes=Math.max(1,base+v);}
+  }else if(key==='putts'){
+    if(v==='tap')s.putts=s.putts==null?2:s.putts;
+    else{const base=s.putts==null?2:s.putts;s.putts=Math.max(0,base+v);}
+  }
+  setFlag(pid,hi,key,false);
+  renderResults();renderScorecard();saveLive();
+}
+function liveClear(pid){
+  const hi=state.live.hole;
+  state.scores[pid][hi]={strokes:null,putts:null,dots:0,fir:false,gir:false};
+  renderResults();renderScorecard();saveLive();
+}
+function livePar(par){
+  const hi=state.live.hole;
+  state.holes[hi].par=par;
+  if(par!==3)delete state.ctpWinners[hi];
+  renderScorecard();renderCtp();renderResults();saveLive();
+}
+function liveCtp(pid){
+  const hi=state.live.hole;
+  if(state.ctpWinners[hi]===pid)delete state.ctpWinners[hi];else state.ctpWinners[hi]=pid;
+  renderCtp();renderResults();saveLive();
+}
+function holeComplete(hi){ // every player has strokes (putts optional, but surfaced)
+  return state.players.every(p=>state.scores[p.id][hi]&&state.scores[p.id][hi].strokes!=null);
+}
+function toParTxt(n){return n===0?'E':(n>0?'+'+n:String(n));}
+// Dots are played off the lowest handicap in the group: a player's expected dots for the
+// round = handicap − lowest handicap (the low man gets none). Over that → warn.
+function dotsExpected(pid){
+  const p=state.players.find(x=>x.id===pid);if(!p)return 0;
+  const minH=Math.min(...state.players.map(x=>x.handicap||0));
+  return Math.max(0,Math.round((p.handicap||0)-minH));
+}
+function dotsUsed(pid){return sum((state.scores[pid]||[]).map(x=>x&&x.dots||0));}
+function dotsBadge(pid,extra){ // "dots 3/5" with an alert when over the expected count
+  const used=dotsUsed(pid)+(extra||0),exp=dotsExpected(pid);
+  const over=used>exp;
+  return `<span class="dotsb ${over?'over':(used===exp?'full':'')}" title="Handicap strokes used so far / expected for the round (handicap minus the lowest handicap)">• ${used}/${exp}${over?' ⚠':''}</span>`;
+}
+function playerRunning(pid){ // gross strokes and to-par over the holes this player has entered
+  let gross=0,par=0,n=0;
+  (state.scores[pid]||[]).forEach((s,hi)=>{if(s&&s.strokes!=null){gross+=s.strokes;par+=state.holes[hi].par;n++;}});
+  return{gross,toPar:gross-par,holes:n};
+}
+
+// ---- the score sheet (Grint-style bottom panel) ----
+let sheet=null; // {pid, draft:{strokes,putts,dots,fir,firDir,gir,ctp}}
+function openSheet(pid){
+  const hi=state.live.hole;const s=state.scores[pid][hi];const par=state.holes[hi].par;
+  sheet={pid,draft:{
+    strokes:s.strokes==null?par:s.strokes,
+    putts:s.putts==null?2:s.putts,
+    dots:s.dots||0,
+    fir:s.strokes==null?null:!!s.fir,  // null = tee shot not chosen yet (shows HIT unselected)
+    firDir:s.firDir||null,
+    gir:!!s.gir,
+    ctp:state.ctpWinners[hi]===pid,
+    // A score that is already there but does not record putts, fairway or green (a hole spoken
+    // without saying them) keeps them unknown: opening the sheet for dots or closest to the pin
+    // and tapping Enter must not turn "not said" into 2 putts, fairway missed, green missed.
+    unk:{putts:s.strokes!=null&&s.putts==null,fir:s.strokes!=null&&s.fir==null&&par!==3,gir:s.strokes!=null&&s.gir==null},
+  }};
+  if(voiceSes)voiceEnd(voiceSes,true); // tapping a score in stops the microphone: one way of entering at a time
+  renderSheet(true);
+  document.body.classList.add('sheet-open');
+}
+function closeSheet(){sheet=null;document.body.classList.remove('sheet-open');renderSheet();}
+function sheetAdj(key,d){
+  if(!sheet)return;const v=sheet.draft;
+  if(key==='strokes')v.strokes=Math.max(1,v.strokes+d);
+  if(key==='putts'){if(v.unk.putts)v.unk.putts=false;else v.putts=Math.max(0,v.putts+d);} // the first tap on "?" shows the usual 2
+  if(key==='dots')v.dots=Math.max(0,Math.min(4,v.dots+d));
+  renderSheet();
+}
+function sheetTee(dir){ // 'hit' = fairway; 'L','R','S','T' = missed left/right/short/long
+  if(!sheet)return;
+  sheet.draft.fir=dir==='hit';sheet.draft.firDir=dir==='hit'?null:dir;sheet.draft.unk.fir=false;
+  renderSheet();
+}
+function sheetToggle(key){if(!sheet)return;const v=sheet.draft;
+  if(key==='gir'&&v.unk.gir){v.unk.gir=false;v.gir=true;}else v[key]=!v[key]; // "?" → hit → missed
+  renderSheet();}
+function sheetEnter(){
+  if(!sheet)return;
+  const hi=state.live.hole;const pid=sheet.pid;const v=sheet.draft;const par=state.holes[hi].par;
+  const s=state.scores[pid][hi];
+  s.strokes=v.strokes;s.putts=v.unk.putts?null:v.putts;s.dots=v.dots;
+  s.fir=par===3||v.unk.fir?null:!!v.fir;s.firDir=par===3?null:v.firDir;
+  s.gir=v.unk.gir?null:!!v.gir;
+  ['strokes','putts','dots'].forEach(k=>setFlag(pid,hi,k,false));
+  if(par===3){if(v.ctp)state.ctpWinners[hi]=pid;else if(state.ctpWinners[hi]===pid)delete state.ctpWinners[hi];}
+  // move on to the next player without a score on this hole; close when everyone is in
+  const next=state.players.find(p=>state.scores[p.id][hi].strokes==null);
+  sheet=null;
+  renderResults();renderScorecard();renderCtp();saveLive();
+  if(next)openSheet(next.id);else{document.body.classList.remove('sheet-open');renderSheet();}
+}
+function renderSheet(fresh){ // the slide-up animation only plays when the sheet opens, not on every tap
+  let el=document.getElementById('sheet');
+  if(!el){el=document.createElement('div');el.id='sheet';document.body.appendChild(el);}
+  el.classList.toggle('anim',!!fresh);
+  if(!sheet||!state.live){el.innerHTML='';el.style.display='none';return;}
+  const hi=state.live.hole;const h=state.holes[hi];const par=h.par;const p=state.players.find(x=>x.id===sheet.pid);
+  const v=sheet.draft;const run=playerRunning(p.id);
+  const dir=v.firDir;const hit=v.fir===true;
+  const arrow=(d,sym,cls)=>`<button class="tee-arrow ${cls} ${dir===d?'on':''}" onclick="sheetTee('${d}')" aria-label="Missed ${d}">${sym}</button>`;
+  el.style.display='';
+  el.innerHTML=`<div class="sheet-back" onclick="closeSheet()"></div>
+  <div class="sheet-panel" role="dialog" aria-label="Score for ${esc(p.name)}">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <div class="avatar">${esc(initials(p.name))}</div>
+      <div class="sheet-who"><div class="sheet-name">${esc(p.name)} <span class="hcp">[${p.handicap||0}]</span></div>
+        <div class="sheet-run"><b>${toParTxt(run.toPar)}</b> <span>${run.gross}</span> <small>· hole ${h.number} · par ${par}</small> ${dotsBadge(p.id,v.dots-(state.scores[p.id][hi].dots||0))}</div></div>
+      <button class="enter-btn" onclick="sheetEnter()">Enter</button>
+    </div>
+    <div class="sheet-body">
+      <div class="vstep-wrap">
+        <div class="vstep"><div class="vlabel">Score</div><div class="vcol"><button onclick="sheetAdj('strokes',1)">+</button><div class="vval ${v.strokes-par<0?'under':(v.strokes-par>0?'over':'')}">${v.strokes}</div><button onclick="sheetAdj('strokes',-1)">−</button></div></div>
+        <div class="vstep"><div class="vlabel">Putts</div><div class="vcol"><button onclick="sheetAdj('putts',1)">+</button><div class="vval">${v.unk.putts?'?':v.putts}</div><button onclick="sheetAdj('putts',-1)">−</button></div></div>
+      </div>
+      <div class="tee-wrap">
+        <div class="vlabel">${par===3?'Green':'Tee shot'}</div>
+        ${par===3
+          ?`<button class="hit-big ${v.gir?'on':''}" onclick="sheetToggle('gir')">${v.gir?'ON':'GREEN?'}</button><div class="hint" style="margin:6px 0 0;text-align:center">${v.unk.gir?'green not recorded · ':''}tap if the tee shot found the green</div>`
+          :`<div class="tee-pad">
+              ${arrow('T','︿','n')}
+              ${arrow('L','〈','w')}
+              <button class="hit-big ${hit?'on':''}" onclick="sheetTee('hit')">HIT</button>
+              ${arrow('R','〉','e')}
+              ${arrow('S','﹀','s')}
+            </div><div class="hint" style="margin:4px 0 0;text-align:center">${v.unk.fir?'fairway not recorded · ':''}HIT = fairway · arrows = missed</div>`}
+      </div>
+    </div>
+    <div class="sheet-row">
+      ${par===3?'':`<button class="chip ${v.gir?'on':''}" onclick="sheetToggle('gir')"><span class="ico">⛳</span>Green in reg${v.unk.gir?' ?':(v.gir?' ✓':'')}</button>`}
+      <div class="chip dots-chip ${dotsUsed(p.id)-(state.scores[p.id][hi].dots||0)+v.dots>dotsExpected(p.id)?'over':''}"><span class="ico">•</span>Dots <button onclick="sheetAdj('dots',-1)">−</button><b>${v.dots}</b><button onclick="sheetAdj('dots',1)">+</button></div>
+      ${par===3&&getGames().ctp?`<button class="chip ${v.ctp?'on':''}" onclick="sheetToggle('ctp')"><span class="ico">🎯</span>Closest to pin${v.ctp?' ✓':''}</button>`:''}
+    </div>
+  </div>`;
+}
+function initials(name){return String(name).trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'?';}
+
+function renderLive(){
+  const wrap=document.getElementById('liveWrap');if(!wrap)return;
+  renderSheet();
+  voiceSync();
+  const[top,rest]=liveShell();
+  if(!state.live){
+    const n=state.players.length;
+    top.innerHTML=`<p class="hint">Who's playing? Names and handicaps here (Robin pairs rotate inside each foursome: players 1–4, 5–8…; the pairings can be changed below). Pick the games in Round setup, then enter each hole as you play — tap a player, set score, putts, tee shot and green, Enter. The money updates after every hole.</p>`;
+    renderLiveEditor(true);
+    rest.innerHTML=`<div class="bar" style="margin-top:10px"><button onclick="startLive()">▶ Start round (${n} player${n>1?'s':''})</button></div>`;
+    return;
+  }
+  const hi=state.live.hole;const h=state.holes[hi];const par=h.par;const nH=state.holes.length;
+  const G=getGames();
+  const seg=state.segments.find(sg=>sg.holes.includes(hi));
+  const pairOf={};
+  if(seg)seg.pairs.forEach((pair,pi)=>{pair.forEach(pid=>{pairOf[pid]=pi;});});
+  const pairColors=['#276b3d','#8a6d1a','#2b5f8a','#7a3d8a','#b3402f','#2f8049'];
+  const pairLine=seg&&G.robin?seg.pairs.map((pair,pi)=>`<span class="pairtag"><i style="background:${pairColors[pi%pairColors.length]}"></i>${pair.map(pid=>esc(pname(pid))).join(' & ')}</span>`).join('<span class="vs">vs</span>'):'';
+  let html=`<div class="live-head">
+    <button class="nav ghost" onclick="liveGo(${hi-1})" ${hi===0?'disabled':''} aria-label="Previous hole">‹</button>
+    <div class="live-title"><b>${h.number}<sup>${ordSuffix(h.number)}</sup></b>
+      <div class="parsel">${[3,4,5].map(p=>`<button class="${p===par?'on':''}" onclick="livePar(${p})">Par ${p}</button>`).join('')}</div>
+    </div>
+    <button class="nav ghost" onclick="liveGo(${hi+1})" ${hi>=nH-1?'disabled':''} aria-label="Next hole">›</button>
+  </div>`;
+  if(pairLine)html+=`<div class="pairs-line">${pairLine}</div>`;
+  html+=`<div style="text-align:right;margin-top:4px"><button class="ghost small" onclick="toggleLivePlayers()">${livePlayersOpen?'Done':'✎ Players'}</button></div>`;
+  top.innerHTML=html;html='';
+  renderLiveEditor(livePlayersOpen);
+  html+=voiceBarHtml();
+  html+='<div class="plist">';
+  state.players.forEach(p=>{
+    const s=state.scores[p.id][hi];const run=playerRunning(p.id);const pi=pairOf[p.id];
+    const dot=(pi!=null&&G.robin)?`<i class="pdot" style="background:${pairColors[pi%pairColors.length]}"></i>`:'';
+    const entered=s.strokes!=null;
+    let summary='';
+    if(entered){
+      const bits=[`<b>${s.strokes}</b>`,s.putts!=null?`${s.putts} putt${s.putts===1?'':'s'}`:'<span class="warn">putts?</span>'];
+      // null = not recorded (a hole spoken without saying it): shown as unknown, never as a miss
+      if(par!==3)bits.push(s.fir==null?'<span class="warn">FW ?</span>':(s.fir?'FW ✓':'FW ✗'));
+      bits.push(s.gir==null?'<span class="warn">GR ?</span>':(s.gir?'GR ✓':'GR ✗'));
+      if(s.dots)bits.push(`•${s.dots}`);
+      if(state.ctpWinners[hi]===p.id)bits.push('🎯');
+      summary=bits.join(' · ');
+    }
+    html+=`<div class="prow ${entered?'done':''}" onclick="openSheet('${p.id}')">
+      <div class="avatar">${esc(initials(p.name))}</div>
+      <div class="pinfo"><div class="pname">${dot}${esc(p.name)} <span class="hcp">[${p.handicap||0}]</span> ${dotsBadge(p.id)}</div>
+        <div class="prun"><span class="topar">${toParTxt(run.toPar)}</span> <span class="gross">(${run.gross})</span>${summary?`<span class="psum">${summary}</span>`:''}</div></div>
+      <button class="addscore" onclick="event.stopPropagation();openSheet('${p.id}')">${entered?'Edit':'Add<br>Score'}</button>
+    </div>`;
+  });
+  html+='</div>';
+  const missingS=state.players.filter(p=>state.scores[p.id][hi].strokes==null).map(p=>p.name);
+  const overDots=state.players.filter(p=>dotsUsed(p.id)>dotsExpected(p.id)).map(p=>`${esc(p.name)} ${dotsUsed(p.id)}/${dotsExpected(p.id)}`);
+  const minName=state.players.reduce((a,b)=>((b.handicap||0)<(a.handicap||0)?b:a),state.players[0]);
+  if(overDots.length)html+=`<p class="hint" style="margin:8px 0 0"><span class="pill warn">⚠ Too many dots: ${overDots.join(', ')} — dots are played off ${esc(minName.name)}'s handicap (${minName.handicap||0}), so each player gets handicap − ${minName.handicap||0} for the round. Check the • on the holes already entered.</span></p>`;
+  html+=`<div class="holedots">${state.holes.map((x,i)=>`<span class="${holeComplete(i)?'done':''} ${i===hi?'cur':''}" onclick="liveGo(${i})" title="Hole ${x.number}">${x.number}</span>`).join('')}</div>`;
+  html+=`<div class="bar">${hi<nH-1?`<button onclick="liveGo(${hi+1})" ${missingS.length?'class="ghost"':''}>Next hole ›</button>`:`<button onclick="endLive()">✓ Finish round</button>`}<button class="ghost small" onclick="endLive()">${hi<nH-1?'End round early':'Finish'}</button></div>`;
+  // standings through the last hole played
+  const played=playedHoleCount();
+  html+='<div class="live-stand">';
+  if(!played){html+='<p class="hint" style="margin:0">Standings appear after the first hole.</p>';}
+  else if(!G.robin&&!G.medal&&!G.ctp){html+='<p class="hint" style="margin:0">No games selected (Round setup).</p>';}
+  else{
+    const r=computeAll(buildRound());
+    const gTotal={};
+    state.players.forEach(p=>{gTotal[p.id]=round2((G.robin?(r.robinPay.net[p.id]||0):0)+(G.medal?(r.medal.net[p.id]||0):0)+(G.ctp?(r.ctp.net[p.id]||0):0));});
+    const medalRank=Object.fromEntries(r.medal.ranked.map(x=>[x.id,x]));
+    html+=`<h3 style="margin:0 0 6px">💰 Through hole ${played}</h3><table><thead><tr><th style="text-align:left">Player</th>`
+      +(G.robin?'<th>Robin</th>':'')+(G.medal?'<th>Medal</th>':'')+(G.ctp?'<th>CTP</th>':'')+'<th>Total</th></tr></thead><tbody>';
+    [...state.players].sort((a,b)=>(gTotal[b.id]||0)-(gTotal[a.id]||0)).forEach(p=>{
+      const me=r.medal.entries.find(e=>e.id===p.id);const rk=medalRank[p.id];
+      html+=`<tr><td>${esc(p.name)}</td>`
+        +(G.robin?`<td>${money(r.robinPay.net[p.id])}<br><small style="color:var(--ink-soft)">${r.robin.points[p.id]||0} pts</small></td>`:'')
+        +(G.medal?`<td>${money(r.medal.net[p.id])}<br><small style="color:var(--ink-soft)">${me?`${me.gross} gross · ${rk?rk.rank+(rk.tieSize>1?'T':''):'—'}`:'—'}</small></td>`:'')
+        +(G.ctp?`<td>${money(r.ctp.net[p.id])}<br><small style="color:var(--ink-soft)">${r.ctp.wins[p.id]||0} win${(r.ctp.wins[p.id]||0)===1?'':'s'}</small></td>`:'')
+        +`<td><b>${money(gTotal[p.id])}</b></td></tr>`;
+    });
+    html+='</tbody></table>';
+    const sk=r.robin.skipped||{};
+    const skMsgs=[];
+    if(sk.fir)skMsgs.push(`fairways skipped on ${sk.fir} hole${sk.fir>1?'s':''}`);
+    if(sk.gir)skMsgs.push(`greens skipped on ${sk.gir}`);
+    if(sk.putts)skMsgs.push(`putts skipped on ${sk.putts}`);
+    if(sk.holes)skMsgs.push(`${sk.holes} hole${sk.holes>1?'s':''} not scored for everyone`);
+    if(G.robin&&skMsgs.length)html+=`<p class="hint" style="margin:6px 0 0"><span class="pill warn">⚠ ${skMsgs.join(' · ')}</span></p>`;
+    html+=`<p class="hint" style="margin:6px 0 0">Medal and CTP money assume the round ended now; Robin is the points so far at $${getBets().robinPerPoint}/pt. Full breakdown and settle-up under Results.</p>`;
+  }
+  html+='</div>';
+  rest.innerHTML=html;
+  voicePaint();
+}
+function ordSuffix(n){const v=n%100;if(v>=11&&v<=13)return 'th';return['th','st','nd','rd'][n%10]||'th';}
+
+function refresh(parts){
+  ensureScores();ensureSegments();
+  if(parts.includes('players'))renderPlayers();
+  if(parts.includes('scorecard'))renderScorecard();
+  if(parts.includes('pairings'))renderPairings();
+  if(parts.includes('ctp'))renderCtp();
+  if(parts.includes('results'))renderResults();else renderLive();
+  if(isLive())saveLive();
+}
+function init(){refresh(['players','scorecard','pairings','ctp','results']);}
+['betMedal','betCtp','betRobin','splitSmall','splitLarge'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',()=>renderResults());
+});
+
+/* ===================== VOICE (one spoken hole → scores) ===================== */
+// The "understanding" half of voice scoring: turns the text a phone heard for ONE hole into
+// scores per player. Pure like ENGINE (no DOM, no `state`, no saving) so it can be tested
+// directly. The microphone and the confirm panel that use it are further down this section.
+// English and Spanish are accepted together because the group mixes them in one sentence.
+// The rule throughout is "never guess": what was not said stays null, and every word that
+// was not used is handed back so the screen can show it instead of dropping it silently.
+const VOICE_NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,
+  un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15};
+const VOICE_PUTT=['putt','putts','put','puts','pat','pats']; // speech recognition spells it several ways
+const VOICE_MISS=['missed','miss','no','fallo','sin'];       // compared without accents, so "falló" is covered
+const VOICE_FW=['fairway','calle'],VOICE_GR=['green'];
+const VOICE_ZERO=['zero','cero','0','no'];                   // only before a putt word: "no putts" is a chip-in
+// Small words people put around the scores ("Rod cinco con dos putts, green in regulation").
+// They are stepped over, so the player's part goes on after them. Before this, any of them ended
+// the part like an unknown name and the rest of his score was lost. Left out on purpose: "for" and
+// "por" (how a phone often hears "four") and "on" ("two putts on the green" is not a green hit).
+const VOICE_SKIP=['con','with','and','y','e','in','en','regulation','regulacion','hit','hizo','made','had','tuvo','took','got','saco',
+  'the','el','la','a','an','de','strokes','stroke','golpes','golpe','tiros','tiro','um','uh','eh','este','pues'];
+// A skipped word never joins two words into a pair ("five and two putts" is still 5 strokes and
+// 2 putts because "two putts" are side by side). The one exception: an article may sit between a
+// miss word and what was missed ("missed the fairway", "falló el green").
+const VOICE_ART=['the','el','la'];
+function voiceWords(s){return String(s==null?'':s).match(/[\p{L}\p{M}\p{N}]+/gu)||[];} // punctuation is ignored
+function voiceNorm(w){return w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();} // no case, no accents
+// parseVoiceScores('Rod five, two putts, missed fairway, green',players,4)
+//   → {scores:{p1:{strokes:5,putts:2,fir:false,gir:true}},unused:[]}
+// scores has one entry (by player id) per player whose name was heard; unused lists the pieces
+// of text that were not understood, in the words as they were heard.
+function parseVoiceScores(text,players,par){
+  const words=voiceWords(text),tok=words.map(voiceNorm),used=words.map(()=>false); // used: true, false, or null for a skipped small word
+  const names=(players||[]).map(p=>({id:p.id,t:voiceWords(p.name).map(voiceNorm)})).filter(n=>n.t.length);
+  const scores={},said={};
+  const mark=(a,b)=>{for(let k=a;k<b;k++)used[k]=true;};
+  // longest player name starting at word i. Two players matching equally well (same name twice in
+  // the round) cannot be told apart, so id is null and nobody gets what follows.
+  const nameAt=i=>{let len=0,ids=[];
+    names.forEach(n=>{if(!n.t.every((w,k)=>tok[i+k]===w))return;
+      if(n.t.length>len){len=n.t.length;ids=[n.id];}else if(n.t.length===len)ids.push(n.id);});
+    return len?{len,id:ids.length===1?ids[0]:null}:null;};
+  const isNum=w=>/^\d+$/.test(w)||Object.prototype.hasOwnProperty.call(VOICE_NUM,w)||w==='zero'||w==='cero';
+  // the next word after word i once the words in `over` are stepped over; a player's name ends the search (-1)
+  const nextAt=(i,over)=>{let j=i+1;while(j<tok.length&&!nameAt(j)&&over.includes(tok[j]))j++;return j<tok.length&&!nameAt(j)?j:-1;};
+  const isTarget=w=>VOICE_FW.includes(w)||VOICE_GR.includes(w);
+  const numOf=w=>{const n=/^\d+$/.test(w)?parseInt(w,10):VOICE_NUM[w];return n>=1&&n<=15?n:null;};
+  // said[id][field] remembers the words that set a value. The same thing said again with a
+  // different value (a correction, or a mishearing) leaves no way to know which is right, so the
+  // field goes back to unknown and both pieces are reported.
+  const set=(id,f,v,a,b)=>{const prev=said[id][f];
+    if(!prev){scores[id][f]=v;said[id][f]={v,a,b,clash:false};mark(a,b);return;}
+    if(prev.v===v&&!prev.clash){mark(a,b);return;}
+    if(!prev.clash){prev.clash=true;scores[id][f]=null;for(let k=prev.a;k<prev.b;k++)used[k]=false;}};
+  let cur=null,numSeen=false; // cur: the player whose part we are in (null = nobody, words go unused)
+  for(let i=0;i<tok.length;){
+    const nm=nameAt(i);
+    if(nm){cur=nm.id;numSeen=false;
+      if(cur!=null){if(!scores[cur]){scores[cur]={strokes:null,putts:null,fir:null,gir:null};said[cur]={};}mark(i,i+nm.len);}
+      i+=nm.len;continue;}
+    const w=tok[i];
+    if(VOICE_SKIP.includes(w)){used[i]=null;i++;continue;}
+    if(cur==null){i++;continue;}
+    const nx=nameAt(i+1)?undefined:tok[i+1]; // the word right after this one
+    if(VOICE_ZERO.includes(w)&&VOICE_PUTT.includes(nx)){set(cur,'putts',0,i,i+2);numSeen=true;i+=2;continue;}
+    if(isNum(w)){const n=numOf(w);
+      if((w==='un'||w==='una')&&nx!=null&&isNum(nx)){used[i]=null;i++;continue;} // "un cinco" is "a five", not a 1
+      if(n!=null&&VOICE_PUTT.includes(nx)){set(cur,'putts',n,i,i+2);numSeen=true;i+=2;continue;}
+      // strokes are the FIRST number after the name. Any other number without a putt word (or one
+      // outside 1–15) is left unused rather than assumed to be putts.
+      if(n!=null&&!numSeen)set(cur,'strokes',n,i,i+1);
+      numSeen=true;i++;continue;}
+    let miss=false,j=i;
+    if(VOICE_MISS.includes(w)){
+      const a=nextAt(i,VOICE_ART);
+      if(a>=0&&isTarget(tok[a])){miss=true;j=a;}
+      else{
+        // "fairway no y green": with other small words in between there is no telling whether the
+        // "no" belongs to the fairway before it or the green after it. Neither is assigned from
+        // these words and the whole piece is reported. A miss word with nothing after it is just unused.
+        const b=nextAt(i,VOICE_SKIP);
+        i=b>=0&&isTarget(tok[b])?b+1:i+1;continue;}}
+    const what=tok[j],end=j+1;
+    if(VOICE_FW.includes(what)){if(par===3)mark(i,end);else set(cur,'fir',!miss,i,end);i=end;continue;} // no fairway on a par 3: ignored, stays null
+    if(VOICE_GR.includes(what)){set(cur,'gir',!miss,i,end);i=end;continue;}
+    if(VOICE_PUTT.includes(w)){i++;continue;} // a putt word with no number right before it: unused
+    // A word we do not know could be the name of somebody who is not in the round. What comes
+    // after it may be that person's score, so nothing more is given to the current player.
+    cur=null;i++;}
+  // a skipped small word is only reported when it sits inside text that was not understood
+  const unused=[];let run=[],gap=[];
+  const flush=()=>{if(run.length)unused.push(run.join(' '));run=[];gap=[];};
+  words.forEach((w,i)=>{if(used[i])flush();else if(used[i]===null){if(run.length)gap.push(w);}else{run.push(...gap,w);gap=[];}});
+  flush();
+  return{scores,unused};}
+
+// ---- listening: the "Speak scores" button on the live hole, and the confirm panel ----
+// Speech recognition mishears on a golf course (wind, people talking, weak signal), so what is
+// heard is never written straight into the round. It goes to the confirm panel first, and the
+// panel saves by itself only when every player heard has strokes and no word was left over.
+const VOICE_LANG_KEY='gbVoiceLang'; // 'en-US' or 'es-MX'. A key of its own: gbRounds, gbLive and gbTab are not touched
+let VOICE_SAVE_MS=4000;             // countdown before a clean hole saves by itself (the checks shorten it)
+let VOICE_FINAL_MS=700,VOICE_QUIET_MS=10000,VOICE_IDLE_MS=5000,VOICE_RETRY_MS=400; // listening timers, see voiceListen
+let voiceSes=null;     // the one listening session: {hi,rec,text,fin,err,audio,done,watch,idle,force}
+let voicePend=null;    // what the confirm panel shows: {text,hi,par,res,lose,auto,scroll,left,last,timer}
+let voiceNote=null;    // short message under the button: {hi,text,kind}
+let voiceLangSel=null;
+const VOICE_ERR={
+  'not-allowed':'The microphone is not allowed for this page. Allow it in the browser settings for this site, then tap again. Nothing was saved.',
+  'service-not-allowed':'Speech is turned off on this phone (on iPhone: Settings, then Siri & Dictation). Nothing was saved.',
+  'network':'No signal for speech recognition. Nothing was saved. Try again, or tap the scores in.',
+  'audio-capture':'The microphone never turned on. A phone call may be holding it. Nothing was saved.',
+  'language-not-supported':'This phone cannot listen in that language. Try the other one (EN / ES). Nothing was saved.'};
+function voiceSR(){return window.SpeechRecognition||window.webkitSpeechRecognition||null;}
+function voiceLang(){
+  if(!voiceLangSel){let l=null;try{l=localStorage.getItem(VOICE_LANG_KEY);}catch(e){}voiceLangSel=l==='es-MX'?'es-MX':'en-US';}
+  return voiceLangSel;}
+function voiceSetLang(l){voiceLangSel=l==='es-MX'?'es-MX':'en-US';try{localStorage.setItem(VOICE_LANG_KEY,voiceLangSel);}catch(e){}voicePaint();}
+function voiceBarHtml(){ // nothing at all when the browser cannot listen: the screen stays exactly as it was
+  if(!voiceSR())return '';
+  return `<div id="voiceBar"><div class="voicebar"><button class="voice-btn" onclick="voiceTap()">🎤 Speak scores</button>
+    <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}')">${t}</button>`).join('')}</div></div>
+    <p class="voice-msg" role="status"></p></div>`;}
+function voicePaint(){ // updates the bar in place: words arrive several times a second while listening
+  const bar=document.getElementById('voiceBar');if(!bar)return;
+  const on=!!voiceSes,b=bar.querySelector('.voice-btn'),m=bar.querySelector('.voice-msg'),lang=voiceLang();
+  b.classList.toggle('on',on);b.textContent=on?'● Listening… tap to stop':'🎤 Speak scores';
+  bar.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
+  const note=on?{text:voiceSes.text||'Listening. Say the scores for this hole, then stop talking.',kind:''}
+    :(voiceNote&&state.live&&voiceNote.hi===state.live.hole?voiceNote:{text:'',kind:''});
+  m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';}
+function voiceSync(){ // called on every live render: listening and the panel belong to one hole of a live round
+  if(voiceSes&&(!state.live||voiceSes.hi!==state.live.hole||curTab!=='live'))voiceEnd(voiceSes,true);
+  if(voicePend&&(!state.live||voicePend.hi!==state.live.hole))voiceClose();
+  if(!state.live)voiceNote=null;}
+function voiceTap(){
+  if(!voiceSR()||!isLive())return;
+  if(voiceSes){const s=voiceSes; // a second tap stops listening and uses what was heard so far
+    try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),1200);return;}
+  voiceListen();}
+// One listening session at a time, and every tap makes a NEW recognizer: reusing one is what made
+// a retry record nothing. A session is closed by whichever comes first: the recognizer's "end",
+// a final result (after a short delay), or a timer, because iPhone Safari does not always send
+// "end". Once closed, its handlers are removed and checked (s.done), so a late event from an old
+// recognizer cannot change the screen.
+function voiceListen(){
+  const SR=voiceSR();if(!SR||!isLive())return;
+  voiceClose();if(voiceSes)voiceEnd(voiceSes,true);
+  const s={hi:state.live.hole,rec:null,text:'',fin:false,err:null,audio:false,done:false};
+  const r=new SR();s.rec=r;r.lang=voiceLang();r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),1500);},ms);
+  r.onaudiostart=()=>{s.audio=true;};
+  r.onresult=e=>{if(s.done)return;let t='',fin=false;
+    for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true;}
+    s.text=t;clearTimeout(s.idle);
+    if(fin){s.fin=true;clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),VOICE_FINAL_MS);}
+    else s.idle=quiet(VOICE_IDLE_MS); // words came, then silence, and the phone never said it was done
+    voicePaint();};
+  r.onerror=e=>{if(!s.done)s.err=(e&&e.error)||'error';};
+  r.onend=()=>voiceEnd(s);
+  s.watch=setTimeout(()=>{if(!s.text.trim())quiet(0);},VOICE_QUIET_MS); // 10 seconds with no words at all
+  voiceSes=s;voiceNote=null;
+  try{r.start();}catch(e){ // the previous recognizer is still letting go of the microphone: abort and start again, once
+    r.onend=null;try{r.abort();}catch(_){} // an "end" caused by this abort must not close the session before the retry
+    setTimeout(()=>{if(voiceSes!==s||s.done)return;r.onend=()=>voiceEnd(s);try{r.start();}catch(e2){s.err='could not start';voiceEnd(s);}},VOICE_RETRY_MS);}
+  voicePaint();}
+function voiceEnd(s,drop){
+  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);
+  const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=null;try{r.abort();}catch(e){}}
+  if(voiceSes===s)voiceSes=null;
+  const t=s.text.trim();
+  if(drop||!isLive()||state.live.hole!==s.hi||curTab!=='live'){voicePaint();return;}
+  if(t&&(s.fin||!s.err)){voicePaint();voiceHeard(t);return;}
+  // nothing usable: say which, and save nothing
+  voiceNote={hi:s.hi,kind:'warn',text:VOICE_ERR[s.err]
+    ||(s.err&&s.err!=='no-speech'&&s.err!=='aborted'?'Listening failed ('+s.err+'). Nothing was saved. Try again, or tap the scores in.'
+    :(s.audio||s.err==='no-speech'?'The microphone was on but no words came through. Nothing was saved. Speak closer to the phone and tap again.'
+    :'The microphone never turned on. A phone call may be holding it. Nothing was saved.'))};
+  voicePaint();}
+// The text heard for the current hole → the confirm panel. Listening ends here, and the checks start
+// here, because speech recognition cannot run in the headless test browser.
+function voiceHeard(text){
+  if(!isLive())return;
+  voiceClose();if(sheet)closeSheet(); // one editor at a time
+  const hi=state.live.hole,par=state.holes[hi].par,res=parseVoiceScores(text,state.players,par);
+  const heard=state.players.filter(p=>res.scores[p.id]);
+  // A player spoken again replaces his whole score on the hole, so what is not said this time
+  // becomes "not recorded". When that would wipe a value already there, it has to be seen first.
+  const lose=heard.some(p=>voiceLost(state.scores[p.id][hi],res.scores[p.id],par).length>0);
+  // saves by itself only when nothing is in doubt; a missing score, a word left over, or a value
+  // that would be wiped waits for a tap on Save
+  const auto=heard.length>0&&!res.unused.length&&!lose&&heard.every(p=>res.scores[p.id].strokes!=null);
+  voicePend={text:String(text),hi,par,res,lose,auto,scroll:false,left:auto?VOICE_SAVE_MS:null,last:Date.now(),timer:null};voiceNote=null;
+  voiceShowPanel(true); // may find that not every row fits on the screen, and then it does not count down either
+  if(voicePend.left!=null)voicePend.timer=setInterval(voiceTick,200);
+  voicePaint();}
+function voiceLost(old,h,par){ // recorded values on the hole that saving `h` over `old` would turn into "not recorded"
+  if(!old||old.strokes==null||!h||h.strokes==null)return [];
+  return ['putts','fir','gir'].filter(k=>!(k==='fir'&&par===3)&&old[k]!=null&&h[k]==null);}
+function voiceTick(){ // counts only time the page is actually on screen, so a locked phone never saves a hole nobody watched
+  const v=voicePend;if(!v||v.left==null)return;
+  const now=Date.now(),d=Math.min(now-v.last,250);v.last=now;
+  if(document.hidden)return;
+  v.left-=d;if(v.left<=0){voiceSave();return;}
+  const b=document.getElementById('vpSave');if(b)b.textContent='Saving in '+Math.ceil(v.left/1000)+'…';}
+function voiceClose(){if(voicePend)clearInterval(voicePend.timer);voicePend=null;voiceShowPanel();}
+function voiceCancel(){if(!voicePend)return;const hi=voicePend.hi;voiceClose();voiceNote={hi,kind:'',text:'Cancelled. Nothing was saved.'};voicePaint();}
+function voiceAgain(){if(!voicePend)return;voiceClose();voiceNote=null;if(voiceSR())voiceListen();else voicePaint();}
+function voiceSave(){
+  const v=voicePend;if(!v)return;
+  if(!isLive()||state.live.hole!==v.hi){voiceClose();return;}
+  const hi=v.hi,saved=[];
+  // only players whose strokes were heard. With none there is nothing to save: the panel stays until Try again or Cancel
+  const who=state.players.filter(p=>{const h=v.res.scores[p.id];return h&&h.strokes!=null;});
+  if(!who.length)return;
+  voiceClose();
+  who.forEach(p=>{const h=v.res.scores[p.id];
+    // the same fields the tap sheet writes (sheetEnter). What was not said stays null = not recorded,
+    // so Robin skips and flags it instead of scoring a made-up miss. Dots already on the hole are
+    // kept and the Closest to the pin winner is not touched: those stay as taps.
+    const s=state.scores[p.id][hi];
+    s.strokes=h.strokes;s.putts=h.putts;
+    s.fir=v.par===3?null:h.fir;s.firDir=null;
+    s.gir=h.gir;
+    ['strokes','putts','dots'].forEach(k=>setFlag(p.id,hi,k,false));
+    saved.push(p.name+' '+h.strokes);});
+  voiceNote={hi,kind:'ok',text:'Saved by voice: '+saved.join(', ')+'.'};
+  renderResults();renderScorecard();renderCtp();saveLive();}
+function voiceShowPanel(fresh){ // the slide-up animation only plays when the panel opens
+  let el=document.getElementById('voicePanel');
+  if(!el){if(!voicePend)return;el=document.createElement('div');el.id='voicePanel';document.body.appendChild(el);}
+  const v=voicePend;
+  document.body.classList.toggle('voice-open',!!v);el.classList.toggle('anim',!!fresh);
+  if(!v){el.innerHTML='';el.style.display='none';return;}
+  const Q='<span class="vp-q">?</span>',yn=x=>x===true?'✓ hit':(x===false?'✗ miss':Q);
+  const heard=state.players.filter(p=>v.res.scores[p.id]),n=heard.filter(p=>v.res.scores[p.id].strokes!=null).length;
+  const rows=state.players.map(p=>{const h=v.res.scores[p.id],old=state.scores[p.id][v.hi];
+    if(!h)return `<tr class="vp-off"><td>${esc(p.name)}</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>`;
+    // the old strokes always sit beside the new; an old putts / fairway / green value shows when saving would wipe it
+    const lost=voiceLost(old,h,v.par),was=(k,t)=>lost.includes(k)?`<br><small class="vp-was">was ${t}</small>`:'';
+    return `<tr><td>${esc(p.name)}${h.strokes==null?'<br><small class="vp-was">no strokes heard: not saved</small>':''}</td>
+      <td>${h.strokes==null?Q:`<b>${h.strokes}</b>`}${old.strokes!=null?` <small class="vp-was">was ${old.strokes}</small>`:''}</td>
+      <td>${h.putts==null?Q:h.putts}${was('putts',old.putts)}</td><td>${v.par===3?'—':yn(h.fir)+was('fir',yn(old.fir))}</td><td>${yn(h.gir)}${was('gir',yn(old.gir))}</td></tr>`;}).join('');
+  const status=!heard.length?'Nothing was understood, so there is nothing to save.'
+    :(!n?'No strokes were heard, so there is nothing to save.'
+    :(v.left!=null?'Saving by itself. Tap Cancel or Try again to stop it.'
+    :(v.auto?'Not every player fits on this screen, so nothing is saved until you tap Save.'
+    :(v.lose&&!v.res.unused.length&&n===heard.length?'Saving would erase values already recorded (marked “was”), so nothing is saved until you tap Save.'
+    :'Something was not clear, so nothing is saved until you tap Save.'))));
+  el.style.display='';
+  el.innerHTML=`<div class="sheet-back" onclick="voiceCancel()"></div>
+  <div class="sheet-panel" role="dialog" aria-label="Scores heard for hole ${state.holes[v.hi].number}">
+    <div class="sheet-grip"></div>
+    <h3>Hole ${state.holes[v.hi].number} · par ${v.par}</h3>
+    <p class="vp-heard">Heard: “${esc(v.text)}”</p>
+    <div class="vp-rows"><table><thead><tr><th>Player</th><th>Strokes</th><th>Putts</th><th>Fairway</th><th>Green</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${v.scroll?`<p class="hint vp-more">↕ Scroll the list to check all ${state.players.length} players.</p>`:''}
+    ${v.res.unused.length?`<p class="vp-unused">Not understood: ${v.res.unused.map(esc).join(' · ')}</p>`:''}
+    <p class="voice-msg ${v.left!=null?'ok':'warn'}" role="status">${status}</p>
+    <div class="vp-bar"><button id="vpSave" onclick="voiceSave()" ${n?'':'disabled'}>${v.left!=null?'Saving in '+Math.ceil(Math.max(1,v.left)/1000)+'…':'Save'}</button><button class="ghost" id="vpAgain" onclick="voiceAgain()">Try again</button><button class="ghost" id="vpCancel" onclick="voiceCancel()">Cancel</button></div>
+  </div>`;
+  // A hole may save by itself only if every row was on the screen to be seen. With a big group on a
+  // small phone the rows scroll, so the countdown is dropped and the panel says to scroll and tap Save.
+  const box=el.querySelector('.vp-rows'),pnl=el.querySelector('.sheet-panel');
+  if(!v.scroll&&(box.scrollHeight>box.clientHeight+1||pnl.scrollHeight>pnl.clientHeight+1)){
+    v.scroll=true;clearInterval(v.timer);v.timer=null;v.left=null;voiceShowPanel(fresh);}}
+
+/* ===================== GRINT IMPORT ===================== */
+const TEMPLATES=[{"d":"0","bits":"0000111111110000000111111111100000111110011110000011100000111100001110000011110000111000000111000011100000011100001110000001110000111000000111000011100000011100001110000011110000111000001111000011111001111000000111111111100000001111111100000000000110000000"},{"d":"1","bits":"0000000011110000000000011111000000000111111100000000111101110000000111100111000000000000011100000000000001110000000000000111000000000000011100000000000001110000000000000111000000000000011100000000000001110000000000000111000000000000011100000000000001110000"},{"d":"2","bits":"0000111111110000000111111111000000011111111110000011110000111000001111000011110000000000001110000000000001111000000000000111000000000001111100000000001111000000000001111100000000001111000000000001111100000000001111111111110000111111111111000011111111111100"},{"d":"2","bits":"0000011111100000000011111111000000111111111110000011100000111000001110000011100000000000001110000000000001111000000000001111000000000001111100000000001111100000000001111000000000001111000000000001111000000000001111100000000000111111111111000011111111111000"},{"d":"2","bits":"0000011111110000000011111111000000011111111110000001110000111100001111000011110000000000001111000000000001111000000000000111000000000001111100000000000111000000000001111100000000000111000000000001111100000000000111100000000000111111111111000011111111111100"},{"d":"2","bits":"0000111111110000000011111111100000111110011110000011100000111000001110000011100000000000001110000000000001111000000000001111000000000001111000000000001111000000000011111000000000001111000000000011111000000000001111111111100000111111111111000011111111111000"},{"d":"3","bits":"0011111111111000001111111111100000111111111110000000000001110000000000001110000000000001110000000000001111000000000001111111000000000011111110000000000000111100000000000001110000000000000111000011100000111100001111100111100000011111111110000000011111100000"},{"d":"3","bits":"0011111111111000001111111111100000000000011110000000000011100000000000011110000000000011100000000000011111110000000001111111100000000000011110000000000000111100000000000001110001110000000111000111100000111100001111111111100000011111111100000000111111100000"},{"d":"3","bits":"0011111111111000001111111111100000000000011110000000000011100000000000011110000000000011110000000000011111000000000001111111000000000111111110000000000000111100000000000001110000000000000111000011100000111100001111101111100000011111111110000000011111000000"},{"d":"3","bits":"0001111111111000000111111111100000000000011110000000000001110000000000001110000000000001110000000000001111100000000000111111100000000011111111000000000000011100000000000001110000000000000111000011110000111100000111111111100000011111111110000000001111100000"},{"d":"4","bits":"0000000011110000000000011111000000000011111100000000001111110000000001110111000000001110011100000001111001110000000111000111000000111000011100000011100001110000011111111111111001111111111111100011111111111100000000000111000000000000011100000000000001110000"},{"d":"4","bits":"0000000111110000000000011111000000000011111100000000011101110000000011100111000000001110011100000001110001110000001110000111000000111000011100000111000001110000011111111111110001111111111111000000000001110000000000000111000000000000011100000000000001110000"},{"d":"5","bits":"0000111111111000000011111111100000011111111110000001110000000000000111000000000000011000000000000001111111110000001111111111100000111100001110000000000000111100000000000001110000111000000111000011110000111100001111101111100000011111111110000000001111000000"},{"d":"5","bits":"0001111111111000000111111111100000111000000000000011100000000000001110000000000000111011110000000011111111110000001111000111100000111000001111000000000000011100000000000001110000111000000111000011100000111100001111111111100000011111111100000000111111100000"},{"d":"5","bits":"0001111111111000000111111111100000011100000000000001100000000000001110000000000000111001100000000011111111111000001111000111100000111000001110000000000000111100000000000011110001110000001111000111100000111000011111111111100000011111111100000001111111100000"},{"d":"6","bits":"0000000111100000000000111100000000000011100000000000011110000000000011110000000000001111111000000001111111111000001111100111100000111000001110000011100000111100001110000001110000111000001111000011110000111000001111101111100000011111111110000000001111000000"},{"d":"6","bits":"0000001111100000000000111100000000000111110000000000111100000000000011100000000000011111111000000011111111111000001111000111100000111000001111000011100000011100011110000001110000111000000111000011100000111100001111111111100000011111111100000000111111100000"},{"d":"6","bits":"0000000111100000000000111100000000000111100000000000011100000000000111110000000000011111111000000011111111111000001111000011100001111000001111000111000000111100011100000001110001110000001111000111100000111000001111111111100000011111111100000000111111100000"},{"d":"6","bits":"0000000111000000000000011100000000000011110000000000011100000000000011110000000000001111110000000001111111110000000111100111100000111100001111000011100000011100011110000001110000111000000111000011110000111100000111100111100000011111111100000000011111000000"},{"d":"7","bits":"0011111111111000001111111111100000000000001110000000000000111000000000000111100000000000011100000000000011100000000000001110000000000000111000000000000111100000000000011100000000000011100000000000011110000000000001111000000000000111000000000000111100000000"},{"d":"7","bits":"0011111111111000001111111111100000000000001110000000000001111000000000001111000000000000111000000000000011100000000000001110000000000001110000000000001111000000000000111000000000000111100000000000011110000000000001110000000000001111000000000000111000000000"},{"d":"7","bits":"0011111111111000001111111111100000111111111110000000000000111000000000000111100000000000011100000000000011110000000000001110000000000000111000000000000111000000000000111100000000000011100000000000001110000000000000111000000000000111000000000000111000000000"},{"d":"7","bits":"0011111111111000001111111111100000111111111110000000000001111000000000000111000000000000111000000000000011100000000000001110000000000001111000000000000111000000000000111000000000000011100000000000011110000000000001110000000000001111000000000000111000000000"},{"d":"8","bits":"0001111111111000000111111111100000111100001111000011100000011100001110000001110000011100001110000001111111111000000111111111100000011111111110000011110000111100011100000001110001110000000111000011100000011100001111111111110000011111111110000000111111110000"},{"d":"8","bits":"0001111111110000000111111111100000111100001110000111000000111000011110000011100000111000001110000001111111111000000111111111000000111111111110000111100000111100011100000001110001110000000111000111000000111100011111101111100000011111111110000001111111100000"},{"d":"8","bits":"0000111111100000000111111111000000111110011110000011100000111000001110000011100000111000001110000011111111111000000011111111000000111111111110000011100000111000001110000011110000111000000111000011100000111100001111000111100000111111111110000000011111000000"},{"d":"8","bits":"0000111111110000000011111111100000011110011110000011100000011100001110000001110000011100001110000001111111111000000011111111000000111111111111000011100000011100001110000001110000111000000111000011100000011100001111100011110000011111111110000000001111100000"},{"d":"9","bits":"0001111111110000000111111111100001111100011110000111000000111000011100000011110001110000001110000111100000111000001111000111100000011111111110000001111111110000000000001110000000000001111000000000001111000000000001111000000000000111000000000000111100000000"},{"d":"9","bits":"0000111111100000000111111111000000111111111110000011100000111000001110000011110000111000001111000011100000111000001111000011100000111111111110000000111111110000000001111110000000000001111000000000001111000000000000111000000000000111100000000000111000000000"}];
+const TPL=TEMPLATES.map(t=>{const a=new Uint8Array(256);for(let i=0;i<t.bits.length;i++)a[i]=t.bits[i]==='1'?1:0;return{d:t.d,bits:a};});
+const TN=16;
+
+function ilum(r,g,b){return 0.2126*r+0.7152*g+0.0722*b;}
+
+function cellGlyphs(px,W,H,cx,cy,halfW,halfH){
+  const x0=Math.max(0,Math.round(cx-halfW)),x1=Math.min(W,Math.round(cx+halfW));
+  const y0=Math.max(0,Math.round(cy-halfH)),y1=Math.min(H,Math.round(cy+halfH));
+  const w=x1-x0,h=y1-y0;
+  if(w<4||h<4)return[];
+  const mask=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=((y0+y)*W+(x0+x))*4;
+    if(ilum(px[i],px[i+1],px[i+2])<90)mask[y*w+x]=1;}
+  const label=new Int32Array(w*h).fill(-1);
+  const comps=[];const stack=[];
+  for(let s=0;s<w*h;s++){
+    if(!mask[s]||label[s]!==-1)continue;
+    const id=comps.length;
+    const comp={px:[],minX:w,maxX:-1,minY:h,maxY:-1,touchesEdge:false,count:0};
+    comps.push(comp);stack.length=0;stack.push(s);label[s]=id;
+    while(stack.length){
+      const c=stack.pop();
+      const cxx=c%w,cyy=(c/w)|0;
+      comp.count++;comp.px.push(c);
+      if(cxx<comp.minX)comp.minX=cxx;if(cxx>comp.maxX)comp.maxX=cxx;
+      if(cyy<comp.minY)comp.minY=cyy;if(cyy>comp.maxY)comp.maxY=cyy;
+      if(cxx===0||cyy===0||cxx===w-1||cyy===h-1)comp.touchesEdge=true;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        if(!dx&&!dy)continue;
+        const nx=cxx+dx,ny=cyy+dy;
+        if(nx<0||nx>=w||ny<0||ny>=h)continue;
+        const n2=ny*w+nx;
+        if(mask[n2]&&label[n2]===-1){label[n2]=id;stack.push(n2);}}}}
+  const isFrame=c=>{
+    const bw=c.maxX-c.minX+1,bh=c.maxY-c.minY+1;
+    if(bw>=0.7*w&&bh>=0.7*h)return true;
+    return c.count/(bw*bh)<0.14;};
+  let keep=comps.filter(c=>!c.touchesEdge&&c.count>=12&&!isFrame(c));
+  if(!keep.length)return[];
+  keep.sort((a,b)=>a.minX-b.minX);
+  const glyphs=[];
+  for(const c of keep){
+    const last=glyphs[glyphs.length-1];
+    if(last&&c.minX<=last.maxX-2){
+      last.px=last.px.concat(c.px);
+      last.minX=Math.min(last.minX,c.minX);last.maxX=Math.max(last.maxX,c.maxX);
+      last.minY=Math.min(last.minY,c.minY);last.maxY=Math.max(last.maxY,c.maxY);
+      last.count+=c.count;
+    }else glyphs.push(c);}
+  return glyphs.map(g=>{
+    const gw=g.maxX-g.minX+1,gh=g.maxY-g.minY+1;
+    const grid=new Float32Array(TN*TN);
+    const scale=Math.max(gw,gh);
+    const offX=(scale-gw)/2,offY=(scale-gh)/2;
+    for(const p of g.px){
+      const pxx=p%w-g.minX,pyy=((p/w)|0)-g.minY;
+      const nx=Math.min(TN-1,Math.floor((pxx+offX)/scale*TN));
+      const ny=Math.min(TN-1,Math.floor((pyy+offY)/scale*TN));
+      grid[ny*TN+nx]+=1;}
+    const cell=(scale/TN)*(scale/TN);
+    const bits=new Uint8Array(TN*TN);
+    for(let i=0;i<TN*TN;i++)bits[i]=grid[i]>=cell*0.35?1:0;
+    return{bits};});
+}
+function dice(a,b){
+  let inter=0,sa=0,sb=0;
+  for(let i=0;i<TN*TN;i++){if(a[i])sa++;if(b[i])sb++;if(a[i]&&b[i])inter++;}
+  return(2*inter)/(sa+sb||1);}
+function classifyGlyphs(glyphs){
+  if(!glyphs.length)return{value:null,conf:0};
+  let digits='',minConf=1;
+  for(const g of glyphs){
+    let best=null,bestScore=-1;
+    for(const t of TPL){
+      const s=dice(g.bits,t.bits);
+      if(s>bestScore){bestScore=s;best=t.d;}}
+    digits+=best;
+    if(bestScore<minConf)minConf=bestScore;}
+  return{value:parseInt(digits),conf:minConf};}
+// Count the handicap-stroke dots in the strip above a score cell (0, 1, 2, ...).
+function countDots(px,W,H,cx,cy,halfW,halfH,pitch){
+  const x0=Math.max(0,Math.round(cx-halfW)),x1=Math.min(W,Math.round(cx+halfW));
+  const y0=Math.max(0,Math.round(cy-halfH)),y1=Math.min(H,Math.round(cy+halfH));
+  const w=x1-x0,h=y1-y0;
+  if(w<3||h<3)return 0;
+  const mask=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=((y0+y)*W+(x0+x))*4;
+    if(ilum(px[i],px[i+1],px[i+2])<110)mask[y*w+x]=1;}
+  const label=new Int32Array(w*h).fill(-1);
+  const stack=[];let dots=0;
+  const maxDim=0.16*pitch, minA=Math.max(6,0.003*pitch*pitch), maxA=0.03*pitch*pitch;
+  for(let s=0;s<w*h;s++){
+    if(!mask[s]||label[s]!==-1)continue;
+    stack.length=0;stack.push(s);label[s]=1;
+    let n=0,minX=w,maxX=-1,minY=h,maxY=-1;
+    while(stack.length){
+      const c=stack.pop();
+      const cxx=c%w,cyy=(c/w)|0;
+      n++;
+      if(cxx<minX)minX=cxx;if(cxx>maxX)maxX=cxx;
+      if(cyy<minY)minY=cyy;if(cyy>maxY)maxY=cyy;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        if(!dx&&!dy)continue;
+        const nx=cxx+dx,ny=cyy+dy;
+        if(nx<0||nx>=w||ny<0||ny>=h)continue;
+        const n2=ny*w+nx;
+        if(mask[n2]&&label[n2]===-1){label[n2]=1;stack.push(n2);}}}
+    const bw=maxX-minX+1,bh=maxY-minY+1;
+    if(n>=minA&&n<=maxA&&bw<=maxDim&&bh<=maxDim&&bw/bh>0.45&&bw/bh<2.2)dots++;
+  }
+  return dots;
+}
+function cellIcon(px,W,H,cx,cy,halfW,halfH){
+  const x0=Math.max(0,Math.round(cx-halfW)),x1=Math.min(W,Math.round(cx+halfW));
+  const y0=Math.max(0,Math.round(cy-halfH)),y1=Math.min(H,Math.round(cy+halfH));
+  let green=0,red=0;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    const i=(y*W+x)*4,r=px[i],g=px[i+1],b=px[i+2];
+    if(r>250&&g>250&&b>250)continue;
+    if(g>b+20&&g>=r-30&&r>60)green++;
+    else if(r>g+40&&r>b+40)red++;}
+  if(green<10&&red<10)return null;
+  return green>=red?'green':'red';}
+function repairRange(cells,i0,i1,target){
+  if(target==null){cells.slice(i0,i1).forEach(c=>{if(c.conf<0.72)c.flag=true;});return;}
+  const cur=()=>cells.slice(i0,i1).reduce((a,c)=>a+(c.value||0),0);
+  if(cur()===target)return;
+  const idxs=[];
+  for(let i=i0;i<i1;i++)idxs.push(i);
+  idxs.sort((a,b)=>(cells[a].conf||0)-(cells[b].conf||0));
+  for(const i of idxs){
+    const need=target-(cur()-(cells[i].value||0));
+    if(need>=1&&need<=19){
+      const old=cells[i].value;
+      cells[i].value=need;
+      if(cur()===target){cells[i].flag=true;return;}
+      cells[i].value=old;}}
+  cells.slice(i0,i1).forEach(c=>{c.flag=true;});}
+
+function num(t){return /^\d+$/.test(t);}
+// Cross-check the icon reads against the totals the card prints itself ("3/7" fairways, GIR %).
+// A mismatch marks that player's stat as suspect instead of silently feeding bad data to Robin.
+function checkIcons(row){
+  row.statChecks=[];
+  const hits=(arr,a,b)=>{let n=0;for(let i=a;i<b&&i<arr.length;i++)if(arr[i]==='green')n++;return n;};
+  const add=(stat,nine,read,card,raw)=>{if(card!=null)row.statChecks.push({stat,nine,read,card,raw,ok:read===card});};
+  if(row.drv){
+    add('fw','front',hits(row.drv,0,9),row.fwOutCard);
+    if(row.drv.length>9)add('fw','back',hits(row.drv,9,18),row.fwInCard);
+  }
+  if(row.girIcons){
+    add('gir','front',hits(row.girIcons,0,9),row.girOutCard,row.girOutRaw);
+    if(row.girIcons.length>9)add('gir','back',hits(row.girIcons,9,18),row.girInCard,row.girInRaw);
+  }
+}
+// Stat-row labels are matched on letters only (OCR often adds stray punctuation like "Putts." or "PUTTS|"),
+// so a misread label can never turn a stats row into a phantom player.
+function statNorm(t){return String(t).replace(/[^A-Za-z]/g,'').toUpperCase();}
+function isPuttsL(t){const s=statNorm(t);return (s.startsWith('PUTT')&&s.length<=7)||['PUTS','PUTIS','PUITS','PUTTS','PUTTES'].includes(s);}
+function isDrivingL(t){const s=statNorm(t);return s.startsWith('DRIV')||/^DR.{1,4}NG$/.test(s);}
+function isGirL(t){const s=String(t).replace(/[^A-Za-z%]/g,'').toUpperCase();return s.startsWith('GIR')||(s.endsWith('R%')&&s.length<=6)||(/^[A-Z]{2,4}%$/.test(s)&&/IR|LR|IB/.test(s));}
+function isPenL(t){return statNorm(t).startsWith('PENAL');}
+function isStatWord(t){return isPuttsL(t)||isDrivingL(t)||isGirL(t)||isPenL(t)||['SCORE','SCORES','HOLE','PAR','OUT','IN','TOTAL','NET','HCP'].includes(statNorm(t));}
+// A "player" whose whole name is made of stat/header words is a misread stats row, not a person.
+function isStatName(name){const ws=String(name).split(/\s+/).filter(Boolean);return ws.length>0&&ws.every(isStatWord);}
+// Structural test (v15): a player row must LOOK like a player, independent of whether its stat labels
+// were OCR'd. Grint prints HCP and NET for every player and never for a stats row; and a strokes total
+// is far bigger than a putts total (33) or a penalties total (2). nHoles=18 → total ≥ 47, per nine ≥ 20.
+function looksLikePlayerRow(r,nHoles){
+  if(r.hcp!=null||r.net!=null)return true;
+  const minTot=Math.round((nHoles||18)*2.6), minNine=Math.round((nHoles||18)*1.1);
+  if(r.total!=null&&r.total>=minTot&&r.total<=(nHoles||18)*9)return true;
+  if(r.out!=null&&r.inn!=null&&r.out>=minNine&&r.inn>=minNine)return true;
+  return false;
+}
+// A Grint card shows at most a foursome: keep the top four rows, drop anything that parsed below them,
+// anything named like a stats row, and anything whose numbers don't look like a scorecard row.
+function capFoursome(rows,nHoles){
+  const clean=rows.filter(r=>!isStatName(r.name)&&looksLikePlayerRow(r,nHoles));
+  return clean.length>4?clean.slice(0,4):clean;
+}
+// Stat rows under a player come in a fixed order at an even spacing (PUTTS, DRIVING, GIR%, PENALTIES).
+// When OCR mangles one label (seen: "GIR%" → "ciks"), infer its y from its neighbours instead of
+// dropping that stat for the whole round.
+function inferStatRows(playerRows){
+  const gaps=[];
+  for(const p of playerRows){
+    if(p.puttsY&&p.drivingY)gaps.push(p.drivingY-p.puttsY);
+    if(p.drivingY&&p.girY)gaps.push(p.girY-p.drivingY);
+  }
+  if(!gaps.length)return;
+  gaps.sort((a,b)=>a-b);
+  const gap=gaps[Math.floor(gaps.length/2)];
+  if(!(gap>8))return;
+  for(let i=0;i<playerRows.length;i++){
+    const p=playerRows[i];
+    const next=playerRows[i+1];
+    const okY=y=>y>p.y+gap*0.5&&(!next||y<next.y-gap*0.5);
+    if(p.puttsY&&!p.drivingY&&okY(p.puttsY+gap)){p.drivingY=p.puttsY+gap;p.drivingInferred=true;}
+    if(p.drivingY&&!p.puttsY&&okY(p.drivingY-gap)){p.puttsY=p.drivingY-gap;p.puttsInferred=true;}
+    if(p.drivingY&&!p.girY&&okY(p.drivingY+gap)){p.girY=p.drivingY+gap;p.girInferred=true;}
+    if(p.girY&&!p.drivingY&&okY(p.girY-gap)){p.drivingY=p.girY-gap;p.drivingInferred=true;}
+    if(p.drivingY&&!p.puttsY&&okY(p.drivingY-gap)){p.puttsY=p.drivingY-gap;p.puttsInferred=true;}
+  }
+}
+// For stat rows located by inference (label unreadable), still read the card's printed totals at that y.
+function fillCardTotals(playerRows,tok,nums){
+  for(const p of playerRows){
+    if(p.puttsY&&p.puttsOut==null&&p.puttsIn==null){const[a,b,c]=nums(p.puttsY);p.puttsOut=a;p.puttsIn=b;p.puttsTot=c;}
+    if(p.drivingY&&p.fwOutCard==null&&p.fwInCard==null){const[fo,fi]=tok(p.drivingY,/^(\d)\s*\/\s*\d$/);if(fo)p.fwOutCard=+fo[1];if(fi)p.fwInCard=+fi[1];}
+    if(p.girY&&p.girOutCard==null&&p.girInCard==null){const[go,gi]=tok(p.girY,/^(\d{1,3})%$/);if(go){p.girOutCard=girPctToHits(go[1]);p.girOutRaw=go[0];}if(gi){p.girInCard=girPctToHits(gi[1]);p.girInRaw=gi[0];}}
+  }
+}
+// Grint's per-nine GIR% is always k/9 (0,11,22,33,44,56,67,78,89,100). Anything else ("1%" for "11%")
+// is an OCR misread: return null so it is ignored instead of becoming a false mismatch. Keeps the raw text too.
+function girPctToHits(txt){
+  const n=+txt; if(!(n>=0&&n<=100))return null;
+  const k=Math.round(n*9/100);
+  return Math.abs(k*100/9-n)<1?k:null;
+}
+function reconcile(r){
+  const okT=r.out!=null&&r.inn!=null&&r.total===r.out+r.inn;
+  const okN=r.total!=null&&r.hcp!=null&&r.net===r.total-r.hcp;
+  if(okT&&okN)return;
+  if(r.out!=null&&r.inn!=null&&r.hcp!=null&&r.net!=null&&r.net===r.out+r.inn-r.hcp){r.total=r.out+r.inn;return;}
+  if(r.net!=null&&r.hcp!=null&&(r.total==null||r.total!==(r.out??0)+(r.inn??0))){
+    const t=r.net+r.hcp;
+    if(r.out!=null&&r.inn!=null&&r.out+r.inn===t){r.total=t;return;}
+    if(r.out!=null&&r.inn==null){r.total=t;r.inn=t-r.out;return;}
+    if(r.inn!=null&&r.out==null){r.total=t;r.out=t-r.inn;return;}
+    if(r.out==null&&r.inn==null){r.total=t;return;}
+    r.total=(r.out+r.inn===t)?t:r.out+r.inn;
+    return;}
+  if(r.out!=null&&r.inn!=null){r.total=r.out+r.inn;return;}
+  if(r.total!=null&&r.out!=null&&r.inn==null)r.inn=r.total-r.out;
+  if(r.total!=null&&r.inn!=null&&r.out==null)r.out=r.total-r.inn;
+}
+function parseAnchorsFromWords(words,fallback){
+  const holeWord=words.find(w=>/HOLE$/i.test(w.text));
+  const outAny=words.find(w=>/^out$/i.test(w.text));
+  if(!holeWord&&!outAny){
+    if(fallback)return parseRowsWithFallback(words,fallback);
+    throw new Error('This doesn\'t look like a Grint scorecard (no HOLE/OUT header found). If it\'s scrolled past the header, upload it together with a screenshot that shows the HOLE/PAR row.');
+  }
+  const headerY=(holeWord||outAny).y;
+  const headerRow=words.filter(w=>Math.abs(w.y-headerY)<15);
+  const outW=headerRow.find(w=>/out/i.test(w.text));
+  const inW=headerRow.filter(w=>/^in$/i.test(w.text)).sort((a,b)=>b.x-a.x)[0];
+  const totalW=headerRow.find(w=>/total/i.test(w.text));
+  const hcpW=words.find(w=>/^HCP$/i.test(w.text));
+  const netW=words.find(w=>/^NET$/i.test(w.text));
+  if(!outW)throw new Error('Couldn\'t find the OUT column in the screenshot.');
+  let cols=headerRow.filter(w=>num(w.text)).map(w=>({n:parseInt(w.text),x:w.x})).sort((a,b)=>a.x-b.x);
+  const front=cols.filter(c=>c.n>=1&&c.n<=9&&c.x<outW.x);
+  const back=cols.filter(c=>(c.n===0||(c.n>=10&&c.n<=18))&&c.x>outW.x&&(!inW||c.x<inW.x)).map(c=>({n:c.n===0?10:c.n,x:c.x}));
+  if(front.length<2)throw new Error('Couldn\'t locate the hole columns.');
+  // fit columns by hole-number VALUE so a misread header number (e.g. 11 -> "M1") just interpolates
+  const fitRange=(toks,n0,n1,perDefault)=>{
+    toks=toks.filter((t,i,arr)=>arr.findIndex(u=>u.n===t.n)===i).sort((a,b)=>a.n-b.n);
+    const span=toks[toks.length-1].n-toks[0].n;
+    const per=span>0?(toks[toks.length-1].x-toks[0].x)/span:perDefault;
+    const out=[];
+    for(let n=n0;n<=n1;n++){
+      const t=toks.find(t=>t.n===n);
+      out.push(t?t.x:toks[0].x+per*(n-toks[0].n));
+    }
+    return{cols:out,per};
+  };
+  const F=fitRange(front,1,9,null);
+  const holeCols=[...F.cols];
+  let pitchB=F.per;
+  if(back.length>=1){
+    const B=fitRange(back,10,18,F.per);
+    holeCols.push(...B.cols);
+    pitchB=B.per;
+  }
+  const pitch=(F.per+pitchB)/2;
+
+  const parW=words.find(w=>/^PAR$/i.test(w.text));
+  if(!parW)throw new Error('Couldn\'t find the PAR row.');
+  const parRow=words.filter(w=>Math.abs(w.y-parW.y)<25&&num(w.text));
+  const pars=holeCols.map(cx=>{
+    const w=parRow.filter(p=>Math.abs(p.x-cx)<pitch/3).sort((a,b)=>Math.abs(a.x-cx)-Math.abs(b.x-cx))[0];
+    return w?parseInt(w.text):null;});
+
+  const statLabels=words.filter(w=>(isPuttsL(w.text)||isDrivingL(w.text)||isGirL(w.text)||isPenL(w.text))&&w.x<holeCols[0]);
+  const isStatY=y=>statLabels.some(l=>Math.abs(l.y-y)<25);
+
+  const sumCols=[outW,inW,totalW,hcpW,netW].filter(Boolean);
+  const colVals=words.filter(w=>num(w.text)&&w.y>parW.y+30&&!isStatY(w.y)&&sumCols.some(a=>Math.abs(w.x-a.x)<50));
+  const clusters=[];
+  for(const w of [...colVals].sort((a,b)=>a.y-b.y)){
+    const c=clusters.find(c=>Math.abs(c.y-w.y)<25);
+    if(c){c.words.push(w);c.y=c.words.reduce((s,x)=>s+x.y,0)/c.words.length;}
+    else clusters.push({y:w.y,words:[w]});}
+  const grabIn=(list,anchor)=>{
+    if(!anchor)return null;
+    const c=list.filter(w=>Math.abs(w.x-anchor.x)<50)[0];
+    return c?parseInt(c.text):null;};
+  const grab=(rowY,anchor)=>{
+    if(!anchor)return null;
+    const c=words.filter(w=>num(w.text)&&Math.abs(w.x-anchor.x)<50&&Math.abs(w.y-rowY)<30)[0];
+    return c?parseInt(c.text):null;};
+  const grabTok=(rowY,anchor,re)=>{
+    if(!anchor)return null;
+    const c=words.filter(w=>re.test(w.text)&&Math.abs(w.x-anchor.x)<60&&Math.abs(w.y-rowY)<30)[0];
+    return c?c.text.match(re):null;};
+  const playerRows=capFoursome(clusters.filter(c=>c.words.length>=2).map(c=>{
+    const cand=words.filter(w=>w.x<holeCols[0]-40&&w.y>c.y-80&&w.y<c.y+40&&/^[A-Za-zÀ-ÿ'.-]{2,}$/.test(w.text)&&!isStatWord(w.text));
+    // group candidate words into lines by y, prefer real words (3+ chars), take the best line
+    const lines=[];
+    for(const w of [...cand].sort((a,b)=>a.y-b.y)){
+      const L=lines.find(L=>Math.abs(L.y-w.y)<12);
+      if(L){L.words.push(w);L.y=(L.y+w.y)/2;}else lines.push({y:w.y,words:[w]});}
+    let nameWords=[];
+    let bestLen=0;
+    for(const L of lines){
+      let ws=L.words.filter(w=>w.text.length>=3);
+      if(!ws.length)ws=L.words;
+      const len=ws.reduce((s,w)=>s+w.text.length,0);
+      if(len>bestLen){bestLen=len;nameWords=ws.sort((a,b)=>a.x-b.x);}}
+    let nm=nameWords.map(w=>w.text).join(' ');
+    if(!nm)nm=emailName(words,holeCols[0],c.y);
+    const r={
+      name:nm||'Player',
+      y:c.y,
+      out:grabIn(c.words,outW),inn:grabIn(c.words,inW),total:grabIn(c.words,totalW),
+      hcp:grabIn(c.words,hcpW),net:grabIn(c.words,netW),
+    };
+    reconcile(r);
+    return r;}).sort((a,b)=>a.y-b.y),holeCols.length);
+
+  for(const lab of statLabels){
+    const owner=[...playerRows].filter(p=>p.y<lab.y&&lab.y-p.y<320).sort((a,b)=>b.y-a.y)[0];
+    if(!owner)continue;
+    if(isPuttsL(lab.text)){owner.puttsY=lab.y;owner.puttsOut=grab(lab.y,outW);owner.puttsIn=grab(lab.y,inW);owner.puttsTot=grab(lab.y,totalW);}
+    else if(isDrivingL(lab.text)){
+      owner.drivingY=lab.y;
+      // the card prints its own fairway totals ("3/7") — read them for cross-checking
+      const fo=grabTok(lab.y,outW,/^(\d)\s*\/\s*\d$/),fi=grabTok(lab.y,inW,/^(\d)\s*\/\s*\d$/);
+      if(fo)owner.fwOutCard=+fo[1];
+      if(fi)owner.fwInCard=+fi[1];
+    }
+    else if(isGirL(lab.text)){
+      owner.girY=lab.y;
+      // GIR row prints per-nine percentages — hits = round(pct * 9 / 100)
+      const go=grabTok(lab.y,outW,/^(\d{1,3})%$/),gi=grabTok(lab.y,inW,/^(\d{1,3})%$/);
+      if(go){owner.girOutCard=girPctToHits(go[1]);owner.girOutRaw=go[0];}
+      if(gi){owner.girInCard=girPctToHits(gi[1]);owner.girInRaw=gi[0];}
+    }}
+  inferStatRows(playerRows);
+  fillCardTotals(playerRows,(y,re)=>[grabTok(y,outW,re),grabTok(y,inW,re)],(y)=>[grab(y,outW),grab(y,inW),grab(y,totalW)]);
+  if(!playerRows.length)throw new Error('No player rows found on this screenshot.');
+  const sumX={out:outW&&outW.x,inn:inW&&inW.x,total:totalW&&totalW.x,hcp:hcpW&&hcpW.x,net:netW&&netW.x};
+  return{holeCols,pars,playerRows,pitch,sumX};
+}
+// A screenshot scrolled past the header: reuse hole columns / summary columns from a sibling image.
+function parseRowsWithFallback(words,fb){
+  const holeCols=fb.holeCols,pitch=fb.pitch,sumX=fb.sumX;
+  const isPuttsL2=isPuttsL,isDrivingL2=isDrivingL,isGirL2=isGirL,isPenL2=isPenL;
+  const statLabels=words.filter(w=>(isPuttsL2(w.text)||isDrivingL2(w.text)||isGirL2(w.text)||isPenL2(w.text))&&w.x<holeCols[0]);
+  const isStatY=y=>statLabels.some(l=>Math.abs(l.y-y)<25);
+  const anchors=[['out',sumX.out],['inn',sumX.inn],['total',sumX.total],['hcp',sumX.hcp],['net',sumX.net]].filter(a=>a[1]!=null);
+  const colVals=words.filter(w=>num(w.text)&&!isStatY(w.y)&&anchors.some(a=>Math.abs(w.x-a[1])<50));
+  const clusters=[];
+  for(const w of [...colVals].sort((a,b)=>a.y-b.y)){
+    const c=clusters.find(c=>Math.abs(c.y-w.y)<25);
+    if(c){c.words.push(w);c.y=c.words.reduce((s,x)=>s+x.y,0)/c.words.length;}
+    else clusters.push({y:w.y,words:[w]});}
+  const grabIn=(list,ax)=>{const c=list.filter(w=>Math.abs(w.x-ax)<50)[0];return c?parseInt(c.text):null;};
+  const grab=(rowY,ax)=>{if(ax==null)return null;const c=words.filter(w=>num(w.text)&&Math.abs(w.x-ax)<50&&Math.abs(w.y-rowY)<30)[0];return c?parseInt(c.text):null;};
+  const grabTok=(rowY,ax,re)=>{if(ax==null)return null;const c=words.filter(w=>re.test(w.text)&&Math.abs(w.x-ax)<60&&Math.abs(w.y-rowY)<30)[0];return c?c.text.match(re):null;};
+  const playerRows=capFoursome(clusters.filter(c=>c.words.length>=2).map(c=>{
+    const cand=words.filter(w=>w.x<holeCols[0]-40&&w.y>c.y-80&&w.y<c.y+40&&/^[A-Za-zÀ-ÿ'.-]{2,}$/.test(w.text)&&!isStatWord(w.text));
+    const lines=[];
+    for(const w of [...cand].sort((a,b)=>a.y-b.y)){
+      const L=lines.find(L=>Math.abs(L.y-w.y)<12);
+      if(L){L.words.push(w);L.y=(L.y+w.y)/2;}else lines.push({y:w.y,words:[w]});}
+    let nameWords=[];let bestLen=0;
+    for(const L of lines){
+      let ws=L.words.filter(w=>w.text.length>=3);
+      if(!ws.length)ws=L.words;
+      const len=ws.reduce((s,w)=>s+w.text.length,0);
+      if(len>bestLen){bestLen=len;nameWords=ws.sort((a,b)=>a.x-b.x);}}
+    let nm=nameWords.map(w=>w.text).join(' ');
+    if(!nm)nm=emailName(words,holeCols[0],c.y);
+    const r={name:nm||'Player',y:c.y,
+      out:grabIn(c.words,sumX.out),inn:grabIn(c.words,sumX.inn),total:grabIn(c.words,sumX.total),
+      hcp:grabIn(c.words,sumX.hcp),net:grabIn(c.words,sumX.net)};
+    reconcile(r);
+    return r;}).sort((a,b)=>a.y-b.y),holeCols.length);
+  for(const lab of statLabels){
+    const owner=[...playerRows].filter(p=>p.y<lab.y&&lab.y-p.y<320).sort((a,b)=>b.y-a.y)[0];
+    if(!owner)continue;
+    if(isPuttsL2(lab.text)){owner.puttsY=lab.y;owner.puttsOut=grab(lab.y,sumX.out);owner.puttsIn=grab(lab.y,sumX.inn);owner.puttsTot=grab(lab.y,sumX.total);}
+    else if(isDrivingL2(lab.text)){
+      owner.drivingY=lab.y;
+      const fo=grabTok(lab.y,sumX.out,/^(\d)\s*\/\s*\d$/),fi=grabTok(lab.y,sumX.inn,/^(\d)\s*\/\s*\d$/);
+      if(fo)owner.fwOutCard=+fo[1];
+      if(fi)owner.fwInCard=+fi[1];
+    }
+    else if(isGirL2(lab.text)){
+      owner.girY=lab.y;
+      const go=grabTok(lab.y,sumX.out,/^(\d{1,3})%$/),gi=grabTok(lab.y,sumX.inn,/^(\d{1,3})%$/);
+      if(go){owner.girOutCard=girPctToHits(go[1]);owner.girOutRaw=go[0];}
+      if(gi){owner.girInCard=girPctToHits(gi[1]);owner.girInRaw=gi[0];}
+    }}
+  inferStatRows(playerRows);
+  fillCardTotals(playerRows,(y,re)=>[grabTok(y,sumX.out,re),grabTok(y,sumX.inn,re)],(y)=>[grab(y,sumX.out),grab(y,sumX.inn),grab(y,sumX.total)]);
+  if(!playerRows.length)throw new Error('No player rows found on this screenshot.');
+  return{holeCols,pars:fb.pars,playerRows,pitch,sumX};
+}
+// Last-resort name: a token like "Phil123@Gmail.Com" -> "Phil"
+function emailName(words,leftEdge,rowY){
+  const cand=words.filter(w=>w.x<leftEdge-40&&w.y>rowY-80&&w.y<rowY+40);
+  for(const w of cand){
+    const m=w.text.match(/^[A-Za-zÀ-ÿ]{2,}/);
+    if(m&&!isPuttsL(m[0])&&!isDrivingL(m[0])&&!isGirL(m[0])&&!isPenL(m[0])&&!/^(PAR|HOLE)$/i.test(m[0]))return m[0];
+  }
+  return '';
+}
+function extractWords(data){
+  const words=[];
+  const push=w=>{if(w&&w.bbox)words.push({text:(w.text||'').trim(),x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2});};
+  if(data.words&&data.words.length){data.words.forEach(push);return words;}
+  (data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>(l.words||[]).forEach(push))));
+  return words;
+}
+
+let tessWorkerPromise=null;
+function getTessWorker(){
+  if(tessWorkerPromise)return tessWorkerPromise;
+  tessWorkerPromise=(async()=>{
+    if(typeof Tesseract==='undefined'){
+      const src=(window.__tessOpts&&window.__tessOpts.scriptSrc)||'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js';
+      await new Promise((res,rej)=>{
+        const s=document.createElement('script');
+        s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load the OCR engine. Check your internet connection, or open this file directly in your browser and try again.'));
+        document.head.appendChild(s);});
+    }
+    const opts=Object.assign({},window.__tessOpts&&window.__tessOpts.workerOpts);
+    return await Tesseract.createWorker('eng',1,opts);
+  })();
+  tessWorkerPromise.catch(()=>{tessWorkerPromise=null;});
+  return tessWorkerPromise;
+}
+async function fileToCanvas(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{
+      const im=new Image();
+      im.onload=()=>res(im);im.onerror=()=>rej(new Error('Could not read that image file.'));
+      im.src=url;});
+    const canvas=document.createElement('canvas');
+    canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(img,0,0);
+    return canvas;
+  }finally{URL.revokeObjectURL(url);}
+}
+
+async function importImages(files){
+  const status=document.getElementById('importStatus');
+  const lines=[];
+  const say=()=>{status.innerHTML=lines.join('<br>');};
+  const imported=[];
+  let worker;
+  try{
+    lines.push('Loading the reader…');say();
+    worker=await getTessWorker();
+    lines.pop();
+  }catch(e){
+    lines.push(`<span class="err">✕ ${esc(e.message)}</span>`);say();
+    return;
+  }
+  // stage all images first so headerless (scrolled) shots can borrow layout from a sibling
+  const staged=[];
+  for(const file of files){
+    lines.push(`Reading <b>${esc(file.name||'pasted image')}</b>…`);say();
+    try{
+      const canvas=await fileToCanvas(file);
+      const ctx=canvas.getContext('2d');
+      const{data}=await worker.recognize(canvas,{},{blocks:true});
+      const words=extractWords(data);
+      staged.push({file,canvas,words,hasHeader:words.some(w=>/^HOLE$/i.test(w.text))||words.some(w=>/^out$/i.test(w.text))});
+      lines.pop();
+    }catch(e){
+      lines.pop();
+      lines.push(`<span class="err">✕ ${esc(file.name||'pasted image')}: ${esc(e.message)}</span>`);say();
+    }
+  }
+  staged.sort((a,b)=>(b.hasHeader?1:0)-(a.hasHeader?1:0));
+  let fbAnchors=null,fbW=null;
+  for(const s of staged){
+    const file=s.file;
+    try{
+      const canvas=s.canvas;
+      const ctx=canvas.getContext('2d');
+      const px=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+      const W=canvas.width,H=canvas.height;
+      const A=parseAnchorsFromWords(s.words,(fbW===W)?fbAnchors:null);
+      if(s.hasHeader&&!fbAnchors){fbAnchors=A;fbW=W;}
+      const halfW=A.pitch*0.36;
+      // re-read summary columns with the glyph classifier (more reliable than word OCR)
+      const readSum=(x,y)=>{
+        if(x==null)return{value:null,conf:0};
+        return classifyGlyphs(cellGlyphs(px,W,H,x,y,46,26));};
+      for(const row of A.playerRows){
+        for(const[key,sx]of Object.entries({out:A.sumX.out,inn:A.sumX.inn,total:A.sumX.total,hcp:A.sumX.hcp,net:A.sumX.net})){
+          const c=readSum(sx,row.y);
+          if(c.value!=null&&c.conf>=0.75)row[key]=c.value;
+        }
+        reconcile(row);
+        if(row.puttsY){
+          for(const[key,sx]of Object.entries({puttsOut:A.sumX.out,puttsIn:A.sumX.inn,puttsTot:A.sumX.total})){
+            const c=readSum(sx,row.puttsY);
+            if(c.value!=null&&c.conf>=0.75)row[key]=c.value;
+          }
+        }
+      }
+      for(const row of A.playerRows){
+        const cells=A.holeCols.map(cx=>classifyGlyphs(cellGlyphs(px,W,H,cx,row.y,halfW,22)));
+        cells.forEach(c=>{if(c.value!=null&&(c.value<1||c.value>19)){c.value=null;c.flag=true;}});
+        repairRange(cells,0,Math.min(9,cells.length),row.out);
+        if(cells.length>9)repairRange(cells,9,18,row.inn);
+        const s18=cells.reduce((a,c)=>a+(c.value||0),0);
+        if(cells.some(c=>c.flag)&&row.total!=null&&s18===row.total&&s18>0)cells.forEach(c=>{c.flag=false;});
+        row.cells=cells;
+        row.dots=A.holeCols.map(cx=>countDots(px,W,H,cx,row.y-0.57*A.pitch,halfW,0.14*A.pitch,A.pitch));
+        if(row.puttsY){
+          const pc=A.holeCols.map(cx=>classifyGlyphs(cellGlyphs(px,W,H,cx,row.puttsY,halfW,18)));
+          pc.forEach(c=>{if(c.value!=null&&c.value>9){c.value=null;c.flag=true;}});
+          repairRange(pc,0,Math.min(9,pc.length),row.puttsOut);
+          if(pc.length>9)repairRange(pc,9,18,row.puttsIn);
+          const ps18=pc.reduce((a,c)=>a+(c.value||0),0);
+          if(pc.some(c=>c.flag)&&row.puttsTot!=null&&ps18===row.puttsTot&&ps18>0)pc.forEach(c=>{c.flag=false;});
+          row.puttCells=pc;
+        }
+        if(row.drivingY)row.drv=A.holeCols.map(cx=>cellIcon(px,W,H,cx,row.drivingY,halfW,18));
+        if(row.girY)row.girIcons=A.holeCols.map(cx=>cellIcon(px,W,H,cx,row.girY,halfW,18));
+        checkIcons(row);
+      }
+      imported.push(A);
+      const names=A.playerRows.map(r=>r.name).join(', ');
+      const flags=A.playerRows.reduce((n,r)=>n+(r.cells||[]).filter(c=>c.flag).length+(r.puttCells||[]).filter(c=>c.flag).length,0);
+      lines.push(`<span class="ok">✓ ${esc(file.name||'pasted image')}</span> — ${esc(names)}${flags?` <span class="warn">(${flags} cell${flags>1?'s':''} to double-check)</span>`:''}`);
+      say();
+    }catch(e){
+      lines.push(`<span class="err">✕ ${esc(file.name||'pasted image')}: ${esc(e.message)}</span>`);say();
+    }
+  }
+  if(imported.length)applyImport(imported);
+}
+
+function applyImport(results){
+  const nHoles=Math.max(...results.map(A=>A.holeCols.length));
+  // pars: first result that has them
+  let pars=null;
+  for(const A of results){if(A.pars&&A.pars.filter(p=>p).length>=nHoles-1){pars=A.pars;break;}}
+  pars=pars||results[0].pars;
+  const players=[]; // {key,name,hcp,scores[],putts[],fir[],gir[],flags:{}}
+  const findP=name=>{
+    const key=name.toLowerCase().replace(/[^a-zà-ÿ]/g,'');
+    let p=players.find(p=>p.key===key||p.key.includes(key)||key.includes(p.key));
+    if(!p){p={key,name,hcp:null,scores:Array(nHoles).fill(null),putts:Array(nHoles).fill(null),fir:Array(nHoles).fill(null),gir:Array(nHoles).fill(null),flags:{}};players.push(p);}
+    return p;};
+  for(const A of results){
+    for(const row of A.playerRows){
+      const p=findP(row.name);
+      if(row.hcp!=null)p.hcp=row.hcp;
+      (row.cells||[]).forEach((c,i)=>{
+        if(c.value!=null){p.scores[i]=c.value;if(c.flag)p.flags[i+':strokes']=true;else delete p.flags[i+':strokes'];}});
+      (row.puttCells||[]).forEach((c,i)=>{
+        if(c.value!=null){p.putts[i]=c.value;if(c.flag)p.flags[i+':putts']=true;else delete p.flags[i+':putts'];}});
+      (row.drv||[]).forEach((ic,i)=>{if(ic!=null)p.fir[i]=(ic==='green');});
+      (row.girIcons||[]).forEach((ic,i)=>{if(ic!=null)p.gir[i]=(ic==='green');});
+      if(row.statChecks&&row.statChecks.length)p.statChecks=(p.statChecks||[]).concat(row.statChecks);
+      if(row.dots&&row.cells&&row.cells.some(c=>c.value!=null)){
+        p.dots=p.dots||Array(nHoles).fill(null);
+        row.dots.forEach((d,i)=>{p.dots[i]=d;});
+      }
+    }
+  }
+  // backstop: never let a misread stats row through as a player
+  for(let i=players.length-1;i>=0;i--)if(isStatName(players[i].name))players.splice(i,1);
+  if(!players.length)return;
+  // Handicap dots must be consistent across players: with hcp A ≤ hcp B, A can never
+  // have more dots than B on any hole (all dot patterns come from the same stroke index).
+  const dotBad={}; // player index -> Set of hole indexes with an impossible dot combination
+  const wd=players.map((p,i)=>({p,i})).filter(x=>x.p.dots&&x.p.hcp!=null);
+  for(let ai=0;ai<wd.length;ai++)for(let bi=ai+1;bi<wd.length;bi++){
+    const a=wd[ai],b=wd[bi];
+    const lo=a.p.hcp<=b.p.hcp?a:b, hi=lo===a?b:a;
+    for(let h=0;h<nHoles;h++){
+      const dl=lo.p.dots[h],dh=hi.p.dots[h];
+      if(dl==null||dh==null)continue;
+      if(dl>dh||(lo.p.hcp===hi.p.hcp&&dl!==dh)){
+        (dotBad[a.i]=dotBad[a.i]||new Set()).add(h);
+        (dotBad[b.i]=dotBad[b.i]||new Set()).add(h);
+      }
+    }
+  }
+  // build state
+  state=freshState();
+  state.holes=Array.from({length:nHoles},(_,i)=>({number:i+1,par:(pars&&pars[i])||4}));
+  state.players=players.map((p,i)=>({id:'p'+(i+1),name:p.name,handicap:p.hcp??0,hcpMissing:p.hcp==null}));
+  state.nextId=players.length+1;
+  state.scores={};state.flags={};
+  players.forEach((p,i)=>{
+    const pid='p'+(i+1);
+    state.scores[pid]=state.holes.map((h,hi)=>({
+      strokes:p.scores[hi],
+      putts:p.putts[hi],
+      dots:(p.dots&&p.dots[hi])||0,
+      fir:h.par===3?null:(p.fir[hi]??null),
+      gir:p.gir[hi]??null,
+    }));
+    state.flags[pid]={};
+    Object.keys(p.flags).forEach(k=>{state.flags[pid][k]=true;});
+    if(dotBad[i])for(const h of dotBad[i])state.flags[pid][h+':dots']=true;
+  });
+  state.ctpWinners={};
+  customPairs=false;
+  startNewRound(); // a freshly imported card is a new round, never an overwrite of the last saved one
+  const statWarns=[];
+  players.forEach(p=>{(p.statChecks||[]).forEach(c=>{
+    if(!c.ok)statWarns.push(`${p.name}: ${c.read} ${c.stat==='fw'?'fairway':'green'}${c.read===1?'':'s'} counted on the ${c.nine} nine, but the card's printed total there reads ${c.stat==='fw'?c.card+'/7':`${c.raw||c.card+' greens'} (= ${c.card} green${c.card===1?'':'s'})`} — compare the ${c.stat==='fw'?'FW':'GR'} boxes with the screenshot`);
+  });});
+  scOpen=Object.values(state.flags).some(f=>Object.keys(f).length>0)||statWarns.length>0;
+  // Robin variable availability
+  const anyPutts=players.some(p=>p.putts.some(v=>v!=null));
+  const anyFir=players.some(p=>p.fir.some(v=>v!=null));
+  const anyGir=players.some(p=>p.gir.some(v=>v!=null));
+  document.getElementById('rv-putts').checked=anyPutts;
+  document.getElementById('rv-fir').checked=anyFir;
+  document.getElementById('rv-gir').checked=anyGir;
+  init();onGamesChange();
+  const missing=[];
+  if(!anyPutts)missing.push('putts');
+  if(!anyFir)missing.push('fairways');
+  if(!anyGir)missing.push('greens');
+  const noStats=players.filter(p=>!p.putts.some(v=>v!=null)&&!p.fir.some(v=>v!=null)&&!p.gir.some(v=>v!=null)).map(p=>p.name);
+  const dotWarns=players.filter(p=>p.hcp!=null&&p.dots&&p.dots.some(d=>d!=null)&&p.dots.reduce((a,d)=>a+(d||0),0)!==p.hcp)
+    .map(p=>`${p.name} (dots ${p.dots.reduce((a,d)=>a+(d||0),0)} vs hcp ${p.hcp})`);
+  const dotConflicts=[...new Set(Object.values(dotBad).flatMap(s=>[...s]))].sort((a,b)=>a-b).map(h=>h+1);
+  // per-player verification summary: every category checked against a total printed on the card itself
+  const vsum=players.map((p,i)=>{
+    const pid='p'+(i+1);
+    const fl=state.flags[pid]||{};
+    const has=k=>Object.keys(fl).some(f=>f.endsWith(':'+k));
+    const st=(present,verified,warn)=>warn?'<span class="warn">⚠</span>':(present?(verified?'<span class="ok">✓</span>':'•'):'—');
+    const cfw=(p.statChecks||[]).filter(c=>c.stat==='fw'),cgir=(p.statChecks||[]).filter(c=>c.stat==='gir');
+    const dsum=p.dots?p.dots.reduce((a,d)=>a+(d||0),0):null;
+    return `<b>${esc(p.name)}</b> strokes ${st(p.scores.some(v=>v!=null),!has('strokes'),has('strokes'))}`
+      +` · putts ${st(p.putts.some(v=>v!=null),!has('putts'),has('putts'))}`
+      +` · fairways ${st(p.fir.some(v=>v!=null),cfw.length>0&&cfw.every(c=>c.ok),cfw.some(c=>!c.ok))}`
+      +` · greens ${st(p.gir.some(v=>v!=null),cgir.length>0&&cgir.every(c=>c.ok),cgir.some(c=>!c.ok))}`
+      +` · dots ${st(dsum!=null,p.hcp!=null&&dsum===p.hcp&&!has('dots'),(p.hcp!=null&&dsum!=null&&dsum!==p.hcp)||has('dots'))}`;
+  }).join('<br>');
+  const status=document.getElementById('importStatus');
+  status.innerHTML+=`<br><span class="ok">Round loaded: ${players.length} player${players.length>1?'s':''}, ${nHoles} holes.</span>`+
+    (missing.length?` <span class="warn">No ${missing.join('/')} data found — add the expanded Grint stats screenshots to include them in Robin, or those variables stay off.</span>`:'')+
+    (!missing.length&&noStats.length?` <span class="warn">No putts/fairways/greens yet for: ${noStats.map(esc).join(', ')} — add their expanded stats screenshots so Robin counts those points for them.</span>`:'')+
+    (dotWarns.length?` <span class="warn">Handicap-stroke dots don't add up for: ${dotWarns.map(esc).join(', ')} — check the • column in the scorecard.</span>`:'')+
+    (dotConflicts.length?` <span class="warn">The dots on hole${dotConflicts.length>1?'s':''} ${dotConflicts.join(', ')} contradict each other between players — check the highlighted • cells.</span>`:'')+
+    statWarns.map(w=>`<br><span class="warn">⚠ ${esc(w)}</span>`).join('')+
+    `<br><span class="hint" style="display:block;margin:6px 0 2px">Checked against the card's own totals — ✓ verified · • read but nothing to check against · ⚠ mismatch · — missing:</span>${vsum}`+
+    '<br>Next: fix any highlighted cells in the scorecard, confirm the Robin pairings, and pick the closest-to-the-pin winners.';
+}
+
+/* ===================== SAVED ROUNDS ===================== */
+const STORE_KEY='gbRounds';
+let loadedId=null; // id of the saved round currently open (null = this is a new, unsaved round)
+function newRoundId(){return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function storeOK(){try{localStorage.setItem('__gbt','1');localStorage.removeItem('__gbt');return true;}catch(e){return false;}}
+function loadStore(){
+  let arr;
+  try{arr=JSON.parse(localStorage.getItem(STORE_KEY)||'[]');}catch(e){return[];}
+  if(!Array.isArray(arr))return[];
+  arr=arr.filter(r=>r&&typeof r==='object');
+  // migrate rounds saved before ids existed
+  let changed=false;
+  arr.forEach(r=>{if(!r.id){r.id=newRoundId();changed=true;}});
+  if(changed){try{saveStore(arr);}catch(e){}}
+  return arr;
+}
+function saveStore(arr){localStorage.setItem(STORE_KEY,JSON.stringify(arr));}
+function uniqueRoundName(name,arr,keepId){
+  const taken=new Set(arr.filter(r=>r.id!==keepId).map(r=>r.name));
+  if(!taken.has(name))return name;
+  let n=2;while(taken.has(name+' ('+n+')'))n++;
+  return name+' ('+n+')';
+}
+function defaultRoundName(){
+  return new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+' round';
+}
+function updateSaveBar(){
+  const lbl=document.getElementById('saveBtnLabel');const asNew=document.getElementById('saveAsNewBtn');
+  if(!lbl||!asNew)return;
+  const cur=loadedId?loadStore().find(r=>r.id===loadedId):null;
+  if(cur){lbl.textContent='Update "'+cur.name+'"';asNew.style.display='';}
+  else{lbl.textContent='Save this round';asNew.style.display='none';}
+}
+function startNewRound(){ // called whenever the app loads a different round's data
+  loadedId=null;
+  if(state&&state.live)delete state.live; // an import / saved round / reset replaces any round being entered live
+  if(state)delete state.liveDone;
+  clearLive();
+  const el=document.getElementById('roundName');if(el)el.value='';
+  updateSaveBar();
+}
+function buildSummary(){
+  const r=computeAll(buildRound());const G=getGames();
+  const tot={};
+  state.players.forEach(p=>{tot[p.name]=round2((G.robin?(r.robinPay.net[p.id]||0):0)+(G.medal?(r.medal.net[p.id]||0):0)+(G.ctp?(r.ctp.net[p.id]||0):0));});
+  return tot;
+}
+function saveRound(asNew){
+  if(!storeOK()){alertBar('Saving isn\'t available in this view — open the app at your golf-betting link to save rounds.');return;}
+  const arr=loadStore();
+  // Only overwrite the round you actually have open (and only when you didn't ask for a copy).
+  const i=(asNew||!loadedId)?-1:arr.findIndex(r=>r.id===loadedId);
+  const id=i>=0?arr[i].id:newRoundId();
+  let name=(document.getElementById('roundName').value||'').trim()||defaultRoundName();
+  name=uniqueRoundName(name,arr,id);
+  document.getElementById('roundName').value=name;
+  const snap={
+    id,name,savedAt:Date.now(),
+    customPairs,
+    state:JSON.parse(JSON.stringify({players:state.players,nextId:state.nextId,holes:state.holes,scores:state.scores,segments:state.segments,ctpWinners:state.ctpWinners,flags:state.flags,liveDone:!!state.liveDone})),
+    ui:{
+      bets:getBets(),games:getGames(),robinVars:getRobinVars(),
+      splitSmall:document.getElementById('splitSmall').value,
+      splitLarge:document.getElementById('splitLarge').value,
+    },
+    summary:buildSummary(),
+  };
+  if(i>=0)arr[i]=snap;else arr.unshift(snap);
+  try{saveStore(arr);}catch(e){alertBar('Couldn\'t save — storage is full. Delete an old round first.');return;}
+  loadedId=id;
+  renderSaved();updateSaveBar();
+  alertBar(i>=0?`Updated "${name}" ✓`:`Saved "${name}" ✓ — ${arr.length} round${arr.length>1?'s':''} stored`);
+}
+let delArmed=null;
+function deleteRound(id){
+  if(delArmed!==id){delArmed=id;setTimeout(()=>{delArmed=null;},2500);alertBar('Tap Delete again to confirm.');return;}
+  delArmed=null;
+  const arr=loadStore();const i=arr.findIndex(r=>r.id===id);if(i<0)return;
+  arr.splice(i,1);saveStore(arr);
+  if(loadedId===id)loadedId=null;
+  renderSaved();updateSaveBar();
+}
+function loadRound(id){
+  const arr=loadStore();
+  const r=arr.find(x=>x.id===id);if(!r)return;
+  state=freshState();
+  Object.assign(state,JSON.parse(JSON.stringify(r.state)));
+  state.flags=state.flags||{};
+  delete state.live;clearLive();
+  if(!state.liveDone)delete state.liveDone;
+  customPairs=!!r.customPairs;
+  document.getElementById('roundName').value=r.name;
+  document.getElementById('betMedal').value=r.ui.bets.medalPerPlayer;
+  document.getElementById('betCtp').value=r.ui.bets.ctpPerPlayer;
+  document.getElementById('betRobin').value=r.ui.bets.robinPerPoint;
+  document.getElementById('splitSmall').value=r.ui.splitSmall;
+  document.getElementById('splitLarge').value=r.ui.splitLarge;
+  document.getElementById('g-robin').checked=!!r.ui.games.robin;
+  document.getElementById('g-medal').checked=!!r.ui.games.medal;
+  document.getElementById('g-ctp').checked=!!r.ui.games.ctp;
+  document.getElementById('rv-fir').checked=!!r.ui.robinVars.fir;
+  document.getElementById('rv-gir').checked=!!r.ui.robinVars.gir;
+  document.getElementById('rv-low').checked=!!r.ui.robinVars.low;
+  document.getElementById('rv-comb').checked=!!r.ui.robinVars.combined;
+  document.getElementById('rv-putts').checked=!!r.ui.robinVars.putts;
+  scOpen=false;
+  loadedId=r.id;savedOpenId=null;
+  init();
+  showTab('live'); // editing happens in the Play tab (showTab re-runs onGamesChange)
+  updateSaveBar();
+  alertBar(`Loaded "${r.name}"`);
+  document.getElementById('resultsWrap').scrollIntoView({behavior:'smooth'});
+}
+let savedOpenId=null;
+function exportRounds(){
+  const arr=loadStore();
+  if(!arr.length){alertBar('Nothing to export yet.');return;}
+  const data={app:'golf-betting',exportedAt:new Date().toISOString(),rounds:arr};
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  const name='golf-betting-rounds-'+new Date().toISOString().slice(0,10)+'.json';
+  const file=new File([blob],name,{type:'application/json'});
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:'Golf betting rounds'}).catch(()=>{});return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+function restoreRounds(file){
+  if(!file)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    let data;try{data=JSON.parse(rd.result);}catch(e){alertBar('That file isn\'t a golf-betting backup.');return;}
+    const rounds=Array.isArray(data)?data:(data&&Array.isArray(data.rounds)?data.rounds:null);
+    if(!rounds){alertBar('That file isn\'t a golf-betting backup.');return;}
+    const arr=loadStore();const have=new Set(arr.map(r=>r.id));
+    let added=0;
+    rounds.filter(r=>r&&typeof r==='object'&&r.state).forEach(r=>{if(!r.id)r.id=newRoundId();if(!have.has(r.id)){arr.push(r);have.add(r.id);added++;}});
+    arr.sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));
+    try{saveStore(arr);}catch(e){alertBar('Couldn\'t restore — storage is full.');return;}
+    savedOpenId=null;renderSaved();
+    alertBar(added?`Restored ${added} round${added>1?'s':''} ✓`:'Those rounds are already here.');
+  };
+  rd.readAsText(file);
+}
+function viewSaved(id){savedOpenId=id;renderSaved();document.getElementById('savedCard').scrollIntoView({behavior:'smooth',block:'start'});}
+function closeSavedView(){savedOpenId=null;renderSaved();}
+// A stored round rebuilt into what the engine needs (the stored round itself is never changed).
+function savedParts(r){
+  const st=Object.assign(freshState(),JSON.parse(JSON.stringify(r.state)));st.flags=st.flags||{};
+  if(!st.segments)st.segments=defaultSegments(st.players.map(p=>p.id),st.holes.length);
+  st.players.forEach(p=>{if(!st.scores[p.id])st.scores[p.id]=st.holes.map(()=>({strokes:null,putts:null,dots:0,fir:false,gir:false}));});
+  const u=r.ui||{};
+  const G=u.games||{robin:true,medal:true,ctp:true};
+  const round={holes:st.holes,players:st.players,scores:st.scores,segments:st.segments,ctpWinners:st.ctpWinners||{},
+    bets:u.bets||{medalPerPlayer:10,ctpPerPlayer:10,robinPerPoint:1},
+    payoutSplits:{small:parseSplit(u.splitSmall)||[0.6,0.4],large:parseSplit(u.splitLarge)||[0.6,0.3,0.1],largeThreshold:9},
+    robinVars:u.robinVars||{fir:true,gir:true,low:true,combined:true,putts:true}};
+  return{st,G,round};}
+// Totals for a round's line in the Saved list. Worked out from the stored scores with today's rules, the
+// same way the opened round is, so the list and the opened round can never show different money (the
+// `summary` stored with the round was worked out by whichever version saved it). Falls back to the
+// stored summary if an old round cannot be rebuilt, so the list still shows.
+function savedSummary(r){
+  try{
+    const{st,G,round}=savedParts(r);const c=computeAll(round);const tot={};
+    st.players.forEach(p=>{tot[p.name]=round2((G.robin?(c.robinPay.net[p.id]||0):0)+(G.medal?(c.medal.net[p.id]||0):0)+(G.ctp?(c.ctp.net[p.id]||0):0));});
+    return tot;
+  }catch(e){return r.summary||{};}
+}
+function savedViewHtml(r){
+  const{st,G,round}=savedParts(r);
+  const d=new Date(r.savedAt);
+  const games=[G.robin?'Robin':null,G.medal?'Medal':null,G.ctp?'CTP':null].filter(Boolean).join(' · ');
+  return `<div class="bar" style="margin:0 0 8px"><button class="ghost small" onclick="closeSavedView()">‹ All rounds</button><button class="ghost small" onclick="loadRound('${r.id}')">Edit in Play tab</button><button class="ghost small" onclick="deleteRound('${r.id}')">Delete</button></div>
+    <h3 style="margin:0">${esc(r.name)}</h3>
+    <p class="hint" style="margin:2px 0 10px">${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})} · ${st.players.length} players · ${games||'no games'}</p>
+    <div class="sv-results">${resultsHtml(st,round,G,null)}</div>
+    <h3 style="margin:16px 0 6px">Scorecard</h3>
+    <div class="scroll">${scorecardHtml(st,G)}</div>`;
+}
+function renderSaved(){
+  const list=document.getElementById('savedList');
+  const tab=document.getElementById('tab-saved');
+  if(!storeOK()){list.innerHTML='<p class="hint">Saving isn\'t available in this view — open the app at your golf-betting link to save rounds.</p>';if(tab)tab.textContent='💾 Saved';return;}
+  const arr=loadStore();
+  if(tab)tab.textContent='💾 Saved'+(arr.length?' ('+arr.length+')':'');
+  if(!arr.length){savedOpenId=null;list.innerHTML='<p class="hint">No saved rounds yet. Finish a round (live or imported) and press "Save this round" under the results — it will show up here.</p>';return;}
+  const open=savedOpenId?arr.find(r=>r.id===savedOpenId):null;
+  if(open){list.innerHTML=savedViewHtml(open);return;}
+  savedOpenId=null;
+  list.innerHTML=arr.map(r=>{
+    const d=new Date(r.savedAt);
+    const sum=Object.entries(savedSummary(r)).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`${esc(n)} ${v>0?'+':(v<0?'−':'')}$${Math.abs(v)}`).join(' · ');
+    const open=r.id===loadedId?' <span class="ok">• open</span>':'';
+    return `<div class="seg" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div><b>${esc(r.name)}</b>${open} <span class="hint" style="display:inline;margin:0">— ${d.toLocaleDateString()} · ${(r.state&&r.state.players?r.state.players.length:0)} players</span><br><span class="hint" style="display:inline;margin:0">${sum}</span></div>
+      <div class="bar" style="margin:0"><button class="small" onclick="viewSaved('${r.id}')">Open</button><button class="ghost small" onclick="deleteRound('${r.id}')">Delete</button></div>
+    </div>`;
+  }).join('');
+}
+
+const dropZone=document.getElementById('dropZone');
+const fileInput=document.getElementById('fileInput');
+dropZone.addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',()=>{if(fileInput.files.length)importImages([...fileInput.files]);fileInput.value='';});
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('over');});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('over'));
+dropZone.addEventListener('drop',e=>{
+  e.preventDefault();dropZone.classList.remove('over');
+  const files=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'));
+  if(files.length)importImages(files);});
+document.addEventListener('paste',e=>{
+  const files=[...(e.clipboardData?.items||[])].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);
+  if(files.length)importImages(files);});
+
+state=freshState();
+if(restoreLive()){init();showTab('live');alertBar('Live round resumed — hole '+(state.live.hole+1));}
+else{init();let t='live';try{t=localStorage.getItem('gbTab')||'live';}catch(e){}if(!['live','import','saved'].includes(t))t='live';showTab(t);}
+renderSaved();
+['roundName'].forEach(id=>{document.getElementById(id).addEventListener('input',()=>{if(isLive())saveLive();});});
+</script>
+</body>
+</html>

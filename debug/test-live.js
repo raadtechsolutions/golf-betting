@@ -107,7 +107,13 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   await vcheck('Rod zero Jon 0 Max cero',4,{p1:sc(null,null,null,null),p2:sc(null,null,null,null),p3:sc(null,null,null,null)},['zero','0','cero'],'strokes still accept only 1–15: zero is not a score');
   await vcheck('Rod cinco con dos putts, no fairway, green in regulation',4,{p1:sc(5,2,false,true)},[],'"Rod cinco con dos putts, no fairway, green in regulation" → Rod 5/2/missed/hit, nothing left over');
   ok(await pg.evaluate(()=>['con','with','and','y','in','en','regulation','hit','made','had','the','el','la','de','strokes','golpes','tiros','um','uh'].every(w=>{const r=parseVoiceScores('Rod five '+w+' two putts '+w+' green',[{id:'p1',name:'Rod'}],4);return JSON.stringify(r)===JSON.stringify({scores:{p1:{strokes:5,putts:2,fir:null,gir:true}},unused:[]});})),'voice: small words (con, with, and, y, in, en, regulation, hit, made, had, the, el, la, de, strokes, golpes, tiros, um, uh) are skipped and the rest of the player\'s part is kept');
-  await vcheck('Rod made a five, missed the fairway, no the green, two the putts',4,{p1:sc(5,2,false,false)},[],'a small word between "missed" and "fairway" (or a number and "putts") does not turn a miss into a hit');
+  await vcheck('Rod made a five, missed the fairway, falló el green',4,{p1:sc(5,null,false,false)},[],'"missed the fairway" and "falló el green": an article between the miss word and what was missed still means missed');
+  // a miss word next to "and" / "y" / "con" / "with" could belong to either side: neither is assigned (reviewer, issue #6)
+  await vcheck('Rod cinco dos putts calle no y green',4,{p1:sc(5,2,true,null)},['no y green'],'"calle no y green" → the green is not guessed (unknown) and "no y green" is reported');
+  await vcheck('Rod five two putts fairway missed and green',4,{p1:sc(5,2,true,null)},['missed and green'],'"fairway missed and green" → the green is not guessed (unknown) and "missed and green" is reported');
+  ok(await pg.evaluate(()=>['con','with','and','y','e','in','en','hit','made','had','de','um','uh'].every(w=>['missed','no','falló','sin'].every(m=>{const r=parseVoiceScores('Rod five '+m+' '+w+' green '+m+' '+w+' the fairway',[{id:'p1',name:'Rod'}],4);return r.scores.p1.strokes===5&&r.scores.p1.gir===null&&r.scores.p1.fir===null&&r.unused.length===1;}))),'voice: a miss word never reaches over a small word other than the / el / la to mark a fairway or green missed, or hit');
+  await vcheck('Rod five two the putts Jon four made the putt Max six no the putts',4,{p1:sc(5,null,null,null),p2:sc(4,null,null,null),p3:sc(6,null,null,null)},['two the putts','putt','no the putts'],'putts need the number right before the putt word: a small word in between gives no putts, and the strokes are kept');
+  await vcheck('Rod six two putts on the green',4,{p1:sc(6,2,null,null)},['on the green'],'"two putts on the green" is not a green hit ("on" is not a skipped word)');
   await vcheck('And Rod five Bob and six two putts',4,{p1:sc(5,null,null,null)},['Bob and six two putts'],'a small word does not hide a name that is not in the round: his scores still go to nobody');
   await vcheck('Rod five for two putts',4,{p1:sc(5,null,null,null)},['for two putts'],'"for" is not skipped (it is how a phone often hears "four")');
   ok(same(await voice('de la Cruz cinco y dos putts el green',4,[{id:'a',name:'De la Cruz'}]),{scores:{a:sc(5,2,null,true)},unused:[]}),'voice: a player whose name starts with a small word is still found by name');
@@ -333,18 +339,18 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   // sends results but no "end" unless told to. say() = words heard, late() = an event that was already on its way.
   const ctx2=await br.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   await ctx2.addInitScript(()=>{
-    window.__recs=[];window.__sr={throwNext:0,noAudio:false,endOnStop:false};
+    window.__recs=[];window.__sr={throwNext:0,noAudio:false,endOnStop:false,endOnAbort:false};
     class FakeSR{
       constructor(){this.started=0;this.stopped=0;this.aborted=0;this.threw=0;window.__recs.push(this);}
       start(){if(window.__sr.throwNext>0){window.__sr.throwNext--;this.threw++;const e=new Error('recognition has already started');e.name='InvalidStateError';throw e;}
-        this.started++;this.h={result:this.onresult,end:this.onend};
+        this.started++;this.h={result:this.onresult,end:this.onend,error:this.onerror};
         if(!window.__sr.noAudio&&this.onaudiostart)this.onaudiostart();}
       stop(){this.stopped++;if(window.__sr.endOnStop){const f=this.onend;setTimeout(()=>{if(f)f();},0);}}
-      abort(){this.aborted++;}
+      abort(){this.aborted++;if(window.__sr.endOnAbort){const f=this.onend;setTimeout(()=>{if(f)f();},0);}}
       say(text,final){if(this.onresult)this.onresult({results:[Object.assign([{transcript:text}],{isFinal:final!==false})]});}
       fail(code){if(this.onerror)this.onerror({error:code});if(this.onend)this.onend();}
       end(){if(this.onend)this.onend();}
-      late(text){this.h.result({results:[Object.assign([{transcript:text}],{isFinal:true})]});this.h.end();}
+      late(text){this.h.error({error:'network'});this.h.result({results:[Object.assign([{transcript:text}],{isFinal:true})]});this.h.end();}
     }
     window.SpeechRecognition=FakeSR;window.webkitSpeechRecognition=FakeSR;
   });
@@ -404,10 +410,11 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   await p2.click('#vpCancel');
   ok(same(await hole2(0),NONE),'voice: three recordings looked at and cancelled → no score was saved');
   // start() throws because the old recognizer is still busy → abort and start again, once
-  await p2.evaluate(()=>{window.__sr.throwNext=1;});
+  await p2.evaluate(()=>{window.__sr.throwNext=1;window.__sr.endOnAbort=true;});
   await p2.click('#liveWrap .voice-btn');
   await p2.waitForTimeout(200);
-  ok(await p2.evaluate(()=>{const r=window.__recs[3];return window.__recs.length===4&&r.threw===1&&r.aborted>=1&&r.started===1;})&&(await bar()).on,'voice: if start() throws because the old recognizer is still busy, it is aborted and started again once');
+  ok(await p2.evaluate(()=>{const r=window.__recs[3];return window.__recs.length===4&&r.threw===1&&r.aborted>=1&&r.started===1;})&&(await bar()).on,'voice: if start() throws because the old recognizer is still busy, it is aborted and started again once (an "end" sent by that abort does not close the new session)');
+  await p2.evaluate(()=>{window.__sr.endOnAbort=false;});
   await p2.evaluate(()=>window.__recs[3].say('Leo five'));
   await p2.waitForTimeout(250);
   ok(((await panel())||{heard:''}).heard.includes('“Leo five”'),'voice: the restarted recognizer records');
@@ -421,6 +428,17 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   await p2.waitForTimeout(150);
   ok(await p2.evaluate(()=>window.__recs.length===5&&window.__recs[4].stopped===1)&&((await panel())||{heard:''}).heard.includes('“Rod five”')&&!(await bar()).on,'voice: tapping the button again stops listening (no new recognizer) and shows what was heard');
   await p2.click('#vpCancel');
+  // tapping a score in, leaving the Play tab or ending the round stops the microphone, and what it hears afterwards is dropped
+  await p2.click('#liveWrap .voice-btn');
+  await p2.click('.prow:nth-child(2) .addscore');
+  ok(await p2.evaluate(()=>!voiceSes&&!!document.querySelector('#sheet .sheet-panel')&&!document.querySelector('#liveWrap .voice-btn').classList.contains('on')),'voice: opening a player\'s tap sheet stops listening');
+  await p2.evaluate(()=>{window.__recs[window.__recs.length-1].late('Jon nine');closeSheet();});
+  await p2.click('#liveWrap .voice-btn');
+  await p2.evaluate(()=>{showTab('saved');});
+  ok(await p2.evaluate(()=>!voiceSes),'voice: leaving the Play tab stops listening');
+  await p2.evaluate(()=>{window.__recs[window.__recs.length-1].late('Jon nine');showTab('live');});
+  await p2.waitForTimeout(150);
+  ok((await panel())===null&&same(await hole2(0),NONE)&&!(await bar()).on,'voice: words that arrive after listening was stopped open no panel and save nothing');
   // refused, silent, no signal: a message says which, and nothing is saved
   const failCase=async(setup,act,want,label)=>{
     await p2.evaluate(setup);await p2.click('#liveWrap .voice-btn');await p2.evaluate(act);await p2.waitForTimeout(150);
@@ -476,7 +494,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   // text not understood → no countdown, waits for Save
   await p2.evaluate(()=>voiceHeard('Rod five two putts Bob'));
   pn=await panel();
-  ok(!!pn&&pn.save==='Save'&&!pn.saveOff&&pn.unused.includes('Bob')&&pn.status.includes('nothing is saved until you tap Save')&&await p2.evaluate(()=>voicePend.due===null&&voicePend.timer===null),'voice panel: "Rod five two putts Bob" → "Bob" shown as not understood, no countdown');
+  ok(!!pn&&pn.save==='Save'&&!pn.saveOff&&pn.unused.includes('Bob')&&pn.status.includes('nothing is saved until you tap Save')&&await p2.evaluate(()=>voicePend.left===null&&voicePend.timer===null),'voice panel: "Rod five two putts Bob" → "Bob" shown as not understood, no countdown');
   await p2.waitForTimeout(1000);
   ok(!!(await panel())&&same(await hole2(0),NONE),'voice panel: text not understood → nothing is saved while it waits');
   await p2.click('#vpSave');
@@ -484,7 +502,8 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   // partial: only strokes heard for two players
   await p2.evaluate(()=>voiceHeard('Rod five Jon four'));
   pn=await panel();
-  ok(!!pn&&same(pn.rows,[['Rod','5 was 5','?','?','?'],['Jon','4','?','?','?'],['Max','—','—','—','—'],['Leo','—','—','—','—']])&&same(pn.q,[3,3,0,0])&&same(pn.off,[false,false,true,true]),'voice panel: "Rod five Jon four" → Rod and Jon with "?" for putts, fairway and green, no values for Max and Leo, and Rod\'s old strokes beside the new');
+  ok(!!pn&&same(pn.rows,[['Rod','5 was 5','?was 2','?','?'],['Jon','4','?','?','?'],['Max','—','—','—','—'],['Leo','—','—','—','—']])&&same(pn.q,[3,3,0,0])&&same(pn.off,[false,false,true,true]),'voice panel: "Rod five Jon four" → Rod and Jon with "?" for putts, fairway and green, no values for Max and Leo, and Rod\'s old strokes beside the new');
+  ok(pn.save==='Save'&&pn.status.includes('erase values already recorded')&&await p2.evaluate(()=>voicePend.left===null),'voice panel: Rod already had 2 putts and they were not said again → "was 2" is shown and there is no countdown');
   await p2.click('#vpSave');
   ok(same(await hole2(0),[[5,null,null,null],[4,null,null,null],[null,null,false,false],[null,null,false,false]]),'voice panel: Save stores strokes for Rod and Jon only; putts, fairway and green are not recorded (null), never a default');
   ok(await p2.evaluate(()=>{const a=document.querySelector('.prow:nth-child(1) .psum').textContent,c=document.querySelector('.prow:nth-child(3)');return a.includes('putts?')&&a.includes('FW ?')&&a.includes('GR ?')&&!c.classList.contains('done');}),'voice panel: values that were not said show as "?" on the player row, not as a miss');
@@ -511,9 +530,60 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   ok(!!pn&&same(pn.rows[0],['Rod','3','2','—','✓ hit']),'voice panel: on a par 3 the fairway column shows "—"');
   await p2.click('#vpSave');
   ok(same((await hole2(2))[0],[3,2,null,true])&&await p2.evaluate(()=>state.ctpWinners[2]==='p2'),'voice panel: par 3 saved with fairway not applicable, and the Closest to the pin winner is not touched');
+  // a spoken correction replaces the player's score; when that wipes recorded values it waits for Save (Rod, 14 Dec)
+  await p2.evaluate(t=>{liveGo(1);voiceHeard(t);voiceSave();},FULL);
+  ok(same(await hole2(1),FULLSAVED),'voice panel: hole 2 saved in full by voice');
+  await p2.evaluate(()=>voiceHeard('Rod six'));
+  pn=await panel();
+  ok(!!pn&&same(pn.rows[0],['Rod','6 was 5','?was 2','?was ✓ hit','?was ✓ hit'])&&pn.save==='Save'&&!pn.saveOff&&pn.status.includes('erase values already recorded')&&await p2.evaluate(()=>voicePend.left===null&&voicePend.timer===null),'voice panel: "Rod six" on a hole where Rod has a full score → shows what would be lost and does not count down');
+  await p2.waitForTimeout(1000);
+  ok(!!(await panel())&&same(await hole2(1),FULLSAVED),'voice panel: a correction that would erase recorded values saves nothing by itself');
+  await p2.click('#vpSave');
+  ok(same((await hole2(1))[0],[6,null,null,null])&&same((await hole2(1)).slice(1),FULLSAVED.slice(1)),'voice panel: after tapping Save, Rod has 6 strokes and the values not said are not recorded; the others are untouched');
+  await p2.evaluate(()=>voiceHeard('Jon five two putts fairway no green'));
+  pn=await panel();
+  ok(!!pn&&same(pn.rows[1],['Jon','5 was 4','2','✓ hit','✗ miss'])&&pn.save.startsWith('Saving in')&&await p2.evaluate(()=>voicePend.left!==null),'voice panel: a correction that says everything again loses nothing, so it still saves by itself');
+  await p2.click('#vpCancel');
+  // the tap sheet keeps "not recorded" unless the value is tapped (reviewer, issue #6; Rod chose this on 14 Dec)
+  await p2.click('.prow:nth-child(1) .addscore');
+  ok(await p2.evaluate(()=>{const t=document.querySelector('#sheet .sheet-panel');return !!t&&t.querySelector('.vstep:nth-child(1) .vval').textContent.trim()==='6'&&t.querySelector('.vstep:nth-child(2) .vval').textContent.trim()==='?'&&t.textContent.includes('fairway not recorded')&&t.textContent.includes('Green in reg ?')&&!t.querySelector('.hit-big.on')&&!t.querySelector('.tee-arrow.on');}),'tap sheet: a spoken score with putts, fairway and green not said opens showing "?" for them');
+  await p2.click('#sheet .dots-chip button:last-child');
+  await p2.click('#sheet .enter-btn');
+  ok(same((await hole2(1))[0],[6,null,null,null])&&await p2.evaluate(()=>state.scores.p1[1].dots===1&&!document.querySelector('#sheet .sheet-panel')&&document.querySelector('.prow:nth-child(1) .psum').textContent.includes('FW ?')),'tap sheet: adding a dot and tapping Enter keeps putts, fairway and green not recorded (no 2 putts / missed / missed made up)');
+  const robinSkip=await p2.evaluate(()=>computeAll(buildRound()).robin.skipped);
+  ok(robinSkip.fir>=1&&robinSkip.gir>=1&&robinSkip.putts>=1&&(await p2.textContent('#liveWrap')).includes('skipped'),'tap sheet: Robin still skips and flags the values that were never said: '+JSON.stringify(robinSkip));
+  await p2.click('.prow:nth-child(1) .addscore');
+  await p2.click('#sheet .vstep:nth-child(2) .vcol button:first-child'); // putts +
+  ok((await p2.textContent('#sheet .vstep:nth-child(2) .vval')).trim()==='2','tap sheet: the first tap on putts "?" shows the usual 2');
+  await p2.click('#sheet .vstep:nth-child(2) .vcol button:last-child');  // putts −
+  await p2.click('#sheet .hit-big');                                      // fairway hit
+  await p2.click('#sheet .chip:not(.dots-chip)');                          // green: ? → hit
+  ok((await p2.textContent('#sheet .chip:not(.dots-chip)')).includes('✓'),'tap sheet: one tap on "Green in reg ?" records a green hit');
+  await p2.click('#sheet .enter-btn');
+  ok(same((await hole2(1))[0],[6,1,true,true])&&await p2.evaluate(()=>state.scores.p1[1].dots===1),'tap sheet: values tapped on the sheet are recorded (6 strokes, 1 putt, fairway hit, green hit)');
+  await p2.evaluate(()=>{voiceHeard('Jon five');voiceSave();});
+  await p2.click('.prow:nth-child(2) .addscore');
+  await p2.click('#sheet .chip:not(.dots-chip)');await p2.click('#sheet .chip:not(.dots-chip)'); // green: ? → hit → missed
+  await p2.click('#sheet .tee-arrow.e');
+  await p2.click('#sheet .enter-btn');
+  ok(same((await hole2(1))[1],[5,null,false,false])&&await p2.evaluate(()=>state.scores.p2[1].firDir==='R'),'tap sheet: a second tap on the green records a miss; fairway missed right is recorded; putts stay not recorded');
+  await p2.evaluate(()=>{liveGo(2);voiceHeard('Jon three');voiceSave();});
+  await p2.click('.prow:nth-child(2) .addscore');
+  ok((await p2.textContent('#sheet .sheet-panel')).includes('green not recorded'),'tap sheet: on a par 3 the sheet says the green is not recorded');
+  await p2.click('#sheet .enter-btn');
+  ok(same((await hole2(2))[1],[3,null,null,null])&&await p2.evaluate(()=>state.ctpWinners[2]==='p2'&&(closeSheet(),true)),'tap sheet: par 3, Enter without tapping the green keeps it not recorded');
+  // the countdown only runs while the page is on screen
+  await p2.evaluate(()=>{window.__hidden=true;Object.defineProperty(document,'hidden',{get:()=>window.__hidden,configurable:true});liveGo(4);});
+  await p2.evaluate(t=>voiceHeard(t),FULL);
+  await p2.waitForTimeout(1200);
+  ok(!!(await panel())&&same(await hole2(4),NONE),'voice panel: while the phone is locked or the page is in the background, the countdown does not run and nothing is saved');
+  await p2.evaluate(()=>{window.__hidden=false;});
+  await p2.waitForTimeout(1100);
+  ok((await panel())===null&&same(await hole2(4),FULLSAVED),'voice panel: back on screen, the countdown runs and the hole is saved');
+  await p2.evaluate(()=>{delete document.hidden;state.players.forEach(p=>liveClear(p.id));liveGo(2);});
   // moving to another hole drops a panel that belongs to the hole before
-  await p2.evaluate(()=>{voiceHeard('Jon three');liveGo(3);});
-  ok((await panel())===null&&await p2.evaluate(()=>state.scores.p2[2].strokes===null&&state.scores.p2[3].strokes===null),'voice panel: a panel for one hole is never saved onto another');
+  await p2.evaluate(()=>{voiceHeard('Max three');liveGo(3);});
+  ok((await panel())===null&&await p2.evaluate(()=>state.scores.p3[2].strokes===null&&state.scores.p3[3].strokes===null),'voice panel: a panel for one hole is never saved onto another');
   // ES is remembered under its own key; the round keys keep their shape
   await p2.evaluate(()=>liveGo(0));
   await p2.click('#liveWrap .voice-lang button[data-lang="es-MX"]');
@@ -580,6 +650,16 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   const openV=await p2.evaluate(()=>{const o={};document.querySelectorAll('#savedList .totals-table tbody tr').forEach(tr=>{o[tr.firstElementChild.textContent]=parseFloat(tr.lastElementChild.textContent.replace(/[+$]/g,'').replace('−','-'));});return o;});
   ok(same(Object.entries(openV).sort(),[['Rod',mixed.total.p1],['Jon',mixed.total.p2],['Max',mixed.total.p3],['Leo',mixed.total.p4]].sort()),'voice round: opening the saved voice round shows the same totals: '+JSON.stringify(openV));
   ok(await p2.evaluate(()=>!state.live&&!document.getElementById('voiceBar')&&(voiceHeard('Rod five'),!voicePend)),'voice: with no live round there is no button and heard text opens nothing');
+  // nine players on a short phone: the rows scroll inside the panel and the buttons stay in view
+  await p2.setViewportSize({width:390,height:560});
+  await p2.click('#tab-live');
+  await p2.evaluate(()=>{state.players=['Rod','Jon','Max','Leo','Ana','Beto','Caro','Dani','Edu'].map((n,i)=>({id:'p'+(i+1),name:n,handicap:i}));state.nextId=10;init();startLive();startLive();
+    voiceHeard(state.players.map(p=>p.name+' five two putts missed fairway no green').join(' ')+' Bob');});
+  await p2.waitForTimeout(400); // let the slide-up finish before measuring
+  ok(await p2.evaluate(()=>{const b=[...document.querySelectorAll('#voicePanel .vp-bar button')].map(x=>x.getBoundingClientRect()),pnl=document.querySelector('#voicePanel .sheet-panel'),rows=document.querySelector('#voicePanel .vp-rows');
+    return document.querySelectorAll('#voicePanel tbody tr').length===9&&b.length===3&&b.every(r=>r.top>=0&&r.bottom<=window.innerHeight&&r.left>=0&&r.right<=window.innerWidth)&&pnl.scrollHeight<=pnl.clientHeight+1&&rows.scrollHeight>rows.clientHeight&&document.documentElement.scrollWidth<=window.innerWidth;}),'voice panel: nine players at 390×560 — Save, Try again and Cancel are on screen without scrolling the panel, and nothing overflows sideways');
+  await p2.click('#vpSave');
+  ok(await p2.evaluate(()=>state.players.every(p=>{const c=state.scores[p.id][0];return c.strokes===5&&c.putts===2&&c.fir===false&&c.gir===false;})&&holeComplete(0)),'voice panel: nine players saved from one sentence after tapping Save');
   const urls=[...new Set(html.toString().match(/https?:\/\/[^"'` )<]+/g)||[])];
   ok(reqs2.length>0&&reqs2.every(u=>u.startsWith('http://localhost:8765/'))&&same(urls,['https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js']),'voice: no new dependency — the voice page loaded nothing but the app itself, and tesseract.js is still the only outside address in index.html');
   await ctx2.close();

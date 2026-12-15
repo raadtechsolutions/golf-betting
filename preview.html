@@ -214,6 +214,10 @@
   .voice-msg { font-size:13px; color:var(--ink-soft); margin:6px 0 0; overflow-wrap:anywhere; }
   .voice-msg.warn { color:var(--amber); font-weight:600; }
   .voice-msg.ok { color:var(--green-700); font-weight:600; }
+  .setupvoice { margin-bottom:10px; }
+  .setup-out ol { margin:8px 0 0 22px; padding:0; font-size:16px; font-weight:600; }
+  .setup-out .vp-heard, .live-heard { font-size:13px; color:var(--ink-soft); margin:8px 0 0; overflow-wrap:anywhere; }
+  .vp-who { font-size:13px; color:var(--ink-soft); margin:8px 0 0; }
   body.voice-open { overflow:hidden; }
   #voicePanel { position:fixed; inset:0; z-index:21; }
   #voicePanel.anim .sheet-panel { animation:sheetUp .18s ease-out; }
@@ -238,7 +242,7 @@
 </style>
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview of v17.4 (microphone) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 2 of v17.4 (microphone + say the players) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -1241,9 +1245,10 @@ function renderLive(){
   const[top,rest]=liveShell();
   if(!state.live){
     const n=state.players.length;
-    top.innerHTML=`<p class="hint">Who's playing? Names and handicaps here (Robin pairs rotate inside each foursome: players 1–4, 5–8…; the pairings can be changed below). Pick the games in Round setup, then enter each hole as you play — tap a player, set score, putts, tee shot and green, Enter. The money updates after every hole.</p>`;
+    top.innerHTML=setupHtml()+`<p class="hint">Who's playing? Names and handicaps here (Robin pairs rotate inside each foursome: players 1–4, 5–8…; the pairings can be changed below). Pick the games in Round setup, then enter each hole as you play — tap a player, set score, putts, tee shot and green, Enter. The money updates after every hole.</p>`;
     renderLiveEditor(true);
     rest.innerHTML=`<div class="bar" style="margin-top:10px"><button onclick="startLive()">▶ Start round (${n} player${n>1?'s':''})</button></div>`;
+    setupPaint();
     return;
   }
   const hi=state.live.hole;const h=state.holes[hi];const par=h.par;const nH=state.holes.length;
@@ -1261,7 +1266,7 @@ function renderLive(){
     <button class="nav ghost" onclick="liveGo(${hi+1})" ${hi>=nH-1?'disabled':''} aria-label="Next hole">›</button>
   </div>`;
   if(pairLine)html+=`<div class="pairs-line">${pairLine}</div>`;
-  html+=`<div style="text-align:right;margin-top:4px"><button class="ghost small" onclick="toggleLivePlayers()">${livePlayersOpen?'Done':'✎ Players'}</button></div>`;
+  html+=`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px">${lastPlayedHole()<0?'<button class="ghost small" onclick="liveBackToSetup()">‹ Change players</button>':'<span></span>'}<button class="ghost small" onclick="toggleLivePlayers()">${livePlayersOpen?'Done':'✎ Players'}</button></div>`;
   top.innerHTML=html;html='';
   renderLiveEditor(livePlayersOpen);
   html+=voiceBarHtml();
@@ -1464,7 +1469,7 @@ function voiceBarHtml(){ // nothing at all when the browser cannot listen: the s
   if(!voiceSR())return '';
   return `<div id="voiceBar"><div class="voicebar"><button class="voice-btn" onclick="voiceTap()">🎤 Speak scores</button>
     <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}')">${t}</button>`).join('')}</div></div>
-    <p class="voice-msg" role="status"></p></div>`;}
+    <p class="voice-msg" role="status"></p><p class="live-heard" style="display:none"></p></div>`;}
 function voicePaint(){ // updates the bar in place: words arrive several times a second while listening
   const bar=document.getElementById('voiceBar');if(!bar)return;
   const on=!!voiceSes,b=bar.querySelector('.voice-btn'),m=bar.querySelector('.voice-msg'),lang=voiceLang();
@@ -1472,7 +1477,8 @@ function voicePaint(){ // updates the bar in place: words arrive several times a
   bar.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
   const note=on?{text:voiceSes.text||'Listening. Say the scores for this hole, then stop talking.',kind:''}
     :(voiceNote&&state.live&&voiceNote.hi===state.live.hole?voiceNote:{text:'',kind:''});
-  m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';}
+  m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';
+  const lh=bar.querySelector('.live-heard');if(lh){const t=!on&&note.heard?'Heard: “'+note.heard+'”':'';lh.textContent=t;lh.style.display=t?'':'none';}}
 function voiceSync(){ // called on every live render: listening and the panel belong to one hole of a live round
   if(voiceSes&&(!state.live||voiceSes.hi!==state.live.hole||curTab!=='live'))voiceEnd(voiceSes,true);
   if(voicePend&&(!state.live||voicePend.hi!==state.live.hole))voiceClose();
@@ -1548,7 +1554,7 @@ function voiceTick(){ // counts only time the page is actually on screen, so a l
   v.left-=d;if(v.left<=0){voiceSave();return;}
   const b=document.getElementById('vpSave');if(b)b.textContent='Saving in '+Math.ceil(v.left/1000)+'…';}
 function voiceClose(){if(voicePend)clearInterval(voicePend.timer);voicePend=null;voiceShowPanel();}
-function voiceCancel(){if(!voicePend)return;const hi=voicePend.hi;voiceClose();voiceNote={hi,kind:'',text:'Cancelled. Nothing was saved.'};voicePaint();}
+function voiceCancel(){if(!voicePend)return;const hi=voicePend.hi,t=voicePend.text;voiceClose();voiceNote={hi,kind:'',text:'Cancelled. Nothing was saved.',heard:t};voicePaint();}
 function voiceAgain(){if(!voicePend)return;voiceClose();voiceNote=null;if(voiceSR())voiceListen();else voicePaint();}
 function voiceSave(){
   const v=voicePend;if(!v)return;
@@ -1568,7 +1574,7 @@ function voiceSave(){
     s.gir=h.gir;
     ['strokes','putts','dots'].forEach(k=>setFlag(p.id,hi,k,false));
     saved.push(p.name+' '+h.strokes);});
-  voiceNote={hi,kind:'ok',text:'Saved by voice: '+saved.join(', ')+'.'};
+  voiceNote={hi,kind:'ok',text:'Saved by voice: '+saved.join(', ')+'.',heard:v.text};
   renderResults();renderScorecard();renderCtp();saveLive();}
 function voiceShowPanel(fresh){ // the slide-up animation only plays when the panel opens
   let el=document.getElementById('voicePanel');
@@ -1585,7 +1591,7 @@ function voiceShowPanel(fresh){ // the slide-up animation only plays when the pa
     return `<tr><td>${esc(p.name)}${h.strokes==null?'<br><small class="vp-was">no strokes heard: not saved</small>':''}</td>
       <td>${h.strokes==null?Q:`<b>${h.strokes}</b>`}${old.strokes!=null?` <small class="vp-was">was ${old.strokes}</small>`:''}</td>
       <td>${h.putts==null?Q:h.putts}${was('putts',old.putts)}</td><td>${v.par===3?'—':yn(h.fir)+was('fir',yn(old.fir))}</td><td>${yn(h.gir)}${was('gir',yn(old.gir))}</td></tr>`;}).join('');
-  const status=!heard.length?'Nothing was understood, so there is nothing to save.'
+  const status=!heard.length?'No player name was heard, so there is nothing to save. Say the names listed below, or tap Cancel and change the players.'
     :(!n?'No strokes were heard, so there is nothing to save.'
     :(v.left!=null?'Saving by itself. Tap Cancel or Try again to stop it.'
     :(v.auto?'Not every player fits on this screen, so nothing is saved until you tap Save.'
@@ -1600,6 +1606,7 @@ function voiceShowPanel(fresh){ // the slide-up animation only plays when the pa
     <div class="vp-rows"><table><thead><tr><th>Player</th><th>Strokes</th><th>Putts</th><th>Fairway</th><th>Green</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${v.scroll?`<p class="hint vp-more">↕ Scroll the list to check all ${state.players.length} players.</p>`:''}
     ${v.res.unused.length?`<p class="vp-unused">Not understood: ${v.res.unused.map(esc).join(' · ')}</p>`:''}
+    <p class="vp-who">Players in this round: ${state.players.map(p=>esc(p.name)).join(', ')}. Say these names exactly.</p>
     <p class="voice-msg ${v.left!=null?'ok':'warn'}" role="status">${status}</p>
     <div class="vp-bar"><button id="vpSave" onclick="voiceSave()" ${n?'':'disabled'}>${v.left!=null?'Saving in '+Math.ceil(Math.max(1,v.left)/1000)+'…':'Save'}</button><button class="ghost" id="vpAgain" onclick="voiceAgain()">Try again</button><button class="ghost" id="vpCancel" onclick="voiceCancel()">Cancel</button></div>
   </div>`;
@@ -1608,6 +1615,117 @@ function voiceShowPanel(fresh){ // the slide-up animation only plays when the pa
   const box=el.querySelector('.vp-rows'),pnl=el.querySelector('.sheet-panel');
   if(!v.scroll&&(box.scrollHeight>box.clientHeight+1||pnl.scrollHeight>pnl.clientHeight+1)){
     v.scroll=true;clearInterval(v.timer);v.timer=null;v.left=null;voiceShowPanel(fresh);}}
+
+
+/* ---- PREVIEW: say the players before the round starts (same rules as voice-test.html) ---- */
+const SETUP_SKIP=new Set(['players','player','jugadores','jugador','people','personas','guys','golfers','are','is','its','it','the','names','name','nombres','nombre','son','somos','we','have','tenemos','and','y','e','with','con','of','de','today','hoy','set','up','round','ronda','for','para','playing','play','juegan','jugamos','juega','they','es','el','la','los','las','a','an','our','nuestros','nuestras','there','hay','be','will','van','jugar','ok','okay','so','then','pues','este','um','uh']);
+function parseVoiceSetup(text){
+  const words=voiceWords(text);let count=null;const names=[],ignored=[];
+  words.forEach(w=>{const t=voiceNorm(w);
+    if(/^\d+$/.test(t)||Object.prototype.hasOwnProperty.call(VOICE_NUM,t)){const n=/^\d+$/.test(t)?parseInt(t,10):VOICE_NUM[t];
+      if(count==null&&!names.length&&n>=1&&n<=12)count=n;else ignored.push(w);return;}
+    if(SETUP_SKIP.has(t))return;
+    names.push(w.charAt(0).toUpperCase()+w.slice(1));});
+  const problems=[],seen=new Set();
+  names.forEach(n=>{const k=voiceNorm(n);if(seen.has(k))problems.push(n+' was said twice.');seen.add(k);});
+  names.forEach(n=>{const k=voiceNorm(n);if(VOICE_PUTT.includes(k)||VOICE_FW.includes(k)||VOICE_GR.includes(k)||VOICE_MISS.includes(k))problems.push(n+' is also a scoring word, so that player\'s scores could be misread. A nickname works better.');});
+  if(count!=null&&count!==names.length)problems.push('You said '+count+' players but I heard '+names.length+' name'+(names.length===1?'':'s')+'.');
+  if(!names.length)problems.push('No names were heard.');
+  if(ignored.length)problems.push('Not understood: '+ignored.join(' '));
+  return {count,names,problems};}
+let setupSes=null,setupPend=null,setupNote=null;
+const SETUP_SAVE_S=4;
+function setupHtml(){
+  if(!voiceSR())return '';
+  return `<div id="setupVoice" class="setupvoice">
+    <p class="hint"><b>Who's playing?</b> Tap the microphone and say how many players and their names, for example “four players, Rod, Jon, Max, Leo”. Or type the names below.</p>
+    <div class="voicebar"><button class="voice-btn" id="setupBtn" onclick="setupTap()">🎤 Say the players</button>
+    <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}');setupPaint()">${t}</button>`).join('')}</div></div>
+    <p class="voice-msg" id="setupMsg" role="status"></p><div class="setup-out" id="setupOut"></div></div>`;}
+function setupPaint(){
+  const box=document.getElementById('setupVoice');if(!box)return;
+  const on=!!setupSes,b=document.getElementById('setupBtn'),m=document.getElementById('setupMsg'),out=document.getElementById('setupOut'),lang=voiceLang();
+  b.classList.toggle('on',on);b.textContent=on?'● Listening… tap to stop':'🎤 Say the players';
+  box.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
+  const note=on?{text:setupSes.text?'Hearing: “'+setupSes.text+'”':'Listening. Say how many players and their names, then stop talking.',kind:''}:(setupNote||{text:'',kind:''});
+  m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';
+  const v=setupPend;
+  if(!v){out.innerHTML='';return;}
+  out.innerHTML=`<p class="vp-heard">Heard: “${esc(v.text)}”</p>
+    ${v.r.names.length?`<ol>${v.r.names.map(n=>`<li>${esc(n)}</li>`).join('')}</ol>`:''}
+    ${v.r.problems.length?`<p class="vp-unused">${v.r.problems.map(esc).join(' ')}</p>`:''}
+    <div class="vp-bar" style="margin-top:10px"><button id="setupUse" onclick="setupApply()" ${v.r.names.length?'':'disabled'}>${v.left!=null?'Starting in '+v.left+'…':'Use these players'}</button><button class="ghost" onclick="setupAgain()">Try again</button><button class="ghost" onclick="setupCancel()">Cancel</button></div>`;}
+function setupTap(){
+  if(!voiceSR()||isLive())return;
+  if(setupSes){const s=setupSes;try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),1200);return;}
+  setupListen();}
+function setupListen(){
+  const SR=voiceSR();if(!SR||isLive())return;
+  setupStop();if(setupSes)setupEnd(setupSes,true);
+  const s={rec:null,text:'',fin:false,err:null,audio:false,done:false};
+  const r=new SR();s.rec=r;r.lang=voiceLang();r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),1500);},ms);
+  r.onaudiostart=()=>{s.audio=true;};
+  r.onresult=e=>{if(s.done)return;let t='',fin=false;
+    for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true;}
+    s.text=t;clearTimeout(s.idle);
+    if(fin){s.fin=true;clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),VOICE_FINAL_MS);}
+    else s.idle=quiet(VOICE_IDLE_MS);
+    setupPaint();};
+  r.onerror=e=>{if(!s.done)s.err=(e&&e.error)||'error';};
+  r.onend=()=>setupEnd(s);
+  s.watch=setTimeout(()=>{if(!s.text.trim())quiet(0);},VOICE_QUIET_MS);
+  setupSes=s;setupNote=null;setupPend=null;
+  try{r.start();}catch(e){
+    r.onend=null;try{r.abort();}catch(_){}
+    setTimeout(()=>{if(setupSes!==s||s.done)return;r.onend=()=>setupEnd(s);try{r.start();}catch(e2){s.err='could not start';setupEnd(s);}},VOICE_RETRY_MS);}
+  setupPaint();}
+function setupEnd(s,drop){
+  if(!s||s.done)return;s.done=true;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);
+  const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=null;try{r.abort();}catch(e){}}
+  if(setupSes===s)setupSes=null;
+  if(drop||isLive()){setupPaint();return;}
+  const t=s.text.trim();
+  if(t&&(s.fin||!s.err)){setupShow(t);return;}
+  setupNote={kind:'warn',text:(VOICE_ERR[s.err]
+    ||(s.err&&s.err!=='no-speech'&&s.err!=='aborted'?'Listening failed ('+s.err+'). Try again, or type the names below.'
+    :(s.audio||s.err==='no-speech'?'The microphone was on but no words came through. Speak closer to the phone and tap again.'
+    :'The microphone never turned on. A phone call may be holding it.'))).replace(' Nothing was saved.','')};
+  setupPaint();}
+function setupStop(){if(setupPend)clearInterval(setupPend.timer);setupPend=null;}
+function setupShow(text){
+  setupStop();
+  const r=parseVoiceSetup(text),clean=r.names.length>0&&!r.problems.length;
+  setupPend={text,r,left:clean?SETUP_SAVE_S:null,timer:null};
+  setupNote=!r.names.length?{kind:'warn',text:'No names were heard. Tap the microphone and try again.'}
+    :(clean?{kind:'ok',text:r.names.length+' players heard. Starting the round by itself, or tap Cancel.'}
+    :{kind:'warn',text:'Something did not match, so it waits for you. Tap Use these players, or Try again.'});
+  if(clean)setupPend.timer=setInterval(()=>{const v=setupPend;if(!v||v.left==null)return;if(document.hidden)return;v.left--;if(v.left<=0)setupApply();else setupPaint();},1000);
+  setupPaint();}
+function setupAgain(){setupStop();setupNote=null;setupListen();}
+function setupCancel(){setupStop();setupNote={kind:'',text:'Cancelled. The players were not changed.'};setupPaint();}
+function setupApply(){
+  const v=setupPend;if(!v||!v.r.names.length||isLive())return;
+  setupStop();
+  const old=state.players,taken=new Set();
+  state.players=v.r.names.map(n=>{const m=old.find(p=>voiceNorm(p.name)===voiceNorm(n)&&!taken.has(p.id));
+    if(m){taken.add(m.id);return {...m,name:n};} // same name as before keeps its handicap
+    return {id:'p'+state.nextId++,name:n,handicap:0};});
+  Object.keys(state.ctpWinners||{}).forEach(k=>{if(!state.players.find(p=>p.id===state.ctpWinners[k]))delete state.ctpWinners[k];});
+  customPairs=false;
+  setupNote={kind:'ok',text:'Players set: '+state.players.map(p=>p.name).join(', ')+'.'};
+  refresh(['players','scorecard','pairings','ctp','results']);
+  startLive();
+  if(isLive()){voiceNote={hi:0,kind:'ok',text:'Round started with '+state.players.map(p=>p.name).join(', ')+'. Tap Speak scores and say hole 1.'};renderLive();}
+  else{setupNote={kind:'warn',text:'Players set. The last round\'s scores are still here: tap ▶ Start round twice to clear them and start.'};setupPaint();}}
+function liveBackToSetup(){
+  if(!isLive()||lastPlayedHole()>=0)return;
+  if(voiceSes)voiceEnd(voiceSes,true);
+  if(voicePend)voiceClose();
+  voiceNote=null;delete state.live;clearLive();
+  setupNote={kind:'',text:'Say the players again, or fix a name below.'};
+  init();onGamesChange();
+  document.getElementById('liveCard').scrollIntoView({behavior:'smooth'});}
 
 /* ===================== GRINT IMPORT ===================== */
 const TEMPLATES=[{"d":"0","bits":"0000111111110000000111111111100000111110011110000011100000111100001110000011110000111000000111000011100000011100001110000001110000111000000111000011100000011100001110000011110000111000001111000011111001111000000111111111100000001111111100000000000110000000"},{"d":"1","bits":"0000000011110000000000011111000000000111111100000000111101110000000111100111000000000000011100000000000001110000000000000111000000000000011100000000000001110000000000000111000000000000011100000000000001110000000000000111000000000000011100000000000001110000"},{"d":"2","bits":"0000111111110000000111111111000000011111111110000011110000111000001111000011110000000000001110000000000001111000000000000111000000000001111100000000001111000000000001111100000000001111000000000001111100000000001111111111110000111111111111000011111111111100"},{"d":"2","bits":"0000011111100000000011111111000000111111111110000011100000111000001110000011100000000000001110000000000001111000000000001111000000000001111100000000001111100000000001111000000000001111000000000001111000000000001111100000000000111111111111000011111111111000"},{"d":"2","bits":"0000011111110000000011111111000000011111111110000001110000111100001111000011110000000000001111000000000001111000000000000111000000000001111100000000000111000000000001111100000000000111000000000001111100000000000111100000000000111111111111000011111111111100"},{"d":"2","bits":"0000111111110000000011111111100000111110011110000011100000111000001110000011100000000000001110000000000001111000000000001111000000000001111000000000001111000000000011111000000000001111000000000011111000000000001111111111100000111111111111000011111111111000"},{"d":"3","bits":"0011111111111000001111111111100000111111111110000000000001110000000000001110000000000001110000000000001111000000000001111111000000000011111110000000000000111100000000000001110000000000000111000011100000111100001111100111100000011111111110000000011111100000"},{"d":"3","bits":"0011111111111000001111111111100000000000011110000000000011100000000000011110000000000011100000000000011111110000000001111111100000000000011110000000000000111100000000000001110001110000000111000111100000111100001111111111100000011111111100000000111111100000"},{"d":"3","bits":"0011111111111000001111111111100000000000011110000000000011100000000000011110000000000011110000000000011111000000000001111111000000000111111110000000000000111100000000000001110000000000000111000011100000111100001111101111100000011111111110000000011111000000"},{"d":"3","bits":"0001111111111000000111111111100000000000011110000000000001110000000000001110000000000001110000000000001111100000000000111111100000000011111111000000000000011100000000000001110000000000000111000011110000111100000111111111100000011111111110000000001111100000"},{"d":"4","bits":"0000000011110000000000011111000000000011111100000000001111110000000001110111000000001110011100000001111001110000000111000111000000111000011100000011100001110000011111111111111001111111111111100011111111111100000000000111000000000000011100000000000001110000"},{"d":"4","bits":"0000000111110000000000011111000000000011111100000000011101110000000011100111000000001110011100000001110001110000001110000111000000111000011100000111000001110000011111111111110001111111111111000000000001110000000000000111000000000000011100000000000001110000"},{"d":"5","bits":"0000111111111000000011111111100000011111111110000001110000000000000111000000000000011000000000000001111111110000001111111111100000111100001110000000000000111100000000000001110000111000000111000011110000111100001111101111100000011111111110000000001111000000"},{"d":"5","bits":"0001111111111000000111111111100000111000000000000011100000000000001110000000000000111011110000000011111111110000001111000111100000111000001111000000000000011100000000000001110000111000000111000011100000111100001111111111100000011111111100000000111111100000"},{"d":"5","bits":"0001111111111000000111111111100000011100000000000001100000000000001110000000000000111001100000000011111111111000001111000111100000111000001110000000000000111100000000000011110001110000001111000111100000111000011111111111100000011111111100000001111111100000"},{"d":"6","bits":"0000000111100000000000111100000000000011100000000000011110000000000011110000000000001111111000000001111111111000001111100111100000111000001110000011100000111100001110000001110000111000001111000011110000111000001111101111100000011111111110000000001111000000"},{"d":"6","bits":"0000001111100000000000111100000000000111110000000000111100000000000011100000000000011111111000000011111111111000001111000111100000111000001111000011100000011100011110000001110000111000000111000011100000111100001111111111100000011111111100000000111111100000"},{"d":"6","bits":"0000000111100000000000111100000000000111100000000000011100000000000111110000000000011111111000000011111111111000001111000011100001111000001111000111000000111100011100000001110001110000001111000111100000111000001111111111100000011111111100000000111111100000"},{"d":"6","bits":"0000000111000000000000011100000000000011110000000000011100000000000011110000000000001111110000000001111111110000000111100111100000111100001111000011100000011100011110000001110000111000000111000011110000111100000111100111100000011111111100000000011111000000"},{"d":"7","bits":"0011111111111000001111111111100000000000001110000000000000111000000000000111100000000000011100000000000011100000000000001110000000000000111000000000000111100000000000011100000000000011100000000000011110000000000001111000000000000111000000000000111100000000"},{"d":"7","bits":"0011111111111000001111111111100000000000001110000000000001111000000000001111000000000000111000000000000011100000000000001110000000000001110000000000001111000000000000111000000000000111100000000000011110000000000001110000000000001111000000000000111000000000"},{"d":"7","bits":"0011111111111000001111111111100000111111111110000000000000111000000000000111100000000000011100000000000011110000000000001110000000000000111000000000000111000000000000111100000000000011100000000000001110000000000000111000000000000111000000000000111000000000"},{"d":"7","bits":"0011111111111000001111111111100000111111111110000000000001111000000000000111000000000000111000000000000011100000000000001110000000000001111000000000000111000000000000111000000000000011100000000000011110000000000001110000000000001111000000000000111000000000"},{"d":"8","bits":"0001111111111000000111111111100000111100001111000011100000011100001110000001110000011100001110000001111111111000000111111111100000011111111110000011110000111100011100000001110001110000000111000011100000011100001111111111110000011111111110000000111111110000"},{"d":"8","bits":"0001111111110000000111111111100000111100001110000111000000111000011110000011100000111000001110000001111111111000000111111111000000111111111110000111100000111100011100000001110001110000000111000111000000111100011111101111100000011111111110000001111111100000"},{"d":"8","bits":"0000111111100000000111111111000000111110011110000011100000111000001110000011100000111000001110000011111111111000000011111111000000111111111110000011100000111000001110000011110000111000000111000011100000111100001111000111100000111111111110000000011111000000"},{"d":"8","bits":"0000111111110000000011111111100000011110011110000011100000011100001110000001110000011100001110000001111111111000000011111111000000111111111111000011100000011100001110000001110000111000000111000011100000011100001111100011110000011111111110000000001111100000"},{"d":"9","bits":"0001111111110000000111111111100001111100011110000111000000111000011100000011110001110000001110000111100000111000001111000111100000011111111110000001111111110000000000001110000000000001111000000000001111000000000001111000000000000111000000000000111100000000"},{"d":"9","bits":"0000111111100000000111111111000000111111111110000011100000111000001110000011110000111000001111000011100000111000001111000011100000111111111110000000111111110000000001111110000000000001111000000000001111000000000000111000000000000111100000000000111000000000"}];

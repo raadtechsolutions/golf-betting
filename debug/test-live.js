@@ -650,14 +650,31 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   const openV=await p2.evaluate(()=>{const o={};document.querySelectorAll('#savedList .totals-table tbody tr').forEach(tr=>{o[tr.firstElementChild.textContent]=parseFloat(tr.lastElementChild.textContent.replace(/[+$]/g,'').replace('−','-'));});return o;});
   ok(same(Object.entries(openV).sort(),[['Rod',mixed.total.p1],['Jon',mixed.total.p2],['Max',mixed.total.p3],['Leo',mixed.total.p4]].sort()),'voice round: opening the saved voice round shows the same totals: '+JSON.stringify(openV));
   ok(await p2.evaluate(()=>!state.live&&!document.getElementById('voiceBar')&&(voiceHeard('Rod five'),!voicePend)),'voice: with no live round there is no button and heard text opens nothing');
-  // nine players on a short phone: the rows scroll inside the panel and the buttons stay in view
-  await p2.setViewportSize({width:390,height:560});
+  // big groups and small phones: a hole only saves by itself when every row is on screen to be seen (reviewer, issue #6)
   await p2.click('#tab-live');
-  await p2.evaluate(()=>{state.players=['Rod','Jon','Max','Leo','Ana','Beto','Caro','Dani','Edu'].map((n,i)=>({id:'p'+(i+1),name:n,handicap:i}));state.nextId=10;init();startLive();startLive();
-    voiceHeard(state.players.map(p=>p.name+' five two putts missed fairway no green').join(' ')+' Bob');});
-  await p2.waitForTimeout(400); // let the slide-up finish before measuring
-  ok(await p2.evaluate(()=>{const b=[...document.querySelectorAll('#voicePanel .vp-bar button')].map(x=>x.getBoundingClientRect()),pnl=document.querySelector('#voicePanel .sheet-panel'),rows=document.querySelector('#voicePanel .vp-rows');
-    return document.querySelectorAll('#voicePanel tbody tr').length===9&&b.length===3&&b.every(r=>r.top>=0&&r.bottom<=window.innerHeight&&r.left>=0&&r.right<=window.innerWidth)&&pnl.scrollHeight<=pnl.clientHeight+1&&rows.scrollHeight>rows.clientHeight&&document.documentElement.scrollWidth<=window.innerWidth;}),'voice panel: nine players at 390×560 — Save, Try again and Cancel are on screen without scrolling the panel, and nothing overflows sideways');
+  const NAMES=['Rod','Jon','Max','Leo','Ana','Beto','Caro','Dani','Edu'];
+  const fit=async(w,h,n)=>{await p2.setViewportSize({width:w,height:h});
+    await p2.evaluate(([names])=>{VOICE_SAVE_MS=700;state.players=names.map((x,i)=>({id:'p'+(i+1),name:x,handicap:i}));state.nextId=names.length+1;init();startLive();startLive();
+      voiceHeard(state.players.map(p=>p.name+' five two putts missed fairway no green').join(' '));},[NAMES.slice(0,n)]);
+    await p2.waitForTimeout(300); // let the slide-up finish before measuring
+    const r=await p2.evaluate(()=>{const box=document.querySelector('#voicePanel .vp-rows').getBoundingClientRect(),inside=x=>{const r=x.getBoundingClientRect();return r.top>=box.top-0.5&&r.bottom<=box.bottom+0.5&&r.top>=0&&r.bottom<=window.innerHeight&&r.left>=0&&r.right<=window.innerWidth;};
+      const pnl=document.querySelector('#voicePanel .sheet-panel');
+      return{rows:document.querySelectorAll('#voicePanel tbody tr').length,seen:[...document.querySelectorAll('#voicePanel tbody tr')].filter(inside).length,counting:voicePend.left!==null&&voicePend.timer!==null,
+        buttons:[...document.querySelectorAll('#voicePanel .vp-bar button')].every(inside2=>{const r=inside2.getBoundingClientRect();return r.top>=0&&r.bottom<=window.innerHeight&&r.left>=0&&r.right<=window.innerWidth;}),
+        more:!!document.querySelector('#voicePanel .vp-more'),status:document.querySelector('#voicePanel .voice-msg').textContent,save:document.getElementById('vpSave').textContent,
+        wide:document.documentElement.scrollWidth<=window.innerWidth&&pnl.scrollWidth<=pnl.clientWidth+1,noScore:state.players.every(p=>state.scores[p.id][0].strokes===null)};});
+    return r;};
+  const sizes=[[390,844],[390,664],[375,553],[360,640]],fits=[];
+  for(const [w,h] of sizes)for(const n of [4,5,6,8,9]){const r=await fit(w,h,n);fits.push({w,h,n,...r});await p2.evaluate(()=>voiceCancel());}
+  const bad=fits.filter(r=>r.rows!==r.n||!r.buttons||!r.wide||!r.noScore||(r.counting?(r.seen!==r.n||r.more||!r.save.startsWith('Saving in')):(!r.more||r.save!=='Save'||!r.status.includes('Not every player fits'))));
+  ok(bad.length===0,'voice panel: on 4 phone sizes with 4 to 9 players, the countdown only runs when every player\'s row is on screen; otherwise the panel says to scroll and waits for Save. Buttons always in view, nothing overflows sideways'+(bad.length?' — '+JSON.stringify(bad):''));
+  ok(fits.filter(r=>r.n===4).every(r=>r.counting&&r.seen===4),'voice panel: a foursome fits and counts down on every phone size tried (390×844, 390×664, 375×553, 360×640)');
+  ok(fits.some(r=>!r.counting)&&fits.filter(r=>r.w===390&&r.h===844).every(r=>r.counting===(r.seen===r.n)),'voice panel: big groups on small phones do not count down: '+fits.filter(r=>!r.counting).map(r=>r.n+' players at '+r.w+'×'+r.h).join(', '));
+  let nine=await fit(375,553,9);
+  await p2.waitForTimeout(1200);
+  ok(!nine.counting&&nine.more&&nine.seen<9&&await p2.evaluate(()=>!!voicePend&&state.players.every(p=>state.scores[p.id][0].strokes===null)),'voice panel: nine players at 375×553 — only '+nine.seen+' rows fit, so nothing is saved by itself');
+  await p2.evaluate(()=>{const b=document.querySelector('#voicePanel .vp-rows');b.scrollTop=b.scrollHeight;});
+  ok(await p2.evaluate(()=>{const box=document.querySelector('#voicePanel .vp-rows').getBoundingClientRect(),last=document.querySelector('#voicePanel tbody tr:last-child').getBoundingClientRect();return last.bottom<=box.bottom+0.5&&last.top>=box.top-0.5;}),'voice panel: the list of players scrolls to the last row');
   await p2.click('#vpSave');
   ok(await p2.evaluate(()=>state.players.every(p=>{const c=state.scores[p.id][0];return c.strokes===5&&c.putts===2&&c.fir===false&&c.gir===false;})&&holeComplete(0)),'voice panel: nine players saved from one sentence after tapping Save');
   const urls=[...new Set(html.toString().match(/https?:\/\/[^"'` )<]+/g)||[])];

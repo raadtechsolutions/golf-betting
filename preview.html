@@ -1486,7 +1486,7 @@ function micFresh(){ // a new tap always lets go of any recognizer still holding
 /* ---- PREVIEW: the Cloudflare recognizer (Whisper). The phone records the words, the golf app's own
    Cloudflare Worker (tools/voice-worker.js) turns them into text, and the text goes through the same
    checks as before. With no address set, the phone's own listening is used as before. ---- */
-let CLOUD_STT_URL='',CLOUD_LOUD=0.015,CLOUD_WAIT_MS=20000;
+let CLOUD_STT_URL='https://golf-voice.raadtechsolutions.workers.dev',CLOUD_LOUD=0.015,CLOUD_WAIT_MS=20000;
 function cloudOn(){return !!(CLOUD_STT_URL&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);}
 function cloudNames(){return state.players.map(p=>String(p.name||'').trim()).filter(n=>n&&!/^player \d+$/i.test(n));}
 function cloudPromptSetup(){const n=cloudNames();return voiceLang()==='es-MX'

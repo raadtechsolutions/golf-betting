@@ -246,7 +246,7 @@
 </style>
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 6 of v17.4 (microphone + say the players + type or dictate) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 6 of v17.4 (microphone + say the players + Cloudflare recognizer + type or dictate) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -1483,6 +1483,76 @@ function micMark(s,ev){if(!s.log)return;s.log.push(ev+' '+((Date.now()-s.t0)/100
 function micDone(s){micLogText='Mic: '+s.log.join(' · ')+(s.nres?' · '+s.nres+' result'+(s.nres===1?'':'s'):'')+(s.err?' · error '+s.err:'');}
 function micFresh(){ // a new tap always lets go of any recognizer still holding the microphone
   if(voiceLastRec){const o=voiceLastRec;voiceLastRec=null;o.onresult=o.onerror=o.onend=o.onaudiostart=o.onsoundstart=o.onspeechstart=null;try{o.abort();}catch(e){}}}
+/* ---- PREVIEW: the Cloudflare recognizer (Whisper). The phone records the words, the golf app's own
+   Cloudflare Worker (tools/voice-worker.js) turns them into text, and the text goes through the same
+   checks as before. With no address set, the phone's own listening is used as before. ---- */
+let CLOUD_STT_URL='',CLOUD_LOUD=0.015,CLOUD_WAIT_MS=20000;
+function cloudOn(){return !!(CLOUD_STT_URL&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);}
+function cloudNames(){return state.players.map(p=>String(p.name||'').trim()).filter(n=>n&&!/^player \d+$/i.test(n));}
+function cloudPromptSetup(){const n=cloudNames();return voiceLang()==='es-MX'
+  ?'Golf. Número de jugadores y sus nombres'+(n.length?', por ejemplo: '+n.join(', '):'')+'.'
+  :'Golf. Number of players and their names'+(n.length?', for example: '+n.join(', '):'')+'.';}
+function cloudPromptScores(){const n=cloudNames(),a=n[0]||'Rod';return voiceLang()==='es-MX'
+  ?'Golf, un hoyo. Jugadores: '+n.join(', ')+'. Por ejemplo: '+a+' cinco, dos putts, falló el fairway, green.'
+  :'Golf scores for one hole. Players: '+n.join(', ')+'. For example: '+a+' five, two putts, missed fairway, hit green.';}
+function cloudStart(s,endFn,paint,prompt){
+  s.cloud=true;s.t0=Date.now();s.log=[];s.nres=0;micFresh();micMark(s,'tap');
+  let stream=null,mr=null,ctx=null,timer=null,cancelled=false,heard=false,alive=false,lastLoud=0;const chunks=[];
+  const AC=window.AudioContext||window.webkitAudioContext;
+  try{if(AC){ctx=new AC();if(ctx.resume)ctx.resume();}}catch(e){ctx=null;} // made on the tap itself, so iPhone lets it run
+  const cleanup=()=>{clearInterval(timer);timer=null;try{if(stream)stream.getTracks().forEach(t=>t.stop());}catch(e){}stream=null;try{if(ctx&&ctx.close)ctx.close();}catch(e){}ctx=null;};
+  s.rec={stop(){if(s.done||s.stopping)return;s.stopping=true;micMark(s,'stop');
+      if(mr&&mr.state==='recording'){try{mr.stop();}catch(e){cleanup();send();}}
+      else if(!mr){cancelled=true;cleanup();s.err=s.err||'no-speech';endFn(s);}
+      paint();},
+    abort(){cancelled=true;try{if(mr&&mr.state==='recording')mr.stop();}catch(e){}cleanup();}};
+  const send=async()=>{
+    if(s.done)return;micMark(s,'sending');paint();
+    try{const blob=new Blob(chunks,{type:(mr&&mr.mimeType)||'audio/mp4'});
+      if(!blob.size){s.err='no-speech';endFn(s);return;}
+      let body=blob,type=blob.type||'audio/mp4';
+      try{body=await cloudWav(blob);type='audio/wav';}catch(e){body=blob;} // the phone's own format still works, it is only bigger
+      const u=CLOUD_STT_URL+(CLOUD_STT_URL.includes('?')?'&':'?')+'lang='+(voiceLang()==='es-MX'?'es':'en')+'&prompt='+encodeURIComponent(prompt());
+      const ctl=window.AbortController?new AbortController():null,to=setTimeout(()=>{if(ctl)ctl.abort();},CLOUD_WAIT_MS);
+      let res,j={};
+      try{res=await fetch(u,{method:'POST',headers:{'Content-Type':type},body,signal:ctl?ctl.signal:undefined});j=await res.json().catch(()=>({}));}finally{clearTimeout(to);}
+      if(s.done)return;
+      if(!res.ok||j.error){s.err='cloud';micMark(s,'answer '+res.status);endFn(s);return;}
+      s.text=String(j.text||'').trim();s.fin=true;s.nres=1;micMark(s,'heard');
+      if(!s.text)s.err='no-speech';
+      endFn(s);
+    }catch(e){if(s.done)return;s.err='cloud';micMark(s,'no answer');endFn(s);}};
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(st=>{
+    if(s.done||cancelled){st.getTracks().forEach(t=>t.stop());return;}
+    stream=st;s.audio=true;micMark(s,'mic on');
+    try{mr=new MediaRecorder(st);}catch(e){cleanup();s.err='could not start';endFn(s);return;}
+    mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+    mr.onstop=()=>{cleanup();if(cancelled||s.done)return;send();};
+    mr.start();
+    // stops by itself 2 seconds after the words end; 10 seconds with no words at all also stops it
+    try{if(ctx&&ctx.createMediaStreamSource){const an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(st).connect(an);
+      const buf=new Float32Array(an.fftSize);
+      timer=setInterval(()=>{if(s.done||s.stopping)return;an.getFloatTimeDomainData(buf);let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];
+        const rms=Math.sqrt(sum/buf.length),now=Date.now();if(rms>0.00001)alive=true;
+        if(rms>CLOUD_LOUD){if(!heard)micMark(s,'speech');heard=true;lastLoud=now;}
+        if(heard&&now-lastLoud>VOICE_PAUSE_MS)s.rec.stop();
+        else if(alive&&!heard&&now-s.t0>VOICE_QUIET_MS)s.rec.stop();},100);}}catch(e){}
+    paint();
+  }).catch(e=>{if(s.done)return;micMark(s,'mic refused');s.err=e&&e.name==='NotAllowedError'?'not-allowed':'could not start';cleanup();endFn(s);});
+  s.max=setTimeout(()=>{if(s.rec)s.rec.stop();},VOICE_MAX_MS);}
+async function cloudWav(blob){ // 16 kHz mono WAV: small, and every recognizer reads it
+  const AC=window.AudioContext||window.webkitAudioContext,OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  if(!AC||!OAC)throw new Error('no audio');
+  const ab=await blob.arrayBuffer(),ac=new AC();let buf;
+  try{buf=await new Promise((ok,no)=>{const p=ac.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no);});}finally{try{ac.close();}catch(e){}}
+  const rate=16000,len=Math.max(1,Math.ceil(buf.duration*rate)),oc=new OAC(1,len,rate),src=oc.createBufferSource();
+  src.buffer=buf;src.connect(oc.destination);src.start(0);
+  const out=await new Promise((ok,no)=>{oc.oncomplete=e=>ok(e.renderedBuffer);const p=oc.startRendering();if(p&&p.then)p.then(ok,no);});
+  const d=out.getChannelData(0),v=new DataView(new ArrayBuffer(44+d.length*2)),str=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  str(0,'RIFF');v.setUint32(4,36+d.length*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,d.length*2,true);
+  for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true);}
+  return new Blob([v],{type:'audio/wav'});}
 let voiceSes=null;     // the one listening session: {hi,rec,text,fin,err,audio,done,watch,idle,force}
 let voicePend=null;    // what the confirm panel shows: {text,hi,par,res,lose,auto,scroll,left,last,timer}
 let voiceNote=null;    // short message under the button: {hi,text,kind}
@@ -1494,6 +1564,7 @@ const VOICE_ERR={
   'audio-capture':'The microphone did not start. Tap 🎤 again, or type or dictate in the box below. Nothing was saved.',
   'busy':'The microphone did not start. Tap 🎤 again, or type or dictate in the box below. Nothing was saved.',
   'could not start':'The microphone did not start. Tap 🎤 again, or type or dictate in the box below. Nothing was saved.',
+  'cloud':'The recognizer did not answer. Nothing was saved. Tap 🎤 again, or type or dictate in the box below.',
   'language-not-supported':'This phone cannot listen in that language. Try the other one (EN / ES). Nothing was saved.'};
 function voiceSR(){return window.SpeechRecognition||window.webkitSpeechRecognition||null;}
 function voiceLang(){
@@ -1513,7 +1584,7 @@ function liveTyped(){ // PREVIEW: typed or keyboard-dictated scores go through t
 function voicePaint(){ // updates the bar in place: words arrive several times a second while listening
   const bar=document.getElementById('voiceBar');if(!bar)return;
   const on=!!voiceSes,b=bar.querySelector('.voice-btn'),m=bar.querySelector('.voice-msg'),lang=voiceLang();
-  b.classList.toggle('on',on);b.textContent=on?(voiceSes.stopping?'Stopping…':'● Listening… tap to stop'):'🎤 Speak scores';
+  b.classList.toggle('on',on);b.textContent=on?(voiceSes.stopping?(voiceSes.cloud?'Understanding…':'Stopping…'):'● Listening… tap to stop'):'🎤 Speak scores';
   bar.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
   const note=on?{text:voiceSes.text||'Listening. Say the scores for this hole. It stops 2 seconds after you finish, or tap to stop.',kind:''}
     :(voiceNote&&state.live&&voiceNote.hi===state.live.hole?voiceNote:{text:'',kind:''});
@@ -1526,6 +1597,7 @@ function voiceSync(){ // called on every live render: listening and the panel be
   if(!state.live)voiceNote=null;}
 function voiceTap(){
   if(!voiceSR()||!isLive())return;
+  if(voiceSes&&voiceSes.cloud){const s=voiceSes;if(!s.stopping)s.rec.stop();return;}
   if(voiceSes){const s=voiceSes; // a second tap stops listening and uses what was heard so far
     if(s.stopping)return;s.stopping=true;try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),VOICE_STOP_MS);voicePaint();return;}
   voiceListen();}
@@ -1538,6 +1610,7 @@ function voiceListen(){
   const SR=voiceSR();if(!SR||!isLive())return;
   voiceClose();if(voiceSes)voiceEnd(voiceSes,true);
   const s={hi:state.live.hole,rec:null,text:'',fin:false,err:null,audio:false,done:false};
+  if(cloudOn()){voiceSes=s;voiceNote=null;cloudStart(s,voiceEnd,voicePaint,cloudPromptScores);voicePaint();return;}
   s.t0=Date.now();s.log=[];s.nres=0;micFresh();
   const r=new SR();s.rec=r;voiceLastRec=r;micMark(s,'tap');r.lang=voiceLang();r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
   const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),1500);},ms);
@@ -1698,7 +1771,7 @@ function setupTyped(){ // PREVIEW: typed or keyboard-dictated names. With commas
 function setupPaint(){
   const box=document.getElementById('setupVoice');if(!box)return;
   const on=!!setupSes,b=document.getElementById('setupBtn'),m=document.getElementById('setupMsg'),out=document.getElementById('setupOut'),lang=voiceLang();
-  b.classList.toggle('on',on);b.textContent=on?(setupSes.stopping?'Stopping…':'● Listening… tap to stop'):'🎤 Say the players';
+  b.classList.toggle('on',on);b.textContent=on?(setupSes.stopping?(setupSes.cloud?'Understanding…':'Stopping…'):'● Listening… tap to stop'):'🎤 Say the players';
   box.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
   const note=on?{text:setupSes.text?'Hearing: “'+setupSes.text+'”':'Listening. Say the names of the players. It stops 2 seconds after you finish, or tap to stop.',kind:''}:(setupNote||{text:'',kind:''});
   m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';
@@ -1710,12 +1783,14 @@ function setupPaint(){
     <div class="vp-bar" style="margin-top:10px"><button class="ghost" id="setupAgainBtn" onclick="setupAgain()">🎤 Say again</button>${v.prev?'<button class="ghost" id="setupUndoBtn" onclick="setupCancel()">Undo names</button>':''}</div>`;}
 function setupTap(){
   if(!voiceSR()||isLive())return;
+  if(setupSes&&setupSes.cloud){const s=setupSes;if(!s.stopping)s.rec.stop();return;}
   if(setupSes){const s=setupSes;if(s.stopping)return;s.stopping=true;try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),VOICE_STOP_MS);setupPaint();return;}
   setupListen();}
 function setupListen(){
   const SR=voiceSR();if(!SR||isLive())return;
   setupStop();if(setupSes)setupEnd(setupSes,true);
   const s={rec:null,text:'',fin:false,err:null,audio:false,done:false};
+  if(cloudOn()){setupSes=s;setupNote=null;setupPend=null;cloudStart(s,setupEnd,setupPaint,cloudPromptSetup);setupPaint();return;}
   s.t0=Date.now();s.log=[];s.nres=0;micFresh();
   const r=new SR();s.rec=r;voiceLastRec=r;micMark(s,'tap');r.lang=voiceLang();r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
   const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),1500);},ms);

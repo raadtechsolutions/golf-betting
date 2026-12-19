@@ -315,15 +315,51 @@
   .drop.over { background:rgba(51,225,255,.12); }
   .vp-q { background:var(--amber-bg); color:var(--amber); }
   #voicePanel td { border-color:var(--line); }
+  /* ===== PREVIEW 17: HUD header, question card, less text ===== */
+  header.hud-head { display:flex; align-items:center; gap:12px; padding:14px 18px; }
+  .hud-mark { width:46px; height:46px; flex:none; filter:drop-shadow(0 0 6px rgba(51,225,255,.6)); }
+  .hud-title { flex:1; min-width:0; }
+  .hud-title h1 { margin:0; font-size:20px; letter-spacing:4px; }
+  header .hud-title p { margin:2px 0 0; font:600 11px var(--hud); letter-spacing:3px; text-transform:uppercase; color:var(--green-800); opacity:.9; }
+  .say-btn { width:42px; height:42px; min-height:0; padding:0; border-radius:50%; background:transparent; border:1.5px solid rgba(51,225,255,.6); box-shadow:none; display:flex; align-items:center; justify-content:center; }
+  .say-btn:hover { background:rgba(51,225,255,.1); }
+  .say-btn svg { width:20px; height:20px; } .say-btn .mute { display:none; } .say-btn.off .waves { display:none; } .say-btn.off .mute { display:inline; } .say-btn.off { opacity:.6; }
+  body.smart .hint:not(.keep), body.smart .type-tip, body.smart .vp-heard, body.smart .live-heard, body.smart .vp-who,
+  body.smart .footer-note, body.smart .mic-log, body.smart #setupHcp, body.smart #setupCount, body.smart .drop span { display:none !important; }
+  body.smart .voice-btn { min-height:64px; border-radius:999px; }
+  .ask-card { margin:10px 0 4px; padding:12px 14px; border:1px solid var(--green-700); border-radius:14px; background:rgba(51,225,255,.08); box-shadow:var(--glow); animation:askIn .25s ease-out; }
+  .ask-who { font:700 26px var(--hud); letter-spacing:2px; color:#fff; text-transform:uppercase; }
+  .ask-what { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; }
+  .ask-what span { font:700 14px var(--hud); letter-spacing:2px; text-transform:uppercase; color:var(--green-700); border:1px solid var(--green-700); border-radius:999px; padding:3px 10px; }
+  .ask-btns, .ask-pars { display:flex; gap:8px; } .ask-btns button, .ask-pars button { flex:1; min-height:44px; }
+  .ask-pars { margin:8px 0; } .ask-pars button { font:700 22px var(--hud); }
+  @keyframes askIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+  .prow.asking { outline:2px solid var(--green-700); box-shadow:0 0 18px rgba(51,225,255,.55); border-radius:12px; }
+  body.smart .live-title b { display:flex; align-items:center; justify-content:center; width:88px; height:88px; margin:0 auto 6px; border-radius:50%; font-size:40px; border:3px solid var(--green-700); box-shadow:0 0 18px rgba(51,225,255,.45), inset 0 0 14px rgba(51,225,255,.2); }
+  body.smart .hole-hcp { display:inline-block; margin-top:6px; font:700 13px var(--hud); letter-spacing:2px; color:var(--green-800); border:1px solid var(--line); border-radius:8px; padding:2px 10px; }
+  .setup-games { font:700 14px var(--hud); letter-spacing:2px; text-transform:uppercase; color:var(--green-800); margin:8px 0 0; }
+  .scanbar { margin-top:10px; } .scanbar button { width:100%; min-height:48px; display:flex; align-items:center; justify-content:center; gap:8px; font-family:var(--hud); letter-spacing:2px; text-transform:uppercase; }
+  .scan-grid { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:4px; margin-top:8px; }
+  .scan-grid div { border:1px solid var(--line); border-radius:6px; text-align:center; padding:2px 0; line-height:1.15; }
+  .scan-grid i { display:block; font-style:normal; font-size:10px; color:var(--ink-soft); } .scan-grid b { display:block; font:700 16px var(--hud); color:#fff; } .scan-grid small { font-size:11px; color:var(--green-800); }
+  .scan-grid div.bad { border-color:var(--amber); background:var(--amber-bg); }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 16 of v17.4 (Preview 15 + birdie, bogey and other score words) · not the group's app yet</div>
-<header>
-  <h1>⛳ Golf Betting</h1>
-  <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 17 of v17.4 (Preview 16 + talk-through setup, scorecard scan, asks only what's missing) · not the group's app yet</div>
+<header class="hud-head">
+  <svg class="hud-mark" viewBox="0 0 64 64" aria-hidden="true">
+    <circle cx="32" cy="32" r="29" fill="none" stroke="#1C4A5E" stroke-width="2"/>
+    <circle cx="32" cy="32" r="29" fill="none" stroke="#33E1FF" stroke-width="2.5" stroke-dasharray="118 64" stroke-linecap="round" transform="rotate(-90 32 32)"/>
+    <circle cx="32" cy="32" r="21" fill="none" stroke="#2A6A82" stroke-width="1" stroke-dasharray="2 4"/>
+    <path d="M32 3v7M32 54v7M3 32h7M54 32h7" stroke="#33E1FF" stroke-width="2" stroke-linecap="round"/>
+    <path d="M29.5 42V20l10 4.2-10 4.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="29.5" cy="43" r="2.4" fill="#33E1FF"/>
+  </svg>
+  <div class="hud-title"><h1>Golf Betting</h1><p>Speak · Score · Settle</p></div>
+  <button class="say-btn" id="sayBtn" type="button" onclick="sayToggle()" aria-pressed="true" aria-label="Spoken questions on"><svg viewBox="0 0 24 24" fill="none" stroke="#33E1FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg></button>
 </header>
 <main>
 
@@ -1332,6 +1368,7 @@ function initials(name){return String(name).trim().split(/\s+/).map(w=>w[0]||'')
 
 function renderLive(){
   const wrap=document.getElementById('liveWrap');if(!wrap)return;
+  document.body.classList.toggle('smart',VOICE_SMART);sayPaint();
   renderSheet();
   voiceSync();
   const[top,rest]=liveShell();
@@ -1339,7 +1376,7 @@ function renderLive(){
     const n=state.players.length;
     top.innerHTML=setupHtml()+`<p class="hint">Who's playing? Names and handicaps here (Robin pairs rotate inside each foursome: players 1–4, 5–8…; the pairings can be changed below). Pick the games in Round setup, then enter each hole as you play — tap a player, set score, putts, tee shot and green, Enter. The money updates after every hole.</p>`;
     renderLiveEditor(true);
-    rest.innerHTML=`<div class="bar" style="margin-top:10px"><button onclick="startLive()">▶ Start round (${n} player${n>1?'s':''})</button></div>`;
+    rest.innerHTML=`<div class="bar" style="margin-top:10px"><button id="startBtn" onclick="startLive()">▶ ${VOICE_SMART?'Start round':'Start round ('+n+' player'+(n>1?'s':'')+')'}</button></div>`;
     setupPaint();
     return;
   }
@@ -1354,7 +1391,7 @@ function renderLive(){
     <button class="nav ghost" onclick="liveGo(${hi-1})" ${hi===0?'disabled':''} aria-label="Previous hole">‹</button>
     <div class="live-title"><b>${h.number}<sup>${ordSuffix(h.number)}</sup></b>
       <div class="parsel">${[3,4,5].map(p=>`<button class="${p===par?'on':''}" onclick="livePar(${p})">Par ${p}</button>`).join('')}</div>
-      ${h.hcp?`<div class="hole-hcp">Hole handicap ${h.hcp}</div>`:''}
+      ${h.hcp?`<div class="hole-hcp">${VOICE_SMART?'HCP':'Hole handicap'} ${h.hcp}</div>`:''}
     </div>
     <button class="nav ghost" onclick="liveGo(${hi+1})" ${hi>=nH-1?'disabled':''} aria-label="Next hole">›</button>
   </div>`;
@@ -1378,7 +1415,7 @@ function renderLive(){
       if(state.ctpWinners[hi]===p.id)bits.push('🎯');
       summary=bits.join(' · ');
     }
-    html+=`<div class="prow ${entered?'done':''}" onclick="openSheet('${p.id}')">
+    html+=`<div class="prow ${entered?'done':''}${VOICE_SMART&&voiceAsk&&voiceAsk.kind==='player'&&voiceAsk.pid===p.id&&voiceAsk.hi===hi?' asking':''}" data-pid="${p.id}" onclick="openSheet('${p.id}')">
       <div class="avatar">${esc(initials(p.name))}</div>
       <div class="pinfo"><div class="pname">${dot}${esc(p.name)} <span class="hcp">[${p.handicap||0}]</span> ${dotsBadge(p.id)}</div>
         <div class="prun"><span class="topar">${toParTxt(run.toPar)}</span> <span class="gross">(${run.gross})</span>${summary?`<span class="psum">${summary}</span>`:''}</div></div>
@@ -1389,7 +1426,7 @@ function renderLive(){
   const missingS=state.players.filter(p=>state.scores[p.id][hi].strokes==null).map(p=>p.name);
   const overDots=state.players.filter(p=>dotsUsed(p.id)>dotsExpected(p.id)).map(p=>`${esc(p.name)} ${dotsUsed(p.id)}/${dotsExpected(p.id)}`);
   const minName=state.players.reduce((a,b)=>((b.handicap||0)<(a.handicap||0)?b:a),state.players[0]);
-  if(overDots.length)html+=`<p class="hint" style="margin:8px 0 0"><span class="pill warn">⚠ Too many dots: ${overDots.join(', ')} — dots are played off ${esc(minName.name)}'s handicap (${minName.handicap||0}), so each player gets handicap − ${minName.handicap||0} for the round. Check the • on the holes already entered.</span></p>`;
+  if(overDots.length)html+=`<p class="hint keep" style="margin:8px 0 0"><span class="pill warn">⚠ Too many dots: ${overDots.join(', ')} — dots are played off ${esc(minName.name)}'s handicap (${minName.handicap||0}), so each player gets handicap − ${minName.handicap||0} for the round. Check the • on the holes already entered.</span></p>`;
   html+=`<div class="holedots">${state.holes.map((x,i)=>`<span class="${holeComplete(i)?'done':''} ${i===hi?'cur':''}" onclick="liveGo(${i})" title="Hole ${x.number}">${x.number}</span>`).join('')}</div>`;
   html+=`<div class="bar">${hi<nH-1?`<button onclick="liveGo(${hi+1})" ${missingS.length?'class="ghost"':''}>Next hole ›</button>`:`<button onclick="endLive()">✓ Finish round</button>`}<button class="ghost small" onclick="endLive()">${hi<nH-1?'End round early':'Finish'}</button></div>`;
   // standings through the last hole played
@@ -1419,12 +1456,12 @@ function renderLive(){
     if(sk.gir)skMsgs.push(`greens skipped on ${sk.gir}`);
     if(sk.putts)skMsgs.push(`putts skipped on ${sk.putts}`);
     if(sk.holes)skMsgs.push(`${sk.holes} hole${sk.holes>1?'s':''} not scored for everyone`);
-    if(G.robin&&skMsgs.length)html+=`<p class="hint" style="margin:6px 0 0"><span class="pill warn">⚠ ${skMsgs.join(' · ')}</span></p>`;
+    if(G.robin&&skMsgs.length)html+=`<p class="hint keep" style="margin:6px 0 0"><span class="pill warn">⚠ ${skMsgs.join(' · ')}</span></p>`;
     html+=`<p class="hint" style="margin:6px 0 0">Medal and CTP money assume the round ended now; Robin is the points so far at $${getBets().robinPerPoint}/pt. Full breakdown and settle-up under Results.</p>`;
   }
   html+='</div>';
   rest.innerHTML=html;
-  voicePaint();
+  voicePaint();smartRecheck();
 }
 function ordSuffix(n){const v=n%100;if(v>=11&&v<=13)return 'th';return['th','st','nd','rd'][n%10]||'th';}
 
@@ -1591,7 +1628,11 @@ function parseVoiceScores(text,players,par){
     const t=tok[i];let g=null;
     if(NONE1.includes(t)||(t==='no'&&tok[i+1]==='one')){let k=skipG(i+(t==='no'?2:1));const f=tgtAt(k);if(f)g={field:f,val:false,only:null,except:[],a:i,b:tgtEnd(k)};}
     else if(ALL1.includes(t)){let k=i+1,exc=[];if(EXC.includes(tok[k])){const r=namesFrom(k+1);exc=r[0];k=r[1];}
-      k=skipG(k);const f=tgtAt(k);if(f){let b=tgtEnd(k),c=skipG(b);if(EXC.includes(tok[c])){const r=namesFrom(c+1);exc=exc.concat(r[0]);b=r[1];}g={field:f,val:true,only:null,except:exc,a:i,b};}}
+      k=skipG(k);
+      {const n=numOf(tok[k]);if(n!=null&&n<=6&&VOICE_PUTT.includes(tok[k+1])){let b=k+2,c=skipG(b); // PREVIEW 17: "everyone two putts (except Mel)"
+        if(EXC.includes(tok[c])){const r=namesFrom(c+1);exc=exc.concat(r[0]);b=r[1];}
+        groups.push({field:'putts',val:n,only:null,except:exc,a:i,b});for(let q=i;q<b;q++)pre.add(q);i=b-1;continue;}}
+      const f=tgtAt(k);if(f){let b=tgtEnd(k),c=skipG(b);if(EXC.includes(tok[c])){const r=namesFrom(c+1);exc=exc.concat(r[0]);b=r[1];}g={field:f,val:true,only:null,except:exc,a:i,b};}}
     else if(ONLY1.includes(t)){const r=namesFrom(i+1);if(r[0].length){const k=skipG(r[1]);const f=tgtAt(k);if(f)g={field:f,val:true,only:r[0],except:[],a:i,b:tgtEnd(k)};}}
     else if(VOICE_MISS.includes(t)){const k=nextAt(i,VOICE_ART);if(k>=0&&PLURAL.includes(tok[k]))g={field:VOICE_FW.includes(tok[k])?'fir':'gir',val:false,only:null,except:[],a:i,b:tgtEnd(k)};}
     if(!g)continue;
@@ -1689,6 +1730,7 @@ function parseVoiceScores(text,players,par){
     mark(L.a,L.b);});
   groups.forEach(g=>{if(g.field==='fir'&&P===3){mark(g.a,g.b);return;}
     Object.keys(scores).forEach(id=>{if(scores[id][g.field]!=null&&said[id]&&said[id][g.field])return;
+      if(g.field==='putts'){if(!g.except.includes(id)&&scores[id].putts==null)scores[id].putts=g.val;return;}
       const v=g.only?g.only.includes(id):(g.except.includes(id)?!g.val:g.val);scores[id][g.field]=v;});
     mark(g.a,g.b);});
   // a skipped small word is only reported when it sits inside text that was not understood
@@ -1720,7 +1762,10 @@ function micFresh(){ // a new tap always lets go of any recognizer still holding
 let CLOUD_STT_URL='https://golf-voice.raadtechsolutions.workers.dev',CLOUD_LOUD=0.015,CLOUD_WAIT_MS=20000;
 function cloudOn(){return !!(CLOUD_STT_URL&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);}
 function cloudNames(){return state.players.map(p=>String(p.name||'').trim()).filter(n=>n&&!/^player \d+$/i.test(n));}
-function cloudPromptSetup(){const n=cloudNames();return voiceLang()==='es-MX'
+function cloudPromptSetup(){const n=cloudNames();
+  if(VOICE_SMART)return voiceLang()==='es-MX'?'Golf, preparar la ronda. Juegos: robin, medalla, más cerca del pin, dólares por punto. Jugadores y hándicap'+(n.length?'. Nombres: '+n.join(', '):'')+'.'
+    :'Golf round setup. Games: robin, medal, closest to the pin, dollars a point. Players and handicaps'+(n.length?'. Names: '+n.join(', '):'')+'.';
+  return voiceLang()==='es-MX'
   ?'Golf. Cada jugador y su hándicap, el nombre y luego un número'+(n.length?'. Nombres: '+n.join(', '):'')+'. Di grabar al terminar.'
   :'Golf. Each player and their handicap, the name then a number'+(n.length?'. Names: '+n.join(', '):'')+'. Say record when you finish.';}
 function cloudPromptScores(){const n=cloudNames(),a=n[0]||'Rod';return voiceLang()==='es-MX'
@@ -1753,11 +1798,11 @@ function voiceEndCut(text,backup){ // [text before the end word, true] or [text,
 // PREVIEW 13: on a quiet piece the recognizer can write back its own instructions ("Golf. Each player
 // and their handicap…") or a stock phrase ("Thank you."). Those sentences are dropped before reading.
 function cloudClean(t){
-  const junk=/(^\s*(or|o)\s*:|say record when|di grabar al|each player and their handicap|the name then a number|cada jugador y su h|el nombre y luego|golf scores for one hole|golf, un hoyo|for example|por ejemplo|^\s*(names|nombres|players|jugadores)\s*:|thank you|thanks for watching|gracias por ver|subt[ií]tulos|subtitles|^\s*(golf|gracias|you|bye)\s*[.!?]?\s*$)/i;
+  const junk=/(^\s*(or|o)\s*:|golf round setup|games: robin|golf, preparar la ronda|juegos: robin|say record when|di grabar al|each player and their handicap|the name then a number|cada jugador y su h|el nombre y luego|golf scores for one hole|golf, un hoyo|for example|por ejemplo|^\s*(names|nombres|players|jugadores)\s*:|thank you|thanks for watching|gracias por ver|subt[ií]tulos|subtitles|^\s*(golf|gracias|you|bye)\s*[.!?]?\s*$)/i;
   return String(t||'').split(/(?<=[.!?])\s+/).filter(x=>x.trim()&&!junk.test(x)).join(' ').trim();}
 function cloudStart(s,endFn,paint,prompt){
   s.cloud=true;s.t0=Date.now();s.log=[];s.nres=0;micFresh();micMark(s,'tap');
-  const endMode=VOICE_END_MODE;s.endMode=endMode;
+  const endMode=VOICE_END_MODE&&!s.short;s.endMode=endMode;
   let stream=null,mr=null,ctx=null,timer=null,cancelled=false,heard=false,alive=false,lastLoud=0,finishing=false,chunks=[],lastHeardAt=Date.now();
   const segs=[]; // one entry per piece sent: {text,done,err}
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -1867,7 +1912,7 @@ function voiceBarHtml(){ // nothing at all when the browser cannot listen: the s
   if(!voiceSR())return '';
   return `<div id="voiceBar"><div class="voicebar"><button class="voice-btn" onclick="voiceTap()">🎤 Speak scores</button>
     <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}')">${t}</button>`).join('')}</div></div>
-    <p class="voice-msg" role="status"></p><div class="mic-meter" style="display:none" aria-hidden="true"><i></i><b></b></div><p class="live-heard" style="display:none"></p>
+    <div id="askSlot"></div><p class="voice-msg" role="status"></p><div class="mic-meter" style="display:none" aria-hidden="true"><i></i><b></b></div><p class="live-heard" style="display:none"></p>
     <div class="typebox"><input id="liveType" type="text" placeholder="Or type: par 4, Rod par one dot, Edu 5" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();liveTyped();}"><button class="ghost" id="liveTypeBtn" onclick="liveTyped()">Read</button></div>
     <p class="type-tip">Tip: tap the box, then the 🎤 key on the iPhone keyboard to dictate.</p><p class="mic-log" style="display:none"></p></div>`;}
 function liveTyped(){ // PREVIEW: typed or keyboard-dictated scores go through the same checks as spoken ones
@@ -1877,16 +1922,19 @@ function voicePaint(){ // updates the bar in place: words arrive several times a
   const bar=document.getElementById('voiceBar');if(!bar)return;
   const on=!!voiceSes,b=bar.querySelector('.voice-btn'),m=bar.querySelector('.voice-msg'),lang=voiceLang();
   {const mm=bar.querySelector('.mic-meter');if(mm&&!on)mm.style.display='none';}
-  b.classList.toggle('on',on);b.textContent=on?(voiceSes.stopping?(voiceSes.cloud?'Understanding…':'Stopping…'):(VOICE_END_MODE?'● Listening… say “record”':'● Listening… tap to stop')):'🎤 Speak scores';
+  b.classList.toggle('on',on);b.textContent=on?(voiceSes.stopping?(voiceSes.cloud?'Understanding…':'Stopping…'):(VOICE_END_MODE&&!voiceSes.short?'● Listening… say “record”':'● Listening…')):(VOICE_SMART&&voiceAsk?'🎤 Answer':'🎤 Speak scores');
+  {const as=bar.querySelector('#askSlot'),ah=askCardHtml();if(as&&as.dataset.h!==ah){as.innerHTML=ah;as.dataset.h=ah;}}
   bar.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
-  const note=on?{text:voiceSes.text?voiceSes.text+(VOICE_END_MODE?' · say “record” when done':''):(VOICE_END_MODE?'Listening. Say the scores for this hole, then say “record” to finish (or tap to stop). Pauses are fine.':'Listening. Say the scores for this hole. It stops 2 seconds after you finish, or tap to stop.'),kind:''}
+  let note=on?{text:voiceSes.text?voiceSes.text+(VOICE_END_MODE?' · say “record” when done':''):(VOICE_END_MODE?'Listening. Say the scores for this hole, then say “record” to finish (or tap to stop). Pauses are fine.':'Listening. Say the scores for this hole. It stops 2 seconds after you finish, or tap to stop.'),kind:''}
     :(voiceNote&&state.live&&voiceNote.hi===state.live.hole?voiceNote:{text:'',kind:''});
+  if(VOICE_SMART&&(on||voiceAsk))note={text:'',kind:''}; // PREVIEW 17: no running transcript; the question card says what is needed
   m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';
   const ml=bar.querySelector('.mic-log');if(ml){const t=on?'':micLogText;ml.textContent=t;ml.style.display=t?'':'none';}
   const lh=bar.querySelector('.live-heard');if(lh){const t=!on&&note.heard?'Heard: “'+note.heard+'”':'';lh.textContent=t;lh.style.display=t?'':'none';}}
 function voiceSync(){ // called on every live render: listening and the panel belong to one hole of a live round
   if(voiceSes&&(!state.live||voiceSes.hi!==state.live.hole||curTab!=='live'))voiceEnd(voiceSes,true);
   if(voicePend&&(!state.live||voicePend.hi!==state.live.hole))voiceClose();
+  if(voiceAsk&&(!state.live||voiceAsk.hi!==state.live.hole))voiceAsk=null;
   if(!state.live)voiceNote=null;}
 function voiceTap(){
   if(!voiceSR()||!isLive())return;
@@ -1902,7 +1950,7 @@ function voiceTap(){
 function voiceListen(){
   const SR=voiceSR();if(!SR||!isLive())return;
   voiceClose();if(voiceSes)voiceEnd(voiceSes,true);
-  const s={hi:state.live.hole,rec:null,text:'',fin:false,err:null,audio:false,done:false};
+  const s={hi:state.live.hole,rec:null,text:'',fin:false,err:null,audio:false,done:false,short:VOICE_SMART&&!!voiceAsk}; // PREVIEW 17: an answer ends on a pause, no end word
   if(cloudOn()){voiceSes=s;voiceNote=null;cloudStart(s,voiceEnd,voicePaint,cloudPromptScores);voicePaint();return;}
   s.t0=Date.now();s.log=[];s.nres=0;micFresh();
   const r=new SR();s.rec=r;voiceLastRec=r;micMark(s,'tap');r.lang=voiceLang();r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
@@ -1912,7 +1960,7 @@ function voiceListen(){
     for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)fin=true;}
     t=voiceJoin(e);s.text=t;clearTimeout(s.idle);
     if(fin)s.fin=true;
-    if(VOICE_END_MODE){const [ct,end]=voiceEndCut(t,fin); // PREVIEW 12: keeps listening until "record"
+    if(VOICE_END_MODE&&!s.short){const [ct,end]=voiceEndCut(t,fin); // PREVIEW 12: keeps listening until "record"
       if(end){s.text=ct;s.fin=true;micMark(s,'end word');clearTimeout(s.idle);s.idle=quiet(0);}
       voicePaint();return;}
     if(t.trim()){s.idle=quiet(VOICE_PAUSE_MS);voicePaint();return;}
@@ -1922,7 +1970,7 @@ function voiceListen(){
   r.onend=()=>{micMark(s,'end');voiceEnd(s);};
   s.noaudio=setTimeout(()=>{if(s.done||s.audio||s.text)return;s.err=s.err||'busy';voiceEnd(s);},VOICE_NOAUDIO_MS); // no sound at all: the microphone is most likely held by a call
   s.watch=setTimeout(()=>{if(!s.text.trim())quiet(0);},VOICE_QUIET_MS); // 10 seconds with no words at all
-  s.max=setTimeout(()=>quiet(0),VOICE_END_MODE?VOICE_END_MAX_MS:VOICE_MAX_MS);
+  s.max=setTimeout(()=>quiet(0),VOICE_END_MODE&&!s.short?VOICE_END_MAX_MS:VOICE_MAX_MS);
   voiceSes=s;voiceNote=null;
   try{r.start();micMark(s,'started');}catch(e){micMark(s,'start refused'); // the previous recognizer is still letting go of the microphone: abort and start again, once
     r.onend=null;try{r.abort();}catch(_){} // an "end" caused by this abort must not close the session before the retry
@@ -1935,6 +1983,7 @@ function voiceEnd(s,drop){
   const t=s.text.trim();
   if(drop||!isLive()||state.live.hole!==s.hi||curTab!=='live'){voicePaint();return;}
   if(t&&(s.fin||!s.err)){voicePaint();voiceHeard(t);return;}
+  if(s.auto){voicePaint();return;} // PREVIEW 17: the question stays on screen; a tap answers it
   // nothing usable: say which, and save nothing
   voiceNote={hi:s.hi,kind:'warn',text:VOICE_ERR[s.err]
     ||(s.err&&s.err!=='no-speech'&&s.err!=='aborted'?'Listening failed ('+s.err+'). Nothing was saved. Try again, or tap the scores in.'
@@ -1946,6 +1995,7 @@ function voiceEnd(s,drop){
 function voiceHeard(text){
   if(!isLive())return;
   voiceClose();if(sheet)closeSheet(); // one editor at a time
+  if(VOICE_SMART){smartHeard(text);return;} // PREVIEW 17
   const hi=state.live.hole,oldPar=state.holes[hi].par,res=parseVoiceScores(text,state.players,oldPar);
   const par=res.holePar!=null?res.holePar:oldPar; // PREVIEW 7: a said par counts for this hole's checks
   // PREVIEW 15: the said par shows at the top of the hole at once (Cancel puts the old one back)
@@ -2055,6 +2105,211 @@ function voiceShowPanel(fresh){ // the slide-up animation only plays when the pa
     v.scroll=true;clearInterval(v.timer);v.timer=null;v.left=null;voiceShowPanel(fresh);}}
 
 
+/* ===================== PREVIEW 17: a smarter, quieter app =====================
+   Talk freely. What is understood goes straight in; only what is missing is asked for, out loud,
+   one thing at a time, and the screen jumps to it. The "what I heard" readouts are not shown. */
+let VOICE_SMART=true; // tests of the older previews set it to false
+let voiceAsk=null;    // on a live hole: {hi,kind:'par'|'player',pid,fields,held,tries}
+let voiceSkip={};     // hole index -> player ids skipped there
+let setupAsk=null;    // before the round: {kind:'players'|'hcp',pid}
+let scanNote=null,scanGrid=false;
+let sayMuted=false;try{sayMuted=localStorage.getItem('gbSayMuted')==='1';}catch(e){}
+const SMART_FIELDS={strokes:['score','golpes'],putts:['putts','putts'],fir:['fairway','fairway'],gir:['green','green']};
+function smartEs(){return voiceLang()==='es-MX';}
+function sayToggle(){sayMuted=!sayMuted;try{localStorage.setItem('gbSayMuted',sayMuted?'1':'0');}catch(e){}if(sayMuted&&window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}sayPaint();}
+function sayPaint(){const b=document.getElementById('sayBtn');if(!b)return;b.classList.toggle('off',sayMuted);b.setAttribute('aria-pressed',String(!sayMuted));b.setAttribute('aria-label',sayMuted?'Spoken questions off':'Spoken questions on');}
+function say(text,then){ // speaks a short line; then() runs only after a real voice finished, so the microphone never hears it
+  const ss=window.speechSynthesis;
+  if(!VOICE_SMART||sayMuted||!ss||typeof window.SpeechSynthesisUtterance==='undefined')return;
+  try{ss.cancel();const u=new window.SpeechSynthesisUtterance(text);u.lang=voiceLang();u.rate=1.05;
+    u.onend=()=>{if(then)setTimeout(then,250);};ss.speak(u);}catch(e){}}
+function smartList(a,es){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+(es?' y ':' and ')+a[a.length-1];}
+// the fields the games being played count on this hole
+function smartWants(hi){const G=getGames(),R=getRobinVars(),f=['strokes'];
+  if(G.robin){if(R.putts)f.push('putts');if(R.fir&&state.holes[hi].par!==3)f.push('fir');if(R.gir)f.push('gir');}
+  return f;}
+function smartMissing(pid,hi){const s=state.scores[pid]&&state.scores[pid][hi];if(!s)return [];
+  if(s.strokes==null&&!s.vx)return smartWants(hi); // nothing entered yet: a "no" left from the empty hole is not an answer
+  return smartWants(hi).filter(f=>s[f]==null);}
+function smartSetPar(hi,n){state.holes[hi].par=n;state.holes[hi].parSet=true;if(n!==3)delete state.ctpWinners[hi];}
+function smartParOf(text){const toks=voiceWords(text).map(voiceNorm);
+  for(const t of toks){const n=/^\d+$/.test(t)?parseInt(t,10):(VOICE_NUM[t]!=null?VOICE_NUM[t]:null);if(n>=3&&n<=6)return n;}
+  return null;}
+const SMART_SKIP_RX=/^\s*(skip|next|pass|siguiente|salta|saltar|paso|no (se|sé)|i don'?t know|don'?t know|ninguno|nothing)\b/i;
+const SMART_YES=['yes','yeah','yep','yup','si','hit','hits','made','sure','correct'],SMART_NO=['no','nope','miss','missed','fallo','nel'];
+function smartHeard(text){
+  const hi=state.live.hole;
+  if(voiceAsk&&voiceAsk.hi!==hi)voiceAsk=null;
+  if(voiceAsk&&voiceAsk.kind==='par'){ // the answer to "what par is this hole?"
+    const n=smartParOf(text);
+    if(n){const held=voiceAsk.held;voiceAsk=null;smartSetPar(hi,n);renderLive();saveLive();if(held){smartHeard(held);return;}smartDone(hi);return;}
+    voiceAsk.tries++;smartAskNow();return;}
+  const ask=voiceAsk&&voiceAsk.kind==='player'?voiceAsk:null;
+  if(ask&&SMART_SKIP_RX.test(String(text))){smartSkip();return;}
+  const oldPar=state.holes[hi].par;
+  let t=String(text),res=parseVoiceScores(t,state.players,oldPar);
+  if(ask&&!Object.keys(res.scores).length){t=pname(ask.pid)+' '+t;res=parseVoiceScores(t,state.players,oldPar);} // "two putts, fairway yes" answers the player asked about
+  if(res.relUsed&&res.holePar==null&&!state.holes[hi].parSet){ // birdie, bogey… need the hole's par first
+    voiceAsk={hi,kind:'par',held:t,tries:0};renderLive();smartAskNow();return;}
+  if(res.holePar!=null)smartSetPar(hi,res.holePar);
+  if(res.holeHcp!=null)state.holes[hi].hcp=res.holeHcp;
+  const par=state.holes[hi].par,heard=state.players.filter(p=>res.scores[p.id]);
+  heard.forEach(p=>{const h=res.scores[p.id],s=state.scores[p.id][hi];
+    if(s.strokes==null&&!s.vx){s.putts=null;s.fir=null;s.gir=null;s.vx=1;} // a hole entered by voice starts empty: nothing is a made-up miss
+    if(h.strokes!=null)s.strokes=h.strokes;
+    if(h.putts!=null)s.putts=h.putts;
+    if(h.fir!=null&&par!==3){s.fir=h.fir;s.firDir=null;}
+    if(par===3)s.fir=null;
+    if(h.gir!=null)s.gir=h.gir;
+    if(h.dots!=null)s.dots=h.dots;
+    else if(state.holes[hi].hcp&&h.strokes!=null){const r=dotsByRule(p.id,hi);if(r!=null)s.dots=r;}
+    ['strokes','putts','dots'].forEach(k=>setFlag(p.id,hi,k,false));});
+  if(ask){ // a bare "yes" / "no" for the fairway and green asked about
+    const s=state.scores[ask.pid][hi],yn=voiceWords(String(text)).map(voiceNorm).filter(x=>SMART_YES.includes(x)||SMART_NO.includes(x));
+    const open=smartMissing(ask.pid,hi).filter(f=>f==='fir'||f==='gir');
+    if(yn.length&&open.length&&!(res.scores[ask.pid]&&(res.scores[ask.pid].fir!=null||res.scores[ask.pid].gir!=null)))
+      open.forEach((f,i)=>{const w=yn[Math.min(i,yn.length-1)];s[f]=SMART_YES.includes(w);});}
+  const scoring=heard.some(p=>res.scores[p.id].strokes!=null)||!!ask||state.players.some(p=>state.scores[p.id][hi].strokes!=null);
+  renderResults();renderScorecard();renderCtp();saveLive();
+  if(!heard.length&&!ask&&res.holePar==null&&res.holeHcp==null){
+    voiceNote={hi,kind:'warn',text:smartEs()?'No entendí. Otra vez.':'Didn’t catch that. Try again.'};voicePaint();say(voiceNote.text);return;}
+  if(!scoring){voiceNote={hi,kind:'ok',text:'✓ Par '+par+(state.holes[hi].hcp?' · HCP '+state.holes[hi].hcp:'')};voicePaint();return;}
+  smartNext(hi,ask);}
+function smartNext(hi,prev){ // the next thing missing on this hole, in round order
+  const skip=voiceSkip[hi]||[];
+  const p=state.players.find(p=>!skip.includes(p.id)&&smartMissing(p.id,hi).length);
+  if(!p){voiceAsk=null;smartDone(hi);return;}
+  const fields=smartMissing(p.id,hi);
+  let tries=0;
+  if(prev&&prev.pid===p.id){tries=prev.tries+1;
+    if(tries>=2&&fields.join()===prev.fields.join()){voiceSkip[hi]=skip.concat(p.id);smartNext(hi,null);return;}}
+  voiceAsk={hi,kind:'player',pid:p.id,fields,tries};
+  renderLive();smartAskNow();
+  const row=document.querySelector('.prow[data-pid="'+p.id+'"]');if(row&&row.scrollIntoView)row.scrollIntoView({behavior:'smooth',block:'center'});}
+function smartQuestion(){const a=voiceAsk,es=smartEs();if(!a)return '';
+  if(a.kind==='par')return es?'¿De qué par es este hoyo?':'What par is this hole?';
+  const nm=pname(a.pid),w=a.fields.map(f=>SMART_FIELDS[f][es?1:0]);
+  return (a.tries?(es?'Otra vez. ':'Once more. '):'')+nm+', '+smartList(w,es)+'?';}
+function smartAskNow(){voicePaint();say(smartQuestion(),()=>{if(voiceAsk&&isLive()&&!voiceSes&&voiceSR()){voiceListen();if(voiceSes)voiceSes.auto=true;}});}
+function smartSkip(){const a=voiceAsk;if(!a)return;const hi=a.hi;
+  if(a.kind==='par'){voiceAsk=null;voiceNote=null;renderLive();return;}
+  voiceSkip[hi]=(voiceSkip[hi]||[]).concat(a.pid);smartNext(hi,null);}
+function smartAnswerPar(n){const a=voiceAsk;if(!a||a.kind!=='par')return;if(voiceSes)voiceEnd(voiceSes,true);smartHeard(String(n));}
+function smartDone(hi){voiceAsk=null;
+  const all=state.players.every(p=>state.scores[p.id][hi].strokes!=null);
+  voiceNote={hi,kind:'ok',text:all?'✓ '+(smartEs()?'Hoyo ':'Hole ')+state.holes[hi].number+(smartEs()?' guardado':' saved'):'✓ '+(smartEs()?'Guardado':'Saved')};
+  renderLive();say(voiceNote.text.replace('✓ ',''));}
+function askCardHtml(){const a=voiceAsk;if(!VOICE_SMART||!a||!state.live||a.hi!==state.live.hole)return '';
+  if(a.kind==='par')return `<div class="ask-card" id="askCard"><div class="ask-who">PAR?</div>
+    <div class="ask-pars">${[3,4,5].map(n=>`<button onclick="smartAnswerPar(${n})">${n}</button>`).join('')}</div>
+    <div class="ask-btns"><button class="ghost" onclick="smartSkip()">${smartEs()?'Cancelar':'Cancel'}</button></div></div>`;
+  const es=smartEs();
+  return `<div class="ask-card" id="askCard"><div class="ask-who">${esc(pname(a.pid))}</div>
+    <div class="ask-what">${a.fields.map(f=>`<span>${SMART_FIELDS[f][es?1:0]}</span>`).join('')}</div>
+    <div class="ask-btns"><button class="ghost" id="askTap" onclick="openSheet('${a.pid}')">${es?'Tocar':'Tap it in'}</button><button class="ghost" id="askSkip" onclick="smartSkip()">${es?'Saltar':'Skip'}</button></div></div>`;}
+function smartRecheck(){ // a tap on the sheet can fill what was asked: move on to the next gap
+  const a=voiceAsk;if(!a||!state.live||a.kind!=='player'||a.hi!==state.live.hole)return;
+  if(!smartMissing(a.pid,a.hi).length)setTimeout(()=>{if(voiceAsk===a)smartNext(a.hi,null);},0);}
+
+/* ---- PREVIEW 17: setup by talking freely: games, bets, players and handicaps in any order ---- */
+const SMART_NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,fifteen:15,twenty:20,'twenty five':25,thirty:30,forty:40,fifty:50,hundred:100,
+  un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,quince:15,veinte:20,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,cien:100,half:0.5,'a half':0.5,medio:0.5};
+const SN='(\\d+(?:[.,]\\d+)?|twenty five|a half|'+Object.keys(SMART_NUM).filter(k=>!k.includes(' ')).sort((a,b)=>b.length-a.length).join('|')+')';
+const S_CUR='(?:dollars?|bucks|pesos|d[oó]lar(?:es)?|usd|cad)';
+const S_ROBIN='(?:round[\\s-]?robin|robin|robbin|robben|robyn|robins)';
+const S_MEDAL='(?:medal|medals|medalla|medallas|stroke[\\s-]?play)';
+const S_CTP='(?:closest to (?:the )?pin|closest|ctp|c\\.?t\\.?p\\.?|(?:el )?m[aá]s cerca(?: (?:de la|del) (?:pin|hoyo|bandera))?)';
+function smartNumVal(s){s=String(s).toLowerCase().replace(',','.');return /^\d/.test(s)?parseFloat(s):SMART_NUM[s];}
+function smartSetupOptions(text){
+  let s=String(text||'').replace(/[’‘]/g,"'");const o={games:null,on:new Set(),off:new Set(),bets:{},scan:false,start:false,all:false,exact:false};
+  const cut=(rx,fn)=>{s=s.replace(rx,(...m)=>{const r=fn?fn(m):'';return ' '+(r||'')+' ';});};
+  // bets first, so their numbers never become handicaps
+  cut(new RegExp('(?:\\$\\s*)?'+SN+'\\s*'+S_CUR+'?\\s*(?:a|per|por|each|every|el|cada)\\s+(?:point|punto)s?\\b','giu'),m=>{const v=smartNumVal(m[1]);if(v!=null&&v<=100){o.bets.robin=v;o.on.add('robin');}});
+  cut(new RegExp('\\b(?:a|one|un)\\s+'+S_CUR.replace('s?','')+'\\s+(?:a|per|por|el)\\s+(?:point|punto)s?\\b','giu'),()=>{o.bets.robin=1;o.on.add('robin');});
+  [['medal',S_MEDAL],['ctp',S_CTP]].forEach(([g,W])=>{
+    cut(new RegExp('\\b'+W+'\\s*(?:bet|apuesta)?\\s*(?:is|at|for|of|de|a|en|por|:|=)?\\s*(?:\\$\\s*)?'+SN+'(?!\\s*(?:players?|jugadores?|people|guys|holes?|hoyos?))\\s*'+S_CUR+'?(?:\\s*(?:each|a head|per player|por persona|cada uno))?','giu'),m=>{const v=smartNumVal(m[1]);if(v!=null&&v<=1000){o.bets[g]=v;o.on.add(g);}});
+    cut(new RegExp('(?:\\$\\s*)?'+SN+'\\s*'+S_CUR+'\\s*(?:each\\s*)?(?:for|on|a|de|en|para|por|al|in)?\\s*(?:the\\s+|la\\s+|el\\s+)?'+W+'\\b','giu'),m=>{const v=smartNumVal(m[1]);if(v!=null&&v<=1000){o.bets[g]=v;o.on.add(g);}});});
+  const GW=[['robin',S_ROBIN],['medal',S_MEDAL],['ctp',S_CTP]];
+  GW.forEach(([g,W])=>cut(new RegExp('\\b(?:no|not|without|skip|sin|except|excepto|menos|but)\\s+(?:the\\s+|el\\s+|la\\s+)?'+W+'\\b','giu'),()=>{o.off.add(g);}));
+  cut(/\b(?:all (?:the |three )?games|every game|everything|todos los juegos|todo)\b/giu,()=>{o.all=true;});
+  GW.forEach(([g,W])=>cut(new RegExp('\\b'+W+'\\b','giu'),()=>{o.on.add(g);}));
+  if(/\b(?:only|just|solo|solamente|nom[aá]s|playing|play|jugamos|jugando|vamos a jugar)\b/iu.test(s))o.exact=true;
+  cut(/\b(?:maybe |and |y )?(?:scan|escane\w*|lee|read)\s+(?:the |la |el )?(?:course(?:'s)? |del campo )?(?:score ?card|card|tarjeta)(?: of the course| del campo)?(?: so you (?:can )?know[^.,]*)?/giu,()=>{o.scan=true;});
+  cut(/\b(?:score ?card|tarjeta)\b/giu,()=>{o.scan=true;});
+  cut(/\b(?:start(?:ing)? the round|let'?s (?:go|play|start)|empez(?:ar|amos)|vamos ya|arranca(?:mos)?)\b/giu,()=>{o.start=true;});
+  cut(/\b(?:we(?:'| a)?re|we are|we're|are we|estamos|i'?m|only|just|solo|solamente|nom[aá]s|playing|play|jugamos|jugando|vamos a jugar|games?|juegos?|bets?|apuestas?|today|hoy|course|campo|also|tambi[eé]n|maybe|quiz[aá]s|so you can know[^.,]*)\b/giu);
+  if(o.all){o.games={robin:true,medal:true,ctp:true};}
+  if(o.on.size||o.off.size||o.all){const cur=getGames(),g={...cur};
+    if(o.exact&&o.on.size){g.robin=o.on.has('robin');g.medal=o.on.has('medal');g.ctp=o.on.has('ctp');}
+    else o.on.forEach(k=>{g[k]=true;});
+    o.off.forEach(k=>{g[k]=false;});if(o.all)Object.assign(g,{robin:true,medal:true,ctp:true});o.games=g;}
+  o.rest=s.replace(/\s+([,.;:!?])/g,'$1').replace(/^[\s,.;:!?-]+|[\s,;:-]+$/g,'').replace(/\s{2,}/g,' ').trim();
+  return o;}
+function smartApplyOptions(o){
+  if(o.games){document.getElementById('g-robin').checked=o.games.robin;document.getElementById('g-medal').checked=o.games.medal;document.getElementById('g-ctp').checked=o.games.ctp;onGamesChange();}
+  if(o.bets.robin!=null)document.getElementById('betRobin').value=o.bets.robin;
+  if(o.bets.medal!=null)document.getElementById('betMedal').value=o.bets.medal;
+  if(o.bets.ctp!=null)document.getElementById('betCtp').value=o.bets.ctp;
+  if(Object.keys(o.bets).length)renderResults();}
+function smartHasPeople(t){if(!t||!/[\p{L}\p{N}]/u.test(t))return false;const r=parseVoiceSetup(t);return r.names.length>0||!!parseVoiceHcpList(t);}
+function smartSetup(text,typed){
+  if(setupAsk&&setupAsk.kind==='hcp'){const p=state.players.find(x=>x.id===setupAsk.pid),L=parseVoiceHcpList(text);
+    if(p&&L&&L.length===1){p.handicap=L[0];p.hcpMissing=false;setupAsk=null;setupPend=null;refresh(['players','scorecard','pairings','ctp','results']);smartSetupNext({});return;}}
+  const o=smartSetupOptions(text);smartApplyOptions(o);
+  if(smartHasPeople(o.rest)){if(typed&&o.rest.includes(','))setupTypedText(o.rest);else setupShow(o.rest);}
+  smartSetupNext(o);}
+function smartSetupNext(o){
+  const named=setupNamed(),es=smartEs();let q='',kind='ok';
+  if(!named.length){setupAsk={kind:'players'};q=es?'¿Quién juega?':'Who’s playing?';kind='';}
+  else{const p=named.find(p=>p.hcpMissing);
+    if(p){setupAsk={kind:'hcp',pid:p.id};q=es?'¿Hándicap de '+p.name+'?':p.name+'’s handicap?';kind='';}
+    else{setupAsk=null;const card=state.holes.some(h=>h.hcp);
+      q=card?(es?'Listo. Toca Empezar.':'Ready. Tap Start.'):(es?'Listo. Escanea la tarjeta o toca Empezar.':'Ready. Scan the scorecard, or tap Start.');
+      if(o&&o.scan&&!card)q=es?'Toca Escanear para tomar la foto de la tarjeta.':'Tap Scan to photograph the scorecard.';}}
+  setupNote={kind,text:q};setupPaint();
+  if(o&&o.start&&!setupAsk){startLive();return;}
+  say(q,()=>{if(setupAsk&&!isLive()&&!setupSes&&voiceSR()){setupListen();if(setupSes)setupSes.auto=true;}});}
+function smartGamesLine(){const g=getGames(),b=getBets(),out=[];
+  if(g.robin)out.push('Robin $'+b.robinPerPoint+'/pt');if(g.medal)out.push('Medal $'+b.medalPerPlayer);if(g.ctp)out.push('CTP $'+b.ctpPerPlayer);
+  return out.length?out.join(' · '):'No games';}
+
+/* ---- PREVIEW 17: read the course scorecard from a photo (pars and hole handicaps) ---- */
+async function scanShrink(file){ // a phone photo is several MB: send a 1600 px JPEG instead
+  const url=URL.createObjectURL(file);
+  try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url;});
+    const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.85));}finally{URL.revokeObjectURL(url);}}
+async function scanCard(file){
+  if(!file)return;const es=smartEs();
+  scanNote={kind:'',text:es?'Leyendo la tarjeta…':'Reading the scorecard…'};scanGrid=false;setupPaint();
+  try{const body=await scanShrink(file);
+    const r=await fetch(CLOUD_STT_URL.replace(/\/$/,'')+'/scan',{method:'POST',headers:{'Content-Type':'image/jpeg'},body});
+    let j=null;try{j=await r.json();}catch(e){}
+    if(!j||!(j.holes||j.par||j.pars))throw new Error(r.ok||(j&&'text' in j)?'off':'fail');
+    const n=scanApply(j);
+    if(!n.pars&&!n.hcps)throw new Error('none');
+    scanGrid=true;
+    scanNote={kind:n.ok?'ok':'warn',text:(n.ok?'✓ ':'')+(es?n.pars+' pares y '+n.hcps+' hándicaps leídos':n.pars+' pars and '+n.hcps+' hole handicaps read')+(n.ok?'':(es?'. Revisa los marcados.':'. Check the marked holes.'))};
+    say(scanNote.text.replace('✓ ',''));}
+  catch(e){const m=String(e&&e.message);
+    scanNote={kind:'warn',text:m==='off'?(es?'La lectura de tarjetas aún no está activada.':'Scorecard reading isn’t switched on yet.'):m==='none'?(es?'No pude leer la tarjeta. Otra foto, más de cerca.':'Couldn’t read the card. Try a closer, flatter photo.'):(es?'Sin conexión. Inténtalo otra vez.':'No connection. Try again.')};}
+  setupPaint();refresh(['scorecard','results']);}
+function scanApply(j){ // {holes:[{hole,par,hcp}]} or {par:[…],hcp:[…]}; only sensible values are used
+  let rows=Array.isArray(j.holes)?j.holes:null;
+  if(!rows){const P=j.par||j.pars||[],H=j.hcp||j.handicap||j.handicaps||j.si||[];rows=P.map((p,i)=>({hole:i+1,par:p,hcp:H[i]}));}
+  const N=state.holes.length,bad=new Set();let pars=0,hcps=0;
+  const hs=[];
+  rows.forEach((r,i)=>{const k=(parseInt(r&&r.hole,10)||i+1)-1;if(k<0||k>=N)return;
+    const p=parseInt(r.par,10),h=parseInt(r.hcp!=null?r.hcp:(r.handicap!=null?r.handicap:r.si),10);
+    if(p>=3&&p<=6){state.holes[k].par=p;state.holes[k].parSet=true;if(p!==3)delete state.ctpWinners[k];pars++;}else bad.add(k);
+    if(h>=1&&h<=18){state.holes[k].hcp=h;hcps++;hs.push(h);}else bad.add(k);});
+  const dup=hs.length!==new Set(hs).size;
+  state.holes.forEach((x,k)=>{x.scanBad=bad.has(k)||undefined;});
+  return {pars,hcps,ok:pars===N&&hcps===N&&!dup&&!bad.size,dup};}
+function scanGridHtml(){if(!scanGrid)return '';
+  return `<div class="scan-grid" id="scanGrid">${state.holes.map(h=>`<div class="${h.scanBad?'bad':''}"><i>${h.number}</i><b>${h.par||'–'}</b><small>${h.hcp||'–'}</small></div>`).join('')}</div>`;}
+
 /* ---- PREVIEW: say the players before the round starts (same rules as voice-test.html) ---- */
 const SETUP_SKIP=new Set(['players','player','jugadores','jugador','people','personas','guys','golfers','are','is','its','it','the','names','name','nombres','nombre','son','somos','we','have','tenemos','and','y','e','with','con','of','de','today','hoy','set','up','round','ronda','for','para','playing','play','juegan','jugamos','juega','they','es','el','la','los','las','a','an','our','nuestros','nuestras','there','hay','be','will','van','jugar','ok','okay','so','then','pues','este','um','uh',
   'hi','hello','hey','yes','yeah','no','now','let','lets','s','go','start','begin','i','me','my','you','your','this','that','what','first','hole','please','add','called','named','but','just','like','was','eh','mm','hmm','test','testing',
@@ -2121,6 +2376,7 @@ function parseVoiceSetup(text){
   return {count,names,hcps,problems};}
 let setupSes=null,setupPend=null,setupNote=null;
 function setupHtml(){
+  if(VOICE_SMART)return setupHtmlSmart();
   if(!voiceSR())return '';
   return `<div id="setupVoice" class="setupvoice">
     <p class="hint"><b>Who's playing?</b> Tap the microphone and say each player's name and handicap, for example “Rod 12, Jon 18, Max 9, Leo 20”. Or say the names first and the handicaps in a second message (“12, 18, 9, 20”, or “Jon 16” to fix one). They go into the boxes below, where you can fix, remove or add any. Nothing starts until you tap ▶ Start round.</p>
@@ -2129,9 +2385,23 @@ function setupHtml(){
     <p class="voice-msg" id="setupMsg" role="status"></p><div class="mic-meter" style="display:none" aria-hidden="true"><i></i><b></b></div><div class="setup-out" id="setupOut"></div>
     <div class="typebox"><input id="setupType" type="text" placeholder="Or type: Rod 12, Edu 18, Parce 9, Emmanuel 20" autocomplete="off" autocapitalize="words" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();setupTyped();}"><button class="ghost" id="setupTypeBtn" onclick="setupTyped()">Use names</button></div>
     <p class="type-tip">Tip: tap the box, then the 🎤 key on the iPhone keyboard to dictate.</p><p class="mic-log" id="setupLog" style="display:none"></p></div>`;}
+function setupHtmlSmart(){ // PREVIEW 17: one microphone for the whole setup, the scorecard scan, and a box to type
+  const sr=!!voiceSR();
+  return `<div id="setupVoice" class="setupvoice">
+    ${sr?`<div class="voicebar"><button class="voice-btn" id="setupBtn" onclick="setupTap()">🎤 Set up by voice</button>
+    <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}');setupPaint()">${t}</button>`).join('')}</div></div>`:''}
+    <p class="voice-msg" id="setupMsg" role="status"></p><div class="mic-meter" style="display:none" aria-hidden="true"><i></i><b></b></div>
+    <div class="scanbar"><button class="ghost" id="scanBtn" onclick="document.getElementById('scanFile').click()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><rect x="7.5" y="8.5" width="9" height="7" rx="1"/></svg>Scan scorecard</button>
+    <input type="file" id="scanFile" accept="image/*" capture="environment" style="display:none" onchange="scanCard(this.files[0]);this.value=''"></div>
+    <div class="setup-out" id="setupOut"></div>
+    <div class="typebox"><input id="setupType" type="text" placeholder="Or type: only robin, $2 a point, Rod 12, Edu 18" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();setupTyped();}"><button class="ghost" id="setupTypeBtn" onclick="setupTyped()">Go</button></div>
+    <p class="mic-log" id="setupLog" style="display:none"></p></div>`;}
 function setupTyped(){ // PREVIEW: typed or keyboard-dictated names. With commas, each piece is one name (so "Juan Carlos" stays whole)
   const i=document.getElementById('setupType');const t=(i&&i.value||'').trim();if(!t||isLive())return;
   if(setupSes)setupEnd(setupSes,true);setupNote=null;i.value='';i.blur();
+  if(VOICE_SMART){smartSetup(t,true);return;}
+  setupTypedText(t);}
+function setupTypedText(t){
   const parts=t.includes(',')?t.split(/,|\s+and\s+|\s+y\s+|\s+&\s+/i).map(x=>x.trim().replace(/^(and|y)\s+/i,'')).filter(x=>x&&!/^\d+$/.test(x)):null;
   if(!parts||!parts.length){setupShow(t,null);return;}
   // PREVIEW 8: "Rod 12" in a piece is the name and its handicap
@@ -2144,12 +2414,15 @@ function setupPaint(){
   const box=document.getElementById('setupVoice');if(!box)return;
   const on=!!setupSes,b=document.getElementById('setupBtn'),m=document.getElementById('setupMsg'),out=document.getElementById('setupOut'),lang=voiceLang();
   {const mm=box.querySelector('.mic-meter');if(mm&&!on)mm.style.display='none';}
-  b.classList.toggle('on',on);b.textContent=on?(setupSes.stopping?(setupSes.cloud?'Understanding…':'Stopping…'):(VOICE_END_MODE?'● Listening… say “record”':'● Listening… tap to stop')):'🎤 Say the players';
+  if(b){b.classList.toggle('on',on);b.textContent=on?(setupSes.stopping?(setupSes.cloud?'Understanding…':'Stopping…'):(VOICE_END_MODE&&!setupSes.short?'● Listening… say “record”':'● Listening…')):(VOICE_SMART?(setupAsk?'🎤 Answer':'🎤 Set up by voice'):'🎤 Say the players');}
   box.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
-  const note=on?{text:setupSes.text?'Hearing: “'+setupSes.text+'”'+(VOICE_END_MODE?' · say “record” when done':''):(VOICE_END_MODE?'Listening. Say the players, then say “record” to finish (or tap to stop). Pauses are fine.':'Listening. Say the names of the players. It stops 2 seconds after you finish, or tap to stop.'),kind:''}:(setupNote||{text:'',kind:''});
+  const note=on&&VOICE_SMART?{text:'',kind:''}:on?{text:setupSes.text?'Hearing: “'+setupSes.text+'”'+(VOICE_END_MODE?' · say “record” when done':''):(VOICE_END_MODE?'Listening. Say the players, then say “record” to finish (or tap to stop). Pauses are fine.':'Listening. Say the names of the players. It stops 2 seconds after you finish, or tap to stop.'),kind:''}:(setupNote||{text:'',kind:''});
   m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';
   const lg=document.getElementById('setupLog');if(lg){const t=on?'':micLogText;lg.textContent=t;lg.style.display=t?'':'none';}
   const v=setupPend;
+  if(VOICE_SMART){ // PREVIEW 17: the games and bets in one line, the scan result, and a way back
+    out.innerHTML=`<p class="setup-games" id="setupGames">${esc(smartGamesLine())}</p>`+(scanNote?`<p class="voice-msg ${scanNote.kind}" id="scanMsg">${esc(scanNote.text)}</p>`:'')+scanGridHtml()
+      +(v&&v.prev?'<div class="vp-bar" style="margin-top:8px"><button class="ghost" id="setupUndoBtn" onclick="setupCancel()">Undo</button></div>':'');return;}
   if(!v){out.innerHTML='';return;}
   const hs=(v.r.hcps||[]).some(x=>x!=null)?`<p class="setup-hcp" id="setupHcp">Handicaps: ${v.r.names.map((n,i)=>esc(n)+' '+(v.r.hcps[i]!=null?'<b>'+(v.r.hcps[i]<0?'+'+(-v.r.hcps[i]):v.r.hcps[i])+'</b>':'<span class="vp-q">not heard</span>')).join(' · ')}</p>`:'';
   const pc=`<p class="setup-hcp" id="setupCount"><b>${state.players.length} player${state.players.length===1?'':'s'}:</b> ${state.players.map(p=>esc(p.name)).join(', ')}</p>`;
@@ -2161,11 +2434,11 @@ function setupTap(){
   if(setupSes&&setupSes.cloud){const s=setupSes;if(!s.stopping)s.rec.stop();return;}
   if(setupSes){const s=setupSes;if(s.stopping)return;s.stopping=true;try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),VOICE_STOP_MS);setupPaint();return;}
   setupListen();}
-function setupListen(){
+function setupListen(){ // PREVIEW 17 (setupAsk): an automatic listen after a spoken question
   const SR=voiceSR();if(!SR||isLive())return;
   setupStop();if(setupSes)setupEnd(setupSes,true);
-  const s={rec:null,text:'',fin:false,err:null,audio:false,done:false};
-  if(cloudOn()){setupSes=s;setupNote=null;setupPend=null;cloudStart(s,setupEnd,setupPaint,cloudPromptSetup);setupPaint();return;}
+  const s={rec:null,text:'',fin:false,err:null,audio:false,done:false,short:VOICE_SMART&&!!setupAsk};
+  if(cloudOn()){setupSes=s;if(!VOICE_SMART)setupNote=null;setupPend=null;cloudStart(s,setupEnd,setupPaint,cloudPromptSetup);setupPaint();return;}
   s.t0=Date.now();s.log=[];s.nres=0;micFresh();
   const r=new SR();s.rec=r;voiceLastRec=r;micMark(s,'tap');r.lang=voiceLang();r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
   const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),1500);},ms);
@@ -2174,7 +2447,7 @@ function setupListen(){
     for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)fin=true;}
     t=voiceJoin(e);s.text=t;clearTimeout(s.idle);
     if(fin)s.fin=true;
-    if(VOICE_END_MODE){const [ct,end]=voiceEndCut(t,fin); // PREVIEW 12: keeps listening until "record"
+    if(VOICE_END_MODE&&!s.short){const [ct,end]=voiceEndCut(t,fin); // PREVIEW 12: keeps listening until "record"
       if(end){s.text=ct;s.fin=true;micMark(s,'end word');clearTimeout(s.idle);s.idle=quiet(0);}
       setupPaint();return;}
     if(t.trim()){s.idle=quiet(VOICE_PAUSE_MS);setupPaint();return;}
@@ -2184,7 +2457,7 @@ function setupListen(){
   r.onend=()=>{micMark(s,'end');setupEnd(s);};
   s.noaudio=setTimeout(()=>{if(s.done||s.audio||s.text)return;s.err=s.err||'busy';setupEnd(s);},VOICE_NOAUDIO_MS); // no sound at all: the microphone is most likely held by a call
   s.watch=setTimeout(()=>{if(!s.text.trim())quiet(0);},VOICE_QUIET_MS);
-  s.max=setTimeout(()=>quiet(0),VOICE_END_MODE?VOICE_END_MAX_MS:VOICE_MAX_MS);
+  s.max=setTimeout(()=>quiet(0),VOICE_END_MODE&&!s.short?VOICE_END_MAX_MS:VOICE_MAX_MS);
   setupSes=s;setupNote=null;setupPend=null;
   try{r.start();micMark(s,'started');}catch(e){micMark(s,'start refused');
     r.onend=null;try{r.abort();}catch(_){}
@@ -2196,7 +2469,8 @@ function setupEnd(s,drop){
   if(setupSes===s)setupSes=null;
   if(drop||isLive()){setupPaint();return;}
   const t=s.text.trim();
-  if(t&&(s.fin||!s.err)){setupShow(t);return;}
+  if(t&&(s.fin||!s.err)){if(VOICE_SMART)smartSetup(t);else setupShow(t);return;}
+  if(s.auto){setupPaint();return;}
   setupNote={kind:'warn',text:(VOICE_ERR[s.err]
     ||(s.err&&s.err!=='no-speech'&&s.err!=='aborted'?'Listening failed ('+s.err+'). Try again, or type the names below.'
     :(s.audio||s.err==='no-speech'?'The microphone was on but no words came through. Speak closer to the phone and tap again.'
@@ -2258,7 +2532,7 @@ function setupFill(names,hcps){
   state.players=names.map((n,i)=>{const m=old.find(p=>voiceNorm(p.name)===voiceNorm(n)&&!taken.has(p.id));
     const h=hcps&&hcps[i]!=null?hcps[i]:null; // PREVIEW 8: a said handicap; none said keeps the one already there
     if(m){taken.add(m.id);return h!=null?{...m,name:n,handicap:h,hcpMissing:false}:{...m,name:n};}
-    return {id:'p'+state.nextId++,name:n,handicap:h!=null?h:0};});
+    return {id:'p'+state.nextId++,name:n,handicap:h!=null?h:0,hcpMissing:VOICE_SMART&&h==null};});
   Object.keys(state.ctpWinners||{}).forEach(k=>{if(!state.players.find(p=>p.id===state.ctpWinners[k]))delete state.ctpWinners[k];});
   customPairs=false;
   refresh(['players','scorecard','pairings','ctp','results']);}

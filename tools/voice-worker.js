@@ -1,9 +1,39 @@
 // Golf betting voice recognizer: a Cloudflare Worker that turns a short recording into text with
-// Whisper (Workers AI). Paste this whole file into a Worker, add a Workers AI binding named AI, deploy.
+// Whisper (Workers AI), and (Preview 17) reads a photo of a course scorecard at /scan.
+// Paste this whole file into a Worker, add a Workers AI binding named AI, deploy.
 // It answers only the golf app's own pages, keeps nothing, and needs no keys or passwords.
+// Both run inside the Workers AI free daily allowance; on the free plan a day over it simply fails.
 const APP = 'https://raadtechsolutions.github.io';
 const MODEL = '@cf/openai/whisper-large-v3-turbo';
 const MAX_BYTES = 4000000; // about 2 minutes of audio; a hole takes a few seconds
+const VISION = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/google/gemma-3-12b-it'];
+const MAX_IMAGE = 3000000; // the app sends a 1600 px JPEG
+const SCAN_PROMPT = 'This photo is a golf course scorecard. Read the PAR row and the HANDICAP row ' +
+  '(also called HCP, HDCP, Stroke Index, S.I., or Ventaja) for holes 1 to 18. If there are several handicap rows, use the men\'s. ' +
+  'Answer with JSON only, no other words: {"holes":[{"hole":1,"par":4,"hcp":7}]} with one entry per hole. ' +
+  'Use null for any value you cannot read clearly. Never guess.';
+
+async function scan(request, env, cors) {
+  const img = new Uint8Array(await request.arrayBuffer());
+  if (!img.length || img.length > MAX_IMAGE) return Response.json({ error: 'size' }, { status: 413, headers: cors });
+  let bin = '';
+  for (let i = 0; i < img.length; i += 0x8000) bin += String.fromCharCode(...img.subarray(i, i + 0x8000));
+  const url = 'data:image/jpeg;base64,' + btoa(bin);
+  let last = 'no model answered';
+  for (const model of VISION) {
+    try {
+      const out = await env.AI.run(model, {
+        messages: [{ role: 'user', content: [{ type: 'text', text: SCAN_PROMPT }, { type: 'image_url', image_url: { url } }] }],
+        max_tokens: 1200, temperature: 0,
+      });
+      const r = out && out.response;
+      const data = typeof r === 'object' && r ? r : JSON.parse(String(r || '').slice(String(r || '').indexOf('{'), String(r || '').lastIndexOf('}') + 1));
+      if (data && Array.isArray(data.holes)) return Response.json({ holes: data.holes.slice(0, 18) }, { headers: cors });
+      last = 'no holes in the answer';
+    } catch (e) { last = String((e && e.message) || e).slice(0, 200); }
+  }
+  return Response.json({ error: last }, { status: 502, headers: cors });
+}
 
 export default {
   async fetch(request, env) {
@@ -17,6 +47,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (origin !== APP) return new Response('This address only answers the golf app.', { status: 403, headers: cors });
     if (request.method !== 'POST') return new Response('Send audio with POST.', { status: 405, headers: cors });
+    if (new URL(request.url).pathname === '/scan') return scan(request, env, cors);
     const audio = new Uint8Array(await request.arrayBuffer());
     if (!audio.length || audio.length > MAX_BYTES) return Response.json({ error: 'size' }, { status: 413, headers: cors });
     let bin = '';

@@ -248,7 +248,7 @@
 </style>
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 9 of v17.4 (microphone + say the players and handicaps + Cloudflare recognizer + say the par, hole handicap and dots + dots by hole handicap) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 9 of v17.4 (microphone + say the players and handicaps + Cloudflare recognizer + say the par, hole handicap and dots + dots by hole handicap + fairways and greens) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -1383,7 +1383,7 @@ const VOICE_NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,
   for:4,fore:4,to:2,too:2,won:1,ate:8,tree:3,free:3,sex:6,sinco:5,sinko:5};
 const VOICE_PUTT=['putt','putts','put','puts','pat','pats']; // speech recognition spells it several ways
 const VOICE_MISS=['missed','miss','no','fallo','sin'];       // compared without accents, so "falló" is covered
-const VOICE_FW=['fairway','calle'],VOICE_GR=['green'];
+const VOICE_FW=['fairway','fairways','fir','calle'],VOICE_GR=['green','greens','gir','girs']; // PREVIEW 9: plurals and FIR / GIR
 const VOICE_ZERO=['zero','cero','0','no'];                   // only before a putt word: "no putts" is a chip-in
 // PREVIEW 7: the hole's par ("this is a par 4 hole"), a score said against par ("Rod par",
 // "Edu bogey") and the handicap dots a player takes on the hole ("Rod one dot", "dos puntos").
@@ -1402,7 +1402,7 @@ const VOICE_NUM_HI={sixteen:16,seventeen:17,eighteen:18,dieciseis:16,diecisiete:
 // the part like an unknown name and the rest of his score was lost. Left out on purpose: "for" and
 // "por" (how a phone often hears "four") and "on" ("two putts on the green" is not a green hit).
 const VOICE_SKIP=['con','with','and','y','e','in','en','regulation','regulacion','hit','hizo','made','had','tuvo','took','got','saco',
-  'the','el','la','a','an','de','strokes','stroke','golpes','golpe','tiros','tiro','um','uh','eh','este','pues','has','gets','get','tiene','lleva'];
+  'the','el','la','a','an','de','s','strokes','stroke','golpes','golpe','tiros','tiro','um','uh','eh','este','pues','has','gets','get','tiene','lleva'];
 // A skipped word never joins two words into a pair ("five and two putts" is still 5 strokes and
 // 2 putts because "two putts" are side by side). The one exception: an article may sit between a
 // miss word and what was missed ("missed the fairway", "falló el green").
@@ -1427,8 +1427,15 @@ function voiceNameClose(heard,name){
   if(reserved.includes(heard))return false;
   if((VOICE_ALIKE[name]||[]).includes(heard))return true;
   return name.length>=3&&heard.length>=3&&heard[0]===name[0]&&voiceLev1(heard,name);}
+// PREVIEW 9: "fair way" heard as two words is one fairway; "G I R" / "F I R" spelled out are GIR / FIR
+function voiceMerge(ws){const out=[];
+  for(let i=0;i<ws.length;i++){const a=voiceNorm(ws[i]),b=voiceNorm(ws[i+1]||''),c=voiceNorm(ws[i+2]||'');
+    if(a==='fair'&&(b==='way'||b==='ways')){out.push(ws[i]+' '+ws[i+1]);i++;continue;}
+    if((a==='g'||a==='f')&&b==='i'&&c==='r'){out.push((a+'ir').toUpperCase());i+=2;continue;}
+    out.push(ws[i]);}
+  return out;}
 function parseVoiceScores(text,players,par){
-  const words=voiceWords(text),tok=words.map(voiceNorm),used=words.map(()=>false); // used: true, false, or null for a skipped small word
+  const words=voiceMerge(voiceWords(text)),tok=words.map(w=>voiceNorm(w).replace(/\s+/g,'')),used=words.map(()=>false); // used: true, false, or null for a skipped small word
   const names=(players||[]).map(p=>({id:p.id,t:voiceWords(p.name).map(voiceNorm)})).filter(n=>n.t.length);
   const scores={},said={};
   const mark=(a,b)=>{for(let k=a;k<b;k++)used[k]=true;};
@@ -1520,9 +1527,19 @@ function parseVoiceScores(text,players,par){
         // these words and the whole piece is reported. A miss word with nothing after it is just unused.
         const b=nextAt(i,VOICE_SKIP);
         i=b>=0&&isTarget(tok[b])?b+1:i+1;continue;}}
-    const what=tok[j],end=j+1;
-    if(VOICE_FW.includes(what)){if(P===3)mark(i,end);else set(cur,'fir',!miss,i,end);i=end;continue;} // no fairway on a par 3: ignored, stays null
-    if(VOICE_GR.includes(what)){set(cur,'gir',!miss,i,end);i=end;continue;}
+    const what=tok[j];
+    let end=j+1,hit=!miss;
+    // PREVIEW 9: a yes or no said after it ("fairway yes", "green no"). A "no" that is followed by
+    // the other target ("fairway no green") belongs to that one, as before.
+    if(!miss&&(VOICE_FW.includes(what)||VOICE_GR.includes(what))&&end<tok.length&&!nameAt(end)){
+      const post=tok[end];
+      if(post==='yes'||post==='si'){end++;}
+      else if(VOICE_MISS.includes(post)){const a=nextAt(end,VOICE_ART);
+        // "fairway no, green yes": the next target has its own yes / no after it, so this "no" is the fairway's
+        const own=a>=0&&isTarget(tok[a])&&(['yes','si'].includes(tok[a+1])||(VOICE_MISS.includes(tok[a+1])&&!VOICE_PUTT.includes(tok[a+2])&&!isTarget(tok[a+2])));
+        if(!(a>=0&&isTarget(tok[a]))||own){hit=false;end++;}}}
+    if(VOICE_FW.includes(what)){if(P===3)mark(i,end);else set(cur,'fir',hit,i,end);i=end;continue;} // no fairway on a par 3: ignored, stays null
+    if(VOICE_GR.includes(what)){set(cur,'gir',hit,i,end);i=end;continue;}
     if(VOICE_PUTT.includes(w)){i++;continue;} // a putt word with no number right before it: unused
     // A word we do not know could be the name of somebody who is not in the round. What comes
     // after it may be that person's score, so nothing more is given to the current player.
@@ -1560,8 +1577,8 @@ function cloudPromptSetup(){const n=cloudNames();return voiceLang()==='es-MX'
   ?'Golf. Cada jugador y su hándicap, el nombre y luego un número'+(n.length?'. Nombres: '+n.join(', '):'')+'.'
   :'Golf. Each player and their handicap, the name then a number'+(n.length?'. Names: '+n.join(', '):'')+'.';}
 function cloudPromptScores(){const n=cloudNames(),a=n[0]||'Rod';return voiceLang()==='es-MX'
-  ?'Golf, un hoyo. Jugadores: '+n.join(', ')+'. Por ejemplo: este es un hoyo par cuatro, hándicap tres. '+a+' par, dos putts, un punto, falló el fairway, green. '+(n[1]||'Edu')+' bogey.'
-  :'Golf scores for one hole. Players: '+n.join(', ')+'. For example: this is a par four hole, handicap three. '+a+' par, two putts, one dot, missed fairway, hit green. '+(n[1]||'Edu')+' bogey.';}
+  ?'Golf, un hoyo. Jugadores: '+n.join(', ')+'. Por ejemplo: este es un hoyo par cuatro, hándicap tres. '+a+' par, dos putts, un punto, sin fairway, green en regulación. '+(n[1]||'Edu')+' bogey, sin fairway, sin green.'
+  :'Golf scores for one hole. Players: '+n.join(', ')+'. For example: this is a par four hole, handicap three. '+a+' par, two putts, one dot, missed fairway, green in regulation. '+(n[1]||'Edu')+' bogey, no fairway, no green in regulation.';}
 function cloudStart(s,endFn,paint,prompt){
   s.cloud=true;s.t0=Date.now();s.log=[];s.nres=0;micFresh();micMark(s,'tap');
   let stream=null,mr=null,ctx=null,timer=null,cancelled=false,heard=false,alive=false,lastLoud=0;const chunks=[];

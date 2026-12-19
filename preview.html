@@ -244,6 +244,7 @@
   .vp-was { color:var(--ink-soft); font-size:12px; font-weight:400; }
   .vp-off td { color:var(--ink-soft); }
   .vp-unused { color:var(--red); font-weight:600; margin:10px 0 0; overflow-wrap:anywhere; max-height:4.4em; overflow-y:auto; }
+  .vp-pars { display:flex; gap:8px; margin:8px 0 0; } .vp-pars button { flex:1; }
   .vp-bar { display:flex; gap:8px; margin-top:12px; }
   .vp-bar button { flex:1; min-width:0; min-height:48px; padding:8px 6px; }
   .vp-bar button:disabled { opacity:.4; cursor:default; }
@@ -319,7 +320,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 15 of v17.4 (Preview 14 + par on screen, scores in any order) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 16 of v17.4 (Preview 15 + birdie, bogey and other score words) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -956,7 +957,7 @@ function removePlayer(id){
   refresh(['players','scorecard','pairings','ctp','results']);
 }
 function setPar(hi,v){
-  state.holes[hi].par=parseInt(v)||4;
+  state.holes[hi].par=parseInt(v)||4;state.holes[hi].parSet=true;
   refresh(['scorecard','ctp','results']);
 }
 function setScore(pid,hi,key,v){
@@ -1192,7 +1193,7 @@ function liveClear(pid){
 }
 function livePar(par){
   const hi=state.live.hole;
-  state.holes[hi].par=par;
+  state.holes[hi].par=par;state.holes[hi].parSet=true;
   if(par!==3)delete state.ctpWinners[hi];
   renderScorecard();renderCtp();renderResults();saveLive();
 }
@@ -1461,8 +1462,13 @@ const VOICE_ZERO=['zero','cero','0','no'];                   // only before a pu
 // PREVIEW 7: the hole's par ("this is a par 4 hole"), a score said against par ("Rod par",
 // "Edu bogey") and the handicap dots a player takes on the hole ("Rod one dot", "dos puntos").
 const VOICE_PAR=['par'];
-const VOICE_REL={birdie:-1,birdies:-1,birdy:-1,pajarito:-1,bogey:1,bogie:1,bogy:1,bogi:1,eagle:-2,aguila:-2};
-const VOICE_MULT={double:1,doble:1,triple:2};                // "double bogey" = +2, "triple bogey" = +3
+// PREVIEW 16: more score words, plurals and how a recognizer writes them, English and Spanish
+const VOICE_REL={birdie:-1,birdies:-1,birdy:-1,birdi:-1,berdie:-1,burdie:-1,pajarito:-1,pajaritos:-1,
+  bogey:1,bogeys:1,bogie:1,bogies:1,bogy:1,bogi:1,bogui:1,boguis:1,boogie:1,boogey:1,bogay:1,
+  eagle:-2,eagles:-2,aguila:-2,aguilas:-2,albatross:-3,albatros:-3,albatrosses:-3,condor:-4};
+const VOICE_MULT={double:1,doble:1,doubled:1,triple:2,tripple:2,quadruple:3,quad:3,cuadruple:3,quintuple:4}; // "double bogey" = +2 … "quadruple bogey" = +4
+const VOICE_ACE=['ace','aces'];                                 // a hole in one, said as one word
+const VOICE_OVER={over:1,above:1,sobre:1,arriba:1,under:-1,below:-1,bajo:-1,abajo:-1}; // "two over par", uno bajo par
 const VOICE_DOT=['dot','dots','point','points','punto','puntos','puntito','puntitos','ventaja','ventajas','advantage','advantages'];
 // words around a said par that belong to it ("this is a par 4 hole", "este es un hoyo par cuatro")
 const VOICE_PAR_LEAD=['this','is','its','it','a','the','es','un','una','este','esta','el','hole','whole','hoyo','numero','number'];
@@ -1496,7 +1502,7 @@ function voiceLev1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1)re
   return d+(a.length-i)+(b.length-j)<=1;}
 function voiceNameClose(heard,name){
   if(heard==null||!name)return false;if(heard===name)return true;
-  const reserved=[...Object.keys(VOICE_NUM),...VOICE_PUTT,...VOICE_MISS,...VOICE_FW,...VOICE_GR,...VOICE_ZERO,...VOICE_SKIP,...VOICE_ART,...VOICE_PAR,...Object.keys(VOICE_REL),...Object.keys(VOICE_MULT),...VOICE_DOT,...VOICE_HOLE_HCP];
+  const reserved=[...Object.keys(VOICE_NUM),...VOICE_PUTT,...VOICE_MISS,...VOICE_FW,...VOICE_GR,...VOICE_ZERO,...VOICE_SKIP,...VOICE_ART,...VOICE_PAR,...Object.keys(VOICE_REL),...Object.keys(VOICE_MULT),...VOICE_DOT,...VOICE_HOLE_HCP,...VOICE_ACE];
   if(reserved.includes(heard))return false;
   if((VOICE_ALIKE[name]||[]).includes(heard))return true;
   return name.length>=3&&heard.length>=3&&heard[0]===name[0]&&voiceLev1(heard,name);}
@@ -1600,6 +1606,10 @@ function parseVoiceScores(text,players,par){
     if(!prev){scores[id][f]=v;said[id][f]={v,a,b,clash:false};mark(a,b);return;}
     if(prev.v===v&&!prev.clash){mark(a,b);return;}
     if(!prev.clash){prev.clash=true;scores[id][f]=null;for(let k=prev.a;k<prev.b;k++)used[k]=false;}};
+  let relUsed=false; // PREVIEW 16: a score said against par (par, birdie, bogey…)
+  const SCORE_START=t=>VOICE_REL[t]!=null&&Object.prototype.hasOwnProperty.call(VOICE_REL,t)||Object.prototype.hasOwnProperty.call(VOICE_MULT,t)||VOICE_ACE.includes(t)||VOICE_PAR.includes(t)||['even','hole','hoyo'].includes(t),
+    SCORE_MID=t=>SCORE_START(t)||['eagle','in','en','one','uno','bogey'].includes(t);
+  let fwd=null;
   let cur=null,numSeen=false; // cur: the player whose part we are in (null = nobody, words go unused)
   for(let i=0;i<tok.length;){
     if(pre.has(i)){cur=null;i++;continue;} // the hole's par, a putt list or a group call, already read: it also ends a player's part
@@ -1611,14 +1621,28 @@ function parseVoiceScores(text,players,par){
     const nx0=nameAt(i+1)||pre.has(i+1)?undefined:tok[i+1];
     if(cur!=null&&(w==='a'||w==='an')&&VOICE_DOT.includes(nx0)){set(cur,'dots',1,i,i+2);i+=2;continue;} // "a dot"
     if(VOICE_SKIP.includes(w)){used[i]=null;i++;continue;}
+    // PREVIEW 16: "birdie for Rod", "bogey para Mel": the score word comes before the name. Used when nobody's
+    // part is open, or the open player already has a score, so "Rod birdie for Mel 5" still gives Rod the birdie.
+    if(fwd&&fwd.j===i){mark(i,i+1+fwd.len);i+=1+fwd.len;fwd=null;continue;}
+    if(SCORE_START(w)&&(cur==null||(scores[cur]&&scores[cur].strokes!=null))){let j=i+1;while(j<i+4&&j<tok.length&&SCORE_MID(tok[j])&&!nameAt(j))j++;
+      const nm2=['for','para','to','pa'].includes(tok[j])?nameAt(j+1):null;
+      if(nm2&&nm2.id!=null){cur=nm2.id;numSeen=false;if(!scores[cur]){scores[cur]={strokes:null,putts:null,fir:null,gir:null,dots:null};said[cur]={};}fwd={j,len:nm2.len};}}
     if(cur==null){i++;continue;}
     const nx=nx0; // the word right after this one
     // PREVIEW 7: a score said against the hole's par
-    if(VOICE_PAR.includes(w)&&P){set(cur,'strokes',P,i,i+1);numSeen=true;i++;continue;}
-    if(Object.prototype.hasOwnProperty.call(VOICE_MULT,w)&&nx!=null&&(VOICE_REL[nx]||0)>0&&P){set(cur,'strokes',P+VOICE_REL[nx]+VOICE_MULT[w],i,i+2);numSeen=true;i+=2;continue;}
+    if(VOICE_PAR.includes(w)&&P){set(cur,'strokes',P,i,i+1);numSeen=true;relUsed=true;i++;continue;}
+    // PREVIEW 16: a hole in one ("ace", "hole in one", "hoyo en uno"), "even" par, "two over par", bare "double" (bogey)
+    if(VOICE_ACE.includes(w)||((w==='hole'||w==='hoyo')&&['in','en'].includes(nx)&&['one','uno','1'].includes(tok[i+2]))){const e=VOICE_ACE.includes(w)?i+1:i+3;set(cur,'strokes',1,i,e);numSeen=true;i=e;continue;}
+    if((w==='even'||w==='even-par')&&VOICE_PAR.includes(nx)&&P){set(cur,'strokes',P,i,i+2);numSeen=true;relUsed=true;i+=2;continue;}
+    if(isNum(w)&&nx!=null&&Object.prototype.hasOwnProperty.call(VOICE_OVER,nx)&&P){let k=i+2;if(['del','the','de'].includes(tok[k]))k++;
+      const bare=k===i+2&&(tok[k]==null||nameAt(k)||pre.has(k)||['and','y','e'].includes(tok[k])); // "Emilio three over"
+      if(VOICE_PAR.includes(tok[k])||bare){const n=numOf(w),e=bare?i+2:k+1;if(n!=null&&n>=1&&n<=5){set(cur,'strokes',P+VOICE_OVER[nx]*n,i,e);numSeen=true;relUsed=true;i=e;continue;}}}
+    if(w==='double'&&nx==='eagle'&&P){set(cur,'strokes',P-3,i,i+2);numSeen=true;relUsed=true;i+=2;continue;}
+    if(Object.prototype.hasOwnProperty.call(VOICE_MULT,w)&&P&&(nx==null||!(VOICE_REL[nx]||0))&&!isTarget(nx)&&!VOICE_PUTT.includes(nx)&&!VOICE_DOT.includes(nx)){set(cur,'strokes',P+1+VOICE_MULT[w],i,i+1);numSeen=true;relUsed=true;i++;continue;} // Rubas, double.
+    if(Object.prototype.hasOwnProperty.call(VOICE_MULT,w)&&nx!=null&&(VOICE_REL[nx]||0)>0&&P){set(cur,'strokes',P+VOICE_REL[nx]+VOICE_MULT[w],i,i+2);numSeen=true;relUsed=true;i+=2;continue;}
     if(Object.prototype.hasOwnProperty.call(VOICE_REL,w)&&P){let d=VOICE_REL[w],e=i+1;
       if(d>0&&nx!=null&&Object.prototype.hasOwnProperty.call(VOICE_MULT,nx)){d+=VOICE_MULT[nx];e++;} // "bogey doble"
-      set(cur,'strokes',P+d,i,e);numSeen=true;i=e;continue;}
+      set(cur,'strokes',P+d,i,e);numSeen=true;relUsed=true;i=e;continue;}
     if(VOICE_ZERO.includes(w)&&VOICE_DOT.includes(nx)){set(cur,'dots',0,i,i+2);i+=2;continue;} // "no dots"
     if(VOICE_DOT.includes(w)){i++;continue;} // a dot word with no number right before it: unused
     if(VOICE_ZERO.includes(w)&&VOICE_PUTT.includes(nx)){set(cur,'putts',0,i,i+2);numSeen=true;i+=2;continue;}
@@ -1672,7 +1696,7 @@ function parseVoiceScores(text,players,par){
   const flush=()=>{if(run.length)unused.push(run.join(' '));run=[];gap=[];};
   words.forEach((w,i)=>{if(used[i])flush();else if(used[i]===null){if(run.length)gap.push(w);}else{run.push(...gap,w);gap=[];}});
   flush();
-  return{scores,unused,holePar,holeHcp};}
+  return{scores,unused,holePar,holeHcp,relUsed};}
 
 // ---- listening: the "Speak scores" button on the live hole, and the confirm panel ----
 // Speech recognition mishears on a golf course (wind, people talking, weak signal), so what is
@@ -1932,8 +1956,11 @@ function voiceHeard(text){
   const lose=heard.some(p=>voiceLost(state.scores[p.id][hi],res.scores[p.id],par).length>0);
   // saves by itself only when nothing is in doubt; a missing score, a word left over, or a value
   // that would be wiped waits for a tap on Save
-  const auto=(heard.length>0||res.holePar!=null||res.holeHcp!=null)&&!res.unused.length&&!lose&&heard.every(p=>res.scores[p.id].strokes!=null);
-  voicePend={text:String(text),hi,par,oldPar,res,lose,auto,scroll:false,left:auto?VOICE_SAVE_MS:null,last:Date.now(),timer:null};voiceNote=null;
+  // PREVIEW 16: birdie, bogey… need the hole's par. If it was never said or set for this hole, the
+  // panel says which par was used and waits for Save instead of saving by itself.
+  const parGuess=!!res.relUsed&&res.holePar==null&&!state.holes[hi].parSet;
+  const auto=!parGuess&&(heard.length>0||res.holePar!=null||res.holeHcp!=null)&&!res.unused.length&&!lose&&heard.every(p=>res.scores[p.id].strokes!=null);
+  voicePend={text:String(text),hi,par,oldPar,res,lose,auto,parGuess,scroll:false,left:auto?VOICE_SAVE_MS:null,last:Date.now(),timer:null};voiceNote=null;
   voiceShowPanel(true); // may find that not every row fits on the screen, and then it does not count down either
   if(voicePend.left!=null)voicePend.timer=setInterval(voiceTick,200);
   voicePaint();}
@@ -1946,6 +1973,8 @@ function voiceTick(){ // counts only time the page is actually on screen, so a l
   if(document.hidden)return;
   v.left-=d;if(v.left<=0){voiceSave();return;}
   const b=document.getElementById('vpSave');if(b)b.textContent='Saving in '+Math.ceil(v.left/1000)+'…';}
+function voiceRePar(n){if(!voicePend)return;const hi=voicePend.hi,t=voicePend.text;clearInterval(voicePend.timer);voicePend=null; // PREVIEW 16: count birdie and bogey again from the par tapped
+  state.holes[hi].par=n;state.holes[hi].parSet=true;if(n!==3)delete state.ctpWinners[hi];renderLive();saveLive();voiceHeard(t);}
 function voiceClose(){if(voicePend)clearInterval(voicePend.timer);voicePend=null;voiceShowPanel();}
 function voiceParBack(){const v=voicePend;if(v&&v.res.holePar!=null&&v.oldPar!=null&&state.holes[v.hi]&&state.holes[v.hi].par!==v.oldPar){state.holes[v.hi].par=v.oldPar;return true;}return false;}
 function voiceCancel(){if(!voicePend)return;const back=voiceParBack();const hi=voicePend.hi,t=voicePend.text;voiceClose();if(back)renderLive();voiceNote={hi,kind:'',text:'Cancelled. Nothing was saved.',heard:t};voicePaint();}
@@ -1959,7 +1988,7 @@ function voiceSave(){
   const setPar=v.res.holePar!=null,setHh=v.res.holeHcp!=null;
   if(!who.length&&!setPar&&!setHh)return;
   voiceClose();
-  if(setPar){state.holes[hi].par=v.res.holePar;if(v.res.holePar!==3)delete state.ctpWinners[hi];
+  if(setPar){state.holes[hi].par=v.res.holePar;state.holes[hi].parSet=true;if(v.res.holePar!==3)delete state.ctpWinners[hi];
     saved.push('hole '+state.holes[hi].number+' is a par '+v.res.holePar);}
   if(setHh){state.holes[hi].hcp=v.res.holeHcp;saved.push('hole handicap '+v.res.holeHcp);}
   // PREVIEW 9: dots not said on this hole come from the hole handicap rule, when the hole has one
@@ -1997,13 +2026,15 @@ function voiceShowPanel(fresh){ // the slide-up animation only plays when the pa
       <td>${h.strokes==null?Q:`<b>${h.strokes}</b>`}${old.strokes!=null?` <small class="vp-was">was ${old.strokes}</small>`:''}</td>
       <td>${h.putts==null?Q:h.putts}${was('putts',old.putts)}</td><td>${v.par===3?'—':yn(h.fir)+was('fir',yn(old.fir))}</td><td>${yn(h.gir)}${was('gir',yn(old.gir))}</td><td>${dt}</td></tr>`;}).join('');
   const parOnly=!heard.length&&(v.res.holePar!=null||v.res.holeHcp!=null);
+  const pg=v.parGuess?`<p class="vp-unused" id="vpParGuess">Birdie, bogey and par were counted from par ${v.par}, which nobody has said or set for this hole. Tap the right par, or tap Save if par ${v.par} is right.</p><div class="vp-pars" id="vpParPick">${[3,4,5].map(n=>`<button type="button" class="${n===v.par?'':'ghost'}" onclick="voiceRePar(${n})">Par ${n}</button>`).join(' ')}</div>`:'';
   const status=parOnly?(v.left!=null?'Setting the hole by itself. Tap Cancel or Try again to stop it.':'Tap Save to set the hole.')
     :!heard.length?'No player name was heard, so there is nothing to save. Say the names listed below, or tap Cancel and change the players.'
     :(!n?'No strokes were heard, so there is nothing to save.'
     :(v.left!=null?'Saving by itself. Tap Cancel or Try again to stop it.'
     :(v.auto?'Not every player fits on this screen, so nothing is saved until you tap Save.'
+    :(v.parGuess?'Check the par above, so nothing is saved until you tap Save.'
     :(v.lose&&!v.res.unused.length&&n===heard.length?'Saving would erase values already recorded (marked “was”), so nothing is saved until you tap Save.'
-    :'Something was not clear, so nothing is saved until you tap Save.'))));
+    :'Something was not clear, so nothing is saved until you tap Save.')))));
   el.style.display='';
   el.innerHTML=`<div class="sheet-back" onclick="voiceCancel()"></div>
   <div class="sheet-panel" role="dialog" aria-label="Scores heard for hole ${state.holes[v.hi].number}">
@@ -2012,7 +2043,7 @@ function voiceShowPanel(fresh){ // the slide-up animation only plays when the pa
     <p class="vp-heard">Heard: “${esc(v.text)}”</p>
     <div class="vp-rows"><table><thead><tr><th>Player</th><th>Strokes</th><th>Putts</th><th>Fairway</th><th>Green</th><th>Dots</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${v.scroll?`<p class="hint vp-more">↕ Scroll the list to check all ${state.players.length} players.</p>`:''}
-    ${v.res.unused.length?`<p class="vp-unused">Not understood: ${v.res.unused.map(esc).join(' · ')}</p>`:''}
+    ${pg}${v.res.unused.length?`<p class="vp-unused">Not understood: ${v.res.unused.map(esc).join(' · ')}</p>`:''}
     <p class="vp-who">Players in this round: ${state.players.map(p=>esc(p.name)).join(', ')}. Say these names exactly.</p>
     <p class="voice-msg ${v.left!=null?'ok':'warn'}" role="status">${status}</p>
     <div class="vp-bar"><button id="vpSave" onclick="voiceSave()" ${n||v.res.holePar!=null||v.res.holeHcp!=null?'':'disabled'}>${v.left!=null?'Saving in '+Math.ceil(Math.max(1,v.left)/1000)+'…':'Save'}</button><button class="ghost" id="vpAgain" onclick="voiceAgain()">Try again</button><button class="ghost" id="vpCancel" onclick="voiceCancel()">Cancel</button></div>
@@ -2868,7 +2899,7 @@ function applyImport(results){
   }
   // build state
   state=freshState();
-  state.holes=Array.from({length:nHoles},(_,i)=>({number:i+1,par:(pars&&pars[i])||4}));
+  state.holes=Array.from({length:nHoles},(_,i)=>({number:i+1,par:(pars&&pars[i])||4,parSet:!!(pars&&pars[i])}));
   state.players=players.map((p,i)=>({id:'p'+(i+1),name:p.name,handicap:p.hcp??0,hcpMissing:p.hcp==null}));
   state.nextId=players.length+1;
   state.scores={};state.flags={};

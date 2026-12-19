@@ -217,6 +217,8 @@
   .setupvoice { margin-bottom:10px; }
   .typebox { display:flex; gap:8px; margin-top:10px; }
   .typebox input { flex:1; min-width:0; font-size:16px; padding:8px 10px; }
+  .hole-hcp { font-size:12px; color:var(--ink-soft); margin-top:2px; }
+  .setup-hcp { margin:6px 0 0; font-size:14px; }
   .mic-log { font-size:11px; color:var(--ink-soft); margin:6px 0 0; overflow-wrap:anywhere; }
   .type-tip { font-size:12px; color:var(--ink-soft); margin:4px 0 0; }
   .setup-out ol { margin:8px 0 0 22px; padding:0; font-size:16px; font-weight:600; }
@@ -246,7 +248,7 @@
 </style>
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 7 of v17.4 (microphone + say the players + Cloudflare recognizer + say the par and dots) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 8 of v17.4 (microphone + say the players and handicaps + Cloudflare recognizer + say the par, hole handicap and dots) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -688,7 +690,12 @@ function scorecardHtml(st,G){
   html+='<tr class="sc-par"><td class="sc-left">Par</td>';
   let parAll=0;segs.forEach(sg=>{let t=0;for(let i=sg.from;i<sg.to;i++){html+=`<td>${st.holes[i].par}</td>`;t+=st.holes[i].par;}parAll+=t;html+=`<td class="sc-tot">${t}</td>`;});
   if(segs.length>1)html+=`<td class="sc-tot">${parAll}</td>`;
-  html+='<td></td><td></td></tr></thead><tbody>';
+  html+='<td></td><td></td></tr>';
+  if(st.holes.some(h=>h.hcp)){ // PREVIEW 8: the hole handicaps said on the course
+    html+='<tr class="sc-par sc-hh"><td class="sc-left">Hcp</td>';
+    segs.forEach(sg=>{for(let i=sg.from;i<sg.to;i++)html+=`<td>${st.holes[i].hcp||''}</td>`;html+='<td class="sc-tot"></td>';});
+    if(segs.length>1)html+='<td class="sc-tot"></td>';html+='<td></td><td></td></tr>';}
+  html+='</thead><tbody>';
   st.players.forEach(p=>{
     const ss=st.scores[p.id];
     const rowStart=`<tr class="sc-player"><td class="sc-left sc-name">${esc(p.name)}</td>`;
@@ -1268,6 +1275,7 @@ function renderLive(){
     <button class="nav ghost" onclick="liveGo(${hi-1})" ${hi===0?'disabled':''} aria-label="Previous hole">‹</button>
     <div class="live-title"><b>${h.number}<sup>${ordSuffix(h.number)}</sup></b>
       <div class="parsel">${[3,4,5].map(p=>`<button class="${p===par?'on':''}" onclick="livePar(${p})">Par ${p}</button>`).join('')}</div>
+      ${h.hcp?`<div class="hole-hcp">Hole handicap ${h.hcp}</div>`:''}
     </div>
     <button class="nav ghost" onclick="liveGo(${hi+1})" ${hi>=nH-1?'disabled':''} aria-label="Next hole">›</button>
   </div>`;
@@ -1379,6 +1387,9 @@ const VOICE_DOT=['dot','dots','point','points','punto','puntos','ventaja','venta
 // words around a said par that belong to it ("this is a par 4 hole", "este es un hoyo par cuatro")
 const VOICE_PAR_LEAD=['this','is','its','it','a','the','es','un','una','este','esta','el','hole','whole','hoyo','numero','number'];
 const VOICE_PAR_TAIL=['hole','whole','hoyo'];
+// PREVIEW 8: the hole's handicap (its stroke index, 1–18): "handicap 3", "hándicap tres", "stroke index 3"
+const VOICE_HOLE_HCP=['handicap','hcp','hdcp','index','indice'];
+const VOICE_NUM_HI={sixteen:16,seventeen:17,eighteen:18,dieciseis:16,diecisiete:17,dieciocho:18};
 // Small words people put around the scores ("Rod cinco con dos putts, green in regulation").
 // They are stepped over, so the player's part goes on after them. Before this, any of them ended
 // the part like an unknown name and the rest of his score was lost. Left out on purpose: "for" and
@@ -1405,7 +1416,7 @@ function voiceLev1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1)re
   return d+(a.length-i)+(b.length-j)<=1;}
 function voiceNameClose(heard,name){
   if(heard==null||!name)return false;if(heard===name)return true;
-  const reserved=[...Object.keys(VOICE_NUM),...VOICE_PUTT,...VOICE_MISS,...VOICE_FW,...VOICE_GR,...VOICE_ZERO,...VOICE_SKIP,...VOICE_ART,...VOICE_PAR,...Object.keys(VOICE_REL),...Object.keys(VOICE_MULT),...VOICE_DOT];
+  const reserved=[...Object.keys(VOICE_NUM),...VOICE_PUTT,...VOICE_MISS,...VOICE_FW,...VOICE_GR,...VOICE_ZERO,...VOICE_SKIP,...VOICE_ART,...VOICE_PAR,...Object.keys(VOICE_REL),...Object.keys(VOICE_MULT),...VOICE_DOT,...VOICE_HOLE_HCP];
   if(reserved.includes(heard))return false;
   if((VOICE_ALIKE[name]||[]).includes(heard))return true;
   return name.length>=3&&heard.length>=3&&heard[0]===name[0]&&voiceLev1(heard,name);}
@@ -1442,6 +1453,18 @@ function parseVoiceScores(text,players,par){
     i=b-1;}
   if(parClash)pre.clear();
   else if(parAt)mark(parAt[0],parAt[1]);
+  // PREVIEW 8: "handicap" + 1–18 is the hole's handicap, read the same way as the par
+  let holeHcp=null,hcpClash=false;const preH=new Set(),hcpAt=[];
+  const num18=w=>{if(w==null)return null;const n=VOICE_NUM_HI[w]||(isNum(w)?numOf(w):null);return n>=1&&n<=18?n:null;};
+  for(let i=0;i<tok.length;i++){
+    if(!VOICE_HOLE_HCP.includes(tok[i])||pre.has(i))continue;
+    let k=i+1;if(tok[k]==='number'||tok[k]==='numero')k++;
+    const n=num18(tok[k]);if(n==null||VOICE_PUTT.includes(tok[k+1])||VOICE_DOT.includes(tok[k+1]))continue;
+    let a=i;while(a>0&&!pre.has(a-1)&&[...VOICE_PAR_LEAD,'del','de','stroke'].includes(tok[a-1])&&!nameAt(a-1))a--;
+    if(holeHcp==null&&!hcpClash)holeHcp=n;else if(n!==holeHcp)hcpClash=true;
+    for(let q=a;q<=k;q++)preH.add(q);hcpAt.push([a,k+1]);i=k;}
+  if(hcpClash)holeHcp=null;
+  else{preH.forEach(q=>pre.add(q));hcpAt.forEach(([a,b])=>mark(a,b));}
   const P=holePar!=null?holePar:par; // the par the scores are said against
   // said[id][field] remembers the words that set a value. The same thing said again with a
   // different value (a correction, or a mishearing) leaves no way to know which is right, so the
@@ -1502,7 +1525,7 @@ function parseVoiceScores(text,players,par){
   const flush=()=>{if(run.length)unused.push(run.join(' '));run=[];gap=[];};
   words.forEach((w,i)=>{if(used[i])flush();else if(used[i]===null){if(run.length)gap.push(w);}else{run.push(...gap,w);gap=[];}});
   flush();
-  return{scores,unused,holePar};}
+  return{scores,unused,holePar,holeHcp};}
 
 // ---- listening: the "Speak scores" button on the live hole, and the confirm panel ----
 // Speech recognition mishears on a golf course (wind, people talking, weak signal), so what is
@@ -1527,11 +1550,11 @@ let CLOUD_STT_URL='https://golf-voice.raadtechsolutions.workers.dev',CLOUD_LOUD=
 function cloudOn(){return !!(CLOUD_STT_URL&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);}
 function cloudNames(){return state.players.map(p=>String(p.name||'').trim()).filter(n=>n&&!/^player \d+$/i.test(n));}
 function cloudPromptSetup(){const n=cloudNames();return voiceLang()==='es-MX'
-  ?'Golf. Número de jugadores y sus nombres'+(n.length?', por ejemplo: '+n.join(', '):'')+'.'
-  :'Golf. Number of players and their names'+(n.length?', for example: '+n.join(', '):'')+'.';}
+  ?'Golf. Cada jugador y su hándicap, el nombre y luego un número'+(n.length?'. Nombres: '+n.join(', '):'')+'.'
+  :'Golf. Each player and their handicap, the name then a number'+(n.length?'. Names: '+n.join(', '):'')+'.';}
 function cloudPromptScores(){const n=cloudNames(),a=n[0]||'Rod';return voiceLang()==='es-MX'
-  ?'Golf, un hoyo. Jugadores: '+n.join(', ')+'. Por ejemplo: este es un hoyo par cuatro. '+a+' par, dos putts, un punto, falló el fairway, green. '+(n[1]||'Edu')+' bogey.'
-  :'Golf scores for one hole. Players: '+n.join(', ')+'. For example: this is a par four hole. '+a+' par, two putts, one dot, missed fairway, hit green. '+(n[1]||'Edu')+' bogey.';}
+  ?'Golf, un hoyo. Jugadores: '+n.join(', ')+'. Por ejemplo: este es un hoyo par cuatro, hándicap tres. '+a+' par, dos putts, un punto, falló el fairway, green. '+(n[1]||'Edu')+' bogey.'
+  :'Golf scores for one hole. Players: '+n.join(', ')+'. For example: this is a par four hole, handicap three. '+a+' par, two putts, one dot, missed fairway, hit green. '+(n[1]||'Edu')+' bogey.';}
 function cloudStart(s,endFn,paint,prompt){
   s.cloud=true;s.t0=Date.now();s.log=[];s.nres=0;micFresh();micMark(s,'tap');
   let stream=null,mr=null,ctx=null,timer=null,cancelled=false,heard=false,alive=false,lastLoud=0;const chunks=[];
@@ -1695,7 +1718,7 @@ function voiceHeard(text){
   const lose=heard.some(p=>voiceLost(state.scores[p.id][hi],res.scores[p.id],par).length>0);
   // saves by itself only when nothing is in doubt; a missing score, a word left over, or a value
   // that would be wiped waits for a tap on Save
-  const auto=(heard.length>0||res.holePar!=null)&&!res.unused.length&&!lose&&heard.every(p=>res.scores[p.id].strokes!=null);
+  const auto=(heard.length>0||res.holePar!=null||res.holeHcp!=null)&&!res.unused.length&&!lose&&heard.every(p=>res.scores[p.id].strokes!=null);
   voicePend={text:String(text),hi,par,oldPar,res,lose,auto,scroll:false,left:auto?VOICE_SAVE_MS:null,last:Date.now(),timer:null};voiceNote=null;
   voiceShowPanel(true); // may find that not every row fits on the screen, and then it does not count down either
   if(voicePend.left!=null)voicePend.timer=setInterval(voiceTick,200);
@@ -1718,11 +1741,12 @@ function voiceSave(){
   const hi=v.hi,saved=[];
   // only players whose strokes were heard. With none there is nothing to save: the panel stays until Try again or Cancel
   const who=state.players.filter(p=>{const h=v.res.scores[p.id];return h&&h.strokes!=null;});
-  const setPar=v.res.holePar!=null;
-  if(!who.length&&!setPar)return;
+  const setPar=v.res.holePar!=null,setHh=v.res.holeHcp!=null;
+  if(!who.length&&!setPar&&!setHh)return;
   voiceClose();
   if(setPar){state.holes[hi].par=v.res.holePar;if(v.res.holePar!==3)delete state.ctpWinners[hi];
     saved.push('hole '+state.holes[hi].number+' is a par '+v.res.holePar);}
+  if(setHh){state.holes[hi].hcp=v.res.holeHcp;saved.push('hole handicap '+v.res.holeHcp);}
   who.forEach(p=>{const h=v.res.scores[p.id];
     // the same fields the tap sheet writes (sheetEnter). What was not said stays null = not recorded,
     // so Robin skips and flags it instead of scoring a made-up miss. Dots already on the hole are
@@ -1752,8 +1776,8 @@ function voiceShowPanel(fresh){ // the slide-up animation only plays when the pa
     return `<tr><td>${esc(p.name)}${h.strokes==null?'<br><small class="vp-was">no strokes heard: not saved</small>':''}</td>
       <td>${h.strokes==null?Q:`<b>${h.strokes}</b>`}${old.strokes!=null?` <small class="vp-was">was ${old.strokes}</small>`:''}</td>
       <td>${h.putts==null?Q:h.putts}${was('putts',old.putts)}</td><td>${v.par===3?'—':yn(h.fir)+was('fir',yn(old.fir))}</td><td>${yn(h.gir)}${was('gir',yn(old.gir))}</td><td>${dt}</td></tr>`;}).join('');
-  const parOnly=!heard.length&&v.res.holePar!=null;
-  const status=parOnly?(v.left!=null?'Setting the par by itself. Tap Cancel or Try again to stop it.':'Tap Save to set the par.')
+  const parOnly=!heard.length&&(v.res.holePar!=null||v.res.holeHcp!=null);
+  const status=parOnly?(v.left!=null?'Setting the hole by itself. Tap Cancel or Try again to stop it.':'Tap Save to set the hole.')
     :!heard.length?'No player name was heard, so there is nothing to save. Say the names listed below, or tap Cancel and change the players.'
     :(!n?'No strokes were heard, so there is nothing to save.'
     :(v.left!=null?'Saving by itself. Tap Cancel or Try again to stop it.'
@@ -1764,14 +1788,14 @@ function voiceShowPanel(fresh){ // the slide-up animation only plays when the pa
   el.innerHTML=`<div class="sheet-back" onclick="voiceCancel()"></div>
   <div class="sheet-panel" role="dialog" aria-label="Scores heard for hole ${state.holes[v.hi].number}">
     <div class="sheet-grip"></div>
-    <h3>Hole ${state.holes[v.hi].number} · par ${v.par}${v.res.holePar!=null?(v.par!==v.oldPar?` <small class="vp-was">heard, was par ${v.oldPar}</small>`:' <small class="vp-was">heard</small>'):''}</h3>
+    <h3>Hole ${state.holes[v.hi].number} · par ${v.par}${v.res.holePar!=null?(v.par!==v.oldPar?` <small class="vp-was">heard, was par ${v.oldPar}</small>`:' <small class="vp-was">heard</small>'):''}${v.res.holeHcp!=null?` · handicap ${v.res.holeHcp}${state.holes[v.hi].hcp&&state.holes[v.hi].hcp!==v.res.holeHcp?` <small class="vp-was">was ${state.holes[v.hi].hcp}</small>`:''}`:(state.holes[v.hi].hcp?` · handicap ${state.holes[v.hi].hcp}`:'')}</h3>
     <p class="vp-heard">Heard: “${esc(v.text)}”</p>
     <div class="vp-rows"><table><thead><tr><th>Player</th><th>Strokes</th><th>Putts</th><th>Fairway</th><th>Green</th><th>Dots</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${v.scroll?`<p class="hint vp-more">↕ Scroll the list to check all ${state.players.length} players.</p>`:''}
     ${v.res.unused.length?`<p class="vp-unused">Not understood: ${v.res.unused.map(esc).join(' · ')}</p>`:''}
     <p class="vp-who">Players in this round: ${state.players.map(p=>esc(p.name)).join(', ')}. Say these names exactly.</p>
     <p class="voice-msg ${v.left!=null?'ok':'warn'}" role="status">${status}</p>
-    <div class="vp-bar"><button id="vpSave" onclick="voiceSave()" ${n||v.res.holePar!=null?'':'disabled'}>${v.left!=null?'Saving in '+Math.ceil(Math.max(1,v.left)/1000)+'…':'Save'}</button><button class="ghost" id="vpAgain" onclick="voiceAgain()">Try again</button><button class="ghost" id="vpCancel" onclick="voiceCancel()">Cancel</button></div>
+    <div class="vp-bar"><button id="vpSave" onclick="voiceSave()" ${n||v.res.holePar!=null||v.res.holeHcp!=null?'':'disabled'}>${v.left!=null?'Saving in '+Math.ceil(Math.max(1,v.left)/1000)+'…':'Save'}</button><button class="ghost" id="vpAgain" onclick="voiceAgain()">Try again</button><button class="ghost" id="vpCancel" onclick="voiceCancel()">Cancel</button></div>
   </div>`;
   // A hole may save by itself only if every row was on the screen to be seen. With a big group on a
   // small phone the rows scroll, so the countdown is dropped and the panel says to scroll and tap Save.
@@ -1784,35 +1808,60 @@ function voiceShowPanel(fresh){ // the slide-up animation only plays when the pa
 const SETUP_SKIP=new Set(['players','player','jugadores','jugador','people','personas','guys','golfers','are','is','its','it','the','names','name','nombres','nombre','son','somos','we','have','tenemos','and','y','e','with','con','of','de','today','hoy','set','up','round','ronda','for','para','playing','play','juegan','jugamos','juega','they','es','el','la','los','las','a','an','our','nuestros','nuestras','there','hay','be','will','van','jugar','ok','okay','so','then','pues','este','um','uh',
   'hi','hello','hey','yes','yeah','no','now','let','lets','s','go','start','begin','i','me','my','you','your','this','that','what','first','hole','please','add','called','named','but','just','like','was','eh','mm','hmm','test','testing',
   'llamados','llaman','se','mi','yo','vamos','ahora','empezar','empieza','primer','primero','hoyo','por','favor','agrega','prueba','probando','pero','como','que']);
+// PREVIEW 8: a number right after a name is that player's handicap ("Rod 12, Edu 18"). Only a
+// real number counts (digits or number words, up to 54). The words a phone writes for a number
+// ("for", "to"…) still count as the number of players at the start, but never as a handicap.
+const SETUP_HCP_NUM=(()=>{const o={zero:0,cero:0};Object.keys(VOICE_NUM).forEach(k=>{if(!['for','fore','to','too','won','ate','tree','free','sex'].includes(k))o[k]=VOICE_NUM[k];});
+  Object.assign(o,{sixteen:16,seventeen:17,eighteen:18,nineteen:19,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,
+    veintiuno:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29});return o;})();
+const SETUP_TENS={twenty:20,thirty:30,forty:40,veinte:20,treinta:30,cuarenta:40};
+const SETUP_HCP_WORD=['handicap','handicaps','hcp','hdcp','con','with'];
 function parseVoiceSetup(text){
-  const words=voiceWords(text);let count=null;const names=[],ignored=[];
-  words.forEach(w=>{const t=voiceNorm(w);
-    if(/^\d+$/.test(t)||Object.prototype.hasOwnProperty.call(VOICE_NUM,t)){const n=/^\d+$/.test(t)?parseInt(t,10):VOICE_NUM[t];
-      if(count==null&&!names.length&&n>=1&&n<=12)count=n;else ignored.push(w);return;}
-    if(SETUP_SKIP.has(t)||t.length<2)return; // small and common words are never names
-    names.push(w.charAt(0).toUpperCase()+w.slice(1));});
+  const words=String(text==null?'':text).match(/\d+(?:\.\d+)?|[\p{L}\p{M}\p{N}]+/gu)||[];
+  let count=null,pend=-1,plus=false;const names=[],hcps=[],ignored=[];
+  const unit=t=>{const n=SETUP_HCP_NUM[t];return n>=1&&n<=9?n:null;};
+  for(let i=0;i<words.length;i++){const w=words[i],t=voiceNorm(w);
+    // the number said here, with "twenty two" / "treinta y dos" read as one number
+    let n=null,used=1;
+    if(/^\d+(\.\d+)?$/.test(t))n=parseFloat(t);
+    else if(Object.prototype.hasOwnProperty.call(SETUP_TENS,t)){n=SETUP_TENS[t];
+      const a=voiceNorm(words[i+1]||''),b=voiceNorm(words[i+2]||'');
+      if(unit(a)!=null){n+=unit(a);used=2;}else if(a==='y'&&unit(b)!=null){n+=unit(b);used=3;}}
+    else if(Object.prototype.hasOwnProperty.call(SETUP_HCP_NUM,t))n=SETUP_HCP_NUM[t];
+    if(n!=null&&pend>=0&&n<=54){hcps[pend]=plus?-n:n;pend=-1;plus=false;i+=used-1;continue;} // a handicap after a name
+    if(n!=null||Object.prototype.hasOwnProperty.call(VOICE_NUM,t)){const c=n!=null?n:VOICE_NUM[t];
+      if(count==null&&!names.length&&c>=1&&c<=12&&Number.isInteger(c))count=c;else ignored.push(words.slice(i,i+used).join(' '));
+      i+=used-1;plus=false;continue;}
+    if(t==='plus'||t==='mas'){plus=pend>=0;continue;}               // "plus 2" is a plus handicap (stored as −2)
+    if(SETUP_HCP_WORD.includes(t))continue;                          // "Rod handicap 12", "Edu con 18", "12 handicap"
+    if(SETUP_SKIP.has(t)||t.length<2){continue;} // small and common words are never names
+    names.push(w.charAt(0).toUpperCase()+w.slice(1));hcps.push(null);pend=names.length-1;plus=false;}
   const problems=[],seen=new Set();
   names.forEach(n=>{const k=voiceNorm(n);if(seen.has(k))problems.push(n+' was said twice.');seen.add(k);});
   names.forEach(n=>{const k=voiceNorm(n);if(VOICE_PUTT.includes(k)||VOICE_FW.includes(k)||VOICE_GR.includes(k)||VOICE_MISS.includes(k)||VOICE_PAR.includes(k)||VOICE_DOT.includes(k)||Object.prototype.hasOwnProperty.call(VOICE_REL,k))problems.push(n+' is also a scoring word, so that player\'s scores could be misread. A nickname works better.');});
   if(count!=null&&count!==names.length)problems.push('You said '+count+' players but I heard '+names.length+' name'+(names.length===1?'':'s')+'.');
   if(!names.length)problems.push('No names were heard.');
   if(ignored.length)problems.push('Not understood: '+ignored.join(' '));
-  return {count,names,problems};}
+  return {count,names,hcps,problems};}
 let setupSes=null,setupPend=null,setupNote=null;
 function setupHtml(){
   if(!voiceSR())return '';
   return `<div id="setupVoice" class="setupvoice">
-    <p class="hint"><b>Who's playing?</b> Tap the microphone and say the players' names, for example “four players, Rod, Jon, Max, Leo”. The names go into the boxes below, where you can fix, remove or add any. Nothing starts until you tap ▶ Start round.</p>
+    <p class="hint"><b>Who's playing?</b> Tap the microphone and say each player's name and handicap, for example “Rod 12, Jon 18, Max 9, Leo 20”. The names and handicaps go into the boxes below, where you can fix, remove or add any. Nothing starts until you tap ▶ Start round.</p>
     <div class="voicebar"><button class="voice-btn" id="setupBtn" onclick="setupTap()">🎤 Say the players</button>
     <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}');setupPaint()">${t}</button>`).join('')}</div></div>
     <p class="voice-msg" id="setupMsg" role="status"></p><div class="setup-out" id="setupOut"></div>
-    <div class="typebox"><input id="setupType" type="text" placeholder="Or type the names: Rod, Edu, Parce, Emmanuel" autocomplete="off" autocapitalize="words" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();setupTyped();}"><button class="ghost" id="setupTypeBtn" onclick="setupTyped()">Use names</button></div>
+    <div class="typebox"><input id="setupType" type="text" placeholder="Or type: Rod 12, Edu 18, Parce 9, Emmanuel 20" autocomplete="off" autocapitalize="words" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();setupTyped();}"><button class="ghost" id="setupTypeBtn" onclick="setupTyped()">Use names</button></div>
     <p class="type-tip">Tip: tap the box, then the 🎤 key on the iPhone keyboard to dictate.</p><p class="mic-log" id="setupLog" style="display:none"></p></div>`;}
 function setupTyped(){ // PREVIEW: typed or keyboard-dictated names. With commas, each piece is one name (so "Juan Carlos" stays whole)
   const i=document.getElementById('setupType');const t=(i&&i.value||'').trim();if(!t||isLive())return;
   if(setupSes)setupEnd(setupSes,true);setupNote=null;i.value='';i.blur();
   const parts=t.includes(',')?t.split(/,|\s+and\s+|\s+y\s+|\s+&\s+/i).map(x=>x.trim().replace(/^(and|y)\s+/i,'')).filter(x=>x&&!/^\d+$/.test(x)):null;
-  setupShow(t,parts&&parts.length?parts.map(x=>x.charAt(0).toUpperCase()+x.slice(1)):null);}
+  if(!parts||!parts.length){setupShow(t,null);return;}
+  // PREVIEW 8: "Rod 12" in a piece is the name and its handicap
+  const nm=[],hc=[];parts.forEach(x=>{const m=x.match(/^(.*?)[\s:]+(?:(?:handicap|hcp|hdcp)\s+)?(\+)?(\d+(?:\.\d+)?)$/i);
+    const n=m&&m[1].trim()?m[1].trim():x;nm.push(n.charAt(0).toUpperCase()+n.slice(1));hc.push(m&&m[1].trim()?(m[2]?-1:1)*parseFloat(m[3]):null);});
+  setupShow(t,nm,hc);}
 function setupPaint(){
   const box=document.getElementById('setupVoice');if(!box)return;
   const on=!!setupSes,b=document.getElementById('setupBtn'),m=document.getElementById('setupMsg'),out=document.getElementById('setupOut'),lang=voiceLang();
@@ -1823,7 +1872,8 @@ function setupPaint(){
   const lg=document.getElementById('setupLog');if(lg){const t=on?'':micLogText;lg.textContent=t;lg.style.display=t?'':'none';}
   const v=setupPend;
   if(!v){out.innerHTML='';return;}
-  out.innerHTML=`<p class="vp-heard">Heard: “${esc(v.text)}”</p>
+  const hs=(v.r.hcps||[]).some(x=>x!=null)?`<p class="setup-hcp" id="setupHcp">Handicaps: ${v.r.names.map((n,i)=>esc(n)+' '+(v.r.hcps[i]!=null?'<b>'+(v.r.hcps[i]<0?'+'+(-v.r.hcps[i]):v.r.hcps[i])+'</b>':'<span class="vp-q">not heard</span>')).join(' · ')}</p>`:'';
+  out.innerHTML=`<p class="vp-heard">Heard: “${esc(v.text)}”</p>${hs}
     ${v.r.problems.length?`<p class="vp-unused">${v.r.problems.map(esc).join(' ')}</p>`:''}
     <div class="vp-bar" style="margin-top:10px"><button class="ghost" id="setupAgainBtn" onclick="setupAgain()">🎤 Say again</button>${v.prev?'<button class="ghost" id="setupUndoBtn" onclick="setupCancel()">Undo names</button>':''}</div>`;}
 function setupTap(){
@@ -1871,19 +1921,21 @@ function setupEnd(s,drop){
   setupPaint();}
 function setupStop(){setupPend=null;}
 // What was heard fills the player boxes below; the round starts only when ▶ Start round is tapped.
-function setupShow(text,typed){
-  const r=typed?{names:typed,problems:[]}:parseVoiceSetup(text);
+function setupShow(text,typed,typedHcp){
+  const r=typed?{names:typed,hcps:typedHcp||typed.map(()=>null),problems:[]}:parseVoiceSetup(text);
   setupPend={text,r,prev:null};
   if(!r.names.length){setupNote={kind:'warn',text:'No names were heard. Tap 🎤 Say again, or type the names below.'};setupPaint();return;}
   setupPend.prev=state.players.map(p=>({...p}));
-  setupFill(r.names);
-  setupNote={kind:r.problems.length?'warn':'ok',text:r.names.length+' name'+(r.names.length===1?'':'s')+' put in the boxes below. Fix, remove or add any, then tap ▶ Start round.'};
+  setupFill(r.names,r.hcps);
+  const nh=(r.hcps||[]).filter(x=>x!=null).length;
+  setupNote={kind:r.problems.length?'warn':'ok',text:r.names.length+' name'+(r.names.length===1?'':'s')+(nh?' and '+nh+' handicap'+(nh===1?'':'s'):'')+' put in the boxes below. Fix, remove or add any, then tap ▶ Start round.'};
   setupPaint();}
-function setupFill(names){
+function setupFill(names,hcps){
   const old=state.players,taken=new Set();
-  state.players=names.map(n=>{const m=old.find(p=>voiceNorm(p.name)===voiceNorm(n)&&!taken.has(p.id));
-    if(m){taken.add(m.id);return {...m,name:n};} // same name as before keeps its handicap
-    return {id:'p'+state.nextId++,name:n,handicap:0};});
+  state.players=names.map((n,i)=>{const m=old.find(p=>voiceNorm(p.name)===voiceNorm(n)&&!taken.has(p.id));
+    const h=hcps&&hcps[i]!=null?hcps[i]:null; // PREVIEW 8: a said handicap; none said keeps the one already there
+    if(m){taken.add(m.id);return h!=null?{...m,name:n,handicap:h,hcpMissing:false}:{...m,name:n};}
+    return {id:'p'+state.nextId++,name:n,handicap:h!=null?h:0};});
   Object.keys(state.ctpWinners||{}).forEach(k=>{if(!state.players.find(p=>p.id===state.ctpWinners[k]))delete state.ctpWinners[k];});
   customPairs=false;
   refresh(['players','scorecard','pairings','ctp','results']);}

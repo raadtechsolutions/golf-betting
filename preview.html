@@ -315,7 +315,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 11 of v17.4 (Preview 10 + players first, handicaps after) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 12 of v17.4 (Preview 11 + say “record” to finish) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -1650,51 +1650,84 @@ function cloudPromptSetup(){const n=cloudNames();return voiceLang()==='es-MX'
 function cloudPromptScores(){const n=cloudNames(),a=n[0]||'Rod';return voiceLang()==='es-MX'
   ?'Golf, un hoyo. Jugadores: '+n.join(', ')+'. Por ejemplo: este es un hoyo par cuatro, hándicap tres. '+a+' par, dos putts, un punto, sin fairway, green en regulación. '+(n[1]||'Edu')+' bogey, sin fairway, sin green en regulación. O: sin FIR, GIR.'
   :'Golf scores for one hole. Players: '+n.join(', ')+'. For example: this is a par four hole, handicap three. '+a+' par, two putts, one dot, missed fairway, green in regulation. '+(n[1]||'Edu')+' bogey, no fairway, no green in regulation. Or: no FIR, GIR.';}
+// PREVIEW 12: listening ends when "record" is said (Spanish "grabar" / "registrar"), not after a pause.
+// The phone records in pieces: each pause sends the piece just spoken to the recognizer while the
+// microphone keeps recording, and the pieces are joined in order. The end word, and anything after it,
+// is dropped. A tap still ends it, and it stops by itself after VOICE_END_MAX_MS.
+let VOICE_END_MODE=true,VOICE_END_MAX_MS=180000,VOICE_END_QUIET_MS=60000;
+const VOICE_END_WORDS=['record','recorded','grabar','graba','grabalo','registrar','registra','registralo'];
+function voiceEndCut(text){ // [text before the end word, true] or [text, false]
+  const re=/[\p{L}\p{M}\p{N}]+/gu;let m;
+  while((m=re.exec(String(text||'')))){if(VOICE_END_WORDS.includes(voiceNorm(m[0])))return [String(text).slice(0,m.index).replace(/[\s,.;:!?¡¿-]+$/,'').trim(),true];}
+  return [String(text||'').trim(),false];}
 function cloudStart(s,endFn,paint,prompt){
   s.cloud=true;s.t0=Date.now();s.log=[];s.nres=0;micFresh();micMark(s,'tap');
-  let stream=null,mr=null,ctx=null,timer=null,cancelled=false,heard=false,alive=false,lastLoud=0;const chunks=[];
+  const endMode=VOICE_END_MODE;s.endMode=endMode;
+  let stream=null,mr=null,ctx=null,timer=null,cancelled=false,heard=false,alive=false,lastLoud=0,finishing=false,chunks=[],lastHeardAt=Date.now();
+  const segs=[]; // one entry per piece sent: {text,done,err}
   const AC=window.AudioContext||window.webkitAudioContext;
   try{if(AC){ctx=new AC();if(ctx.resume)ctx.resume();}}catch(e){ctx=null;} // made on the tap itself, so iPhone lets it run
   const cleanup=()=>{clearInterval(timer);timer=null;try{if(stream)stream.getTracks().forEach(t=>t.stop());}catch(e){}stream=null;try{if(ctx&&ctx.close)ctx.close();}catch(e){}ctx=null;};
-  s.rec={stop(){if(s.done||s.stopping)return;s.stopping=true;micMark(s,'stop');
-      if(mr&&mr.state==='recording'){try{mr.stop();}catch(e){cleanup();send();}}
-      else if(!mr){cancelled=true;cleanup();s.err=s.err||'no-speech';endFn(s);}
-      paint();},
-    abort(){cancelled=true;try{if(mr&&mr.state==='recording')mr.stop();}catch(e){}cleanup();}};
-  const send=async()=>{
-    if(s.done)return;micMark(s,'sending');paint();
-    try{const blob=new Blob(chunks,{type:(mr&&mr.mimeType)||'audio/mp4'});
-      if(!blob.size){s.err='no-speech';endFn(s);return;}
+  const joined=()=>{const out=[];for(const g of segs){if(!g.done)break;if(g.text)out.push(g.text);if(g.end)break;}return out.join(' ');};
+  const finish=()=>{ // every piece up to the end word (or all of them) has an answer: hand the text over
+    if(s.done)return;
+    const endAt=segs.findIndex(g=>g.done&&g.end),upto=endAt>=0?endAt+1:segs.length;
+    if(segs.slice(0,upto).some(g=>!g.done))return;
+    if(segs.slice(0,upto).some(g=>g.err)&&!segs.slice(0,upto).some(g=>g.text)){s.err='cloud';endFn(s);return;}
+    s.text=joined();s.fin=true;s.nres=segs.length;micMark(s,'heard');
+    if(!s.text)s.err=s.err||'no-speech';
+    endFn(s);};
+  const transcribe=async(blob,g)=>{
+    try{if(!blob.size){g.done=true;return;}
       let body=blob,type=blob.type||'audio/mp4';
       try{body=await cloudWav(blob);type='audio/wav';}catch(e){body=blob;} // the phone's own format still works, it is only bigger
       const u=CLOUD_STT_URL+(CLOUD_STT_URL.includes('?')?'&':'?')+'lang='+(voiceLang()==='es-MX'?'es':'en')+'&prompt='+encodeURIComponent(prompt());
       const ctl=window.AbortController?new AbortController():null,to=setTimeout(()=>{if(ctl)ctl.abort();},CLOUD_WAIT_MS);
       let res,j={};
       try{res=await fetch(u,{method:'POST',headers:{'Content-Type':type},body,signal:ctl?ctl.signal:undefined});j=await res.json().catch(()=>({}));}finally{clearTimeout(to);}
-      if(s.done)return;
-      if(!res.ok||j.error){s.err='cloud';micMark(s,'answer '+res.status);endFn(s);return;}
-      s.text=String(j.text||'').trim();s.fin=true;s.nres=1;micMark(s,'heard');
-      if(!s.text)s.err='no-speech';
-      endFn(s);
-    }catch(e){if(s.done)return;s.err='cloud';micMark(s,'no answer');endFn(s);}};
+      if(!res.ok||j.error){g.err=true;micMark(s,'answer '+res.status);}
+      else{const [t,end]=endMode?voiceEndCut(j.text):[String(j.text||'').trim(),false];g.text=t;g.end=end;}
+    }catch(e){g.err=true;micMark(s,'no answer');}
+    g.done=true;
+    if(s.done)return;
+    if(g.end&&!finishing){finishing=true;micMark(s,'end word');cancelled=true;try{if(mr&&mr.state==='recording')mr.stop();}catch(e){}cleanup();}
+    s.text=joined();paint();
+    if(finishing)finish();};
+  const cut=last=>{ // send what was recorded since the last pause; keep recording unless this is the last piece
+    if(!mr||mr.state!=='recording')return;
+    const g={text:'',done:false};segs.push(g);const old=mr;
+    old.onstop=()=>{const blob=new Blob(chunks,{type:(old&&old.mimeType)||'audio/mp4'});chunks=[];
+      if(last){cleanup();finishing=true;}
+      micMark(s,'sending');paint();transcribe(blob,g);};
+    try{old.stop();}catch(e){g.done=true;}
+    if(!last&&stream){try{mr=new MediaRecorder(stream);mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};mr.start();}catch(e){mr=null;}}};
+  s.rec={stop(){if(s.done||s.stopping)return;s.stopping=true;micMark(s,'stop');
+      if(mr&&mr.state==='recording')cut(true);
+      else if(!segs.length){cancelled=true;cleanup();s.err=s.err||'no-speech';endFn(s);}
+      else{cleanup();finishing=true;finish();}
+      paint();},
+    abort(){cancelled=true;try{if(mr&&mr.state==='recording')mr.stop();}catch(e){}cleanup();}};
   navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(st=>{
     if(s.done||cancelled){st.getTracks().forEach(t=>t.stop());return;}
     stream=st;s.audio=true;micMark(s,'mic on');
     try{mr=new MediaRecorder(st);}catch(e){cleanup();s.err='could not start';endFn(s);return;}
     mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-    mr.onstop=()=>{cleanup();if(cancelled||s.done)return;send();};
     mr.start();
-    // stops by itself 2 seconds after the words end; 10 seconds with no words at all also stops it
+    // without the end word: stops 2 seconds after the words end, or after 10 seconds with no words.
+    // With it: each pause only sends the piece; it stops on "record", a tap, a minute of quiet, or the time limit.
     try{if(ctx&&ctx.createMediaStreamSource){const an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(st).connect(an);
       const buf=new Float32Array(an.fftSize);
-      timer=setInterval(()=>{if(s.done||s.stopping)return;an.getFloatTimeDomainData(buf);let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];
+      timer=setInterval(()=>{if(s.done||s.stopping||finishing)return;an.getFloatTimeDomainData(buf);let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];
         const rms=Math.sqrt(sum/buf.length),now=Date.now();if(rms>0.00001)alive=true;
-        if(rms>CLOUD_LOUD){if(!heard)micMark(s,'speech');heard=true;lastLoud=now;}
-        if(heard&&now-lastLoud>VOICE_PAUSE_MS)s.rec.stop();
+        if(rms>CLOUD_LOUD){if(!heard)micMark(s,'speech');heard=true;lastLoud=now;lastHeardAt=now;}
+        if(endMode){
+          if(heard&&now-lastLoud>VOICE_PAUSE_MS){heard=false;cut(false);}
+          else if(now-lastHeardAt>VOICE_END_QUIET_MS)s.rec.stop();}
+        else if(heard&&now-lastLoud>VOICE_PAUSE_MS)s.rec.stop();
         else if(alive&&!heard&&now-s.t0>VOICE_QUIET_MS)s.rec.stop();},100);}}catch(e){}
     paint();
   }).catch(e=>{if(s.done)return;micMark(s,'mic refused');s.err=e&&e.name==='NotAllowedError'?'not-allowed':'could not start';cleanup();endFn(s);});
-  s.max=setTimeout(()=>{if(s.rec)s.rec.stop();},VOICE_MAX_MS);}
+  s.max=setTimeout(()=>{if(s.rec)s.rec.stop();},endMode?VOICE_END_MAX_MS:VOICE_MAX_MS);}
 async function cloudWav(blob){ // 16 kHz mono WAV: small, and every recognizer reads it
   const AC=window.AudioContext||window.webkitAudioContext,OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
   if(!AC||!OAC)throw new Error('no audio');
@@ -1739,9 +1772,9 @@ function liveTyped(){ // PREVIEW: typed or keyboard-dictated scores go through t
 function voicePaint(){ // updates the bar in place: words arrive several times a second while listening
   const bar=document.getElementById('voiceBar');if(!bar)return;
   const on=!!voiceSes,b=bar.querySelector('.voice-btn'),m=bar.querySelector('.voice-msg'),lang=voiceLang();
-  b.classList.toggle('on',on);b.textContent=on?(voiceSes.stopping?(voiceSes.cloud?'Understanding…':'Stopping…'):'● Listening… tap to stop'):'🎤 Speak scores';
+  b.classList.toggle('on',on);b.textContent=on?(voiceSes.stopping?(voiceSes.cloud?'Understanding…':'Stopping…'):(VOICE_END_MODE?'● Listening… say “record”':'● Listening… tap to stop')):'🎤 Speak scores';
   bar.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
-  const note=on?{text:voiceSes.text||'Listening. Say the scores for this hole. It stops 2 seconds after you finish, or tap to stop.',kind:''}
+  const note=on?{text:voiceSes.text?voiceSes.text+(VOICE_END_MODE?' · say “record” when done':''):(VOICE_END_MODE?'Listening. Say the scores for this hole, then say “record” to finish (or tap to stop). Pauses are fine.':'Listening. Say the scores for this hole. It stops 2 seconds after you finish, or tap to stop.'),kind:''}
     :(voiceNote&&state.live&&voiceNote.hi===state.live.hole?voiceNote:{text:'',kind:''});
   m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';
   const ml=bar.querySelector('.mic-log');if(ml){const t=on?'':micLogText;ml.textContent=t;ml.style.display=t?'':'none';}
@@ -1774,6 +1807,9 @@ function voiceListen(){
     for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)fin=true;}
     t=voiceJoin(e);s.text=t;clearTimeout(s.idle);
     if(fin)s.fin=true;
+    if(VOICE_END_MODE){const [ct,end]=voiceEndCut(t); // PREVIEW 12: keeps listening until "record"
+      if(end){s.text=ct;s.fin=true;micMark(s,'end word');clearTimeout(s.idle);s.idle=quiet(0);}
+      voicePaint();return;}
     if(t.trim()){s.idle=quiet(VOICE_PAUSE_MS);voicePaint();return;}
     else s.idle=quiet(VOICE_IDLE_MS); // words came, then silence, and the phone never said it was done
     voicePaint();};
@@ -1781,7 +1817,7 @@ function voiceListen(){
   r.onend=()=>{micMark(s,'end');voiceEnd(s);};
   s.noaudio=setTimeout(()=>{if(s.done||s.audio||s.text)return;s.err=s.err||'busy';voiceEnd(s);},VOICE_NOAUDIO_MS); // no sound at all: the microphone is most likely held by a call
   s.watch=setTimeout(()=>{if(!s.text.trim())quiet(0);},VOICE_QUIET_MS); // 10 seconds with no words at all
-  s.max=setTimeout(()=>quiet(0),VOICE_MAX_MS);
+  s.max=setTimeout(()=>quiet(0),VOICE_END_MODE?VOICE_END_MAX_MS:VOICE_MAX_MS);
   voiceSes=s;voiceNote=null;
   try{r.start();micMark(s,'started');}catch(e){micMark(s,'start refused'); // the previous recognizer is still letting go of the microphone: abort and start again, once
     r.onend=null;try{r.abort();}catch(_){} // an "end" caused by this abort must not close the session before the retry
@@ -1981,9 +2017,9 @@ function setupTyped(){ // PREVIEW: typed or keyboard-dictated names. With commas
 function setupPaint(){
   const box=document.getElementById('setupVoice');if(!box)return;
   const on=!!setupSes,b=document.getElementById('setupBtn'),m=document.getElementById('setupMsg'),out=document.getElementById('setupOut'),lang=voiceLang();
-  b.classList.toggle('on',on);b.textContent=on?(setupSes.stopping?(setupSes.cloud?'Understanding…':'Stopping…'):'● Listening… tap to stop'):'🎤 Say the players';
+  b.classList.toggle('on',on);b.textContent=on?(setupSes.stopping?(setupSes.cloud?'Understanding…':'Stopping…'):(VOICE_END_MODE?'● Listening… say “record”':'● Listening… tap to stop')):'🎤 Say the players';
   box.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
-  const note=on?{text:setupSes.text?'Hearing: “'+setupSes.text+'”':'Listening. Say the names of the players. It stops 2 seconds after you finish, or tap to stop.',kind:''}:(setupNote||{text:'',kind:''});
+  const note=on?{text:setupSes.text?'Hearing: “'+setupSes.text+'”'+(VOICE_END_MODE?' · say “record” when done':''):(VOICE_END_MODE?'Listening. Say the players, then say “record” to finish (or tap to stop). Pauses are fine.':'Listening. Say the names of the players. It stops 2 seconds after you finish, or tap to stop.'),kind:''}:(setupNote||{text:'',kind:''});
   m.textContent=note.text;m.className='voice-msg'+(note.kind?' '+note.kind:'');m.style.display=note.text?'':'none';
   const lg=document.getElementById('setupLog');if(lg){const t=on?'':micLogText;lg.textContent=t;lg.style.display=t?'':'none';}
   const v=setupPend;
@@ -2010,6 +2046,9 @@ function setupListen(){
     for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)fin=true;}
     t=voiceJoin(e);s.text=t;clearTimeout(s.idle);
     if(fin)s.fin=true;
+    if(VOICE_END_MODE){const [ct,end]=voiceEndCut(t); // PREVIEW 12: keeps listening until "record"
+      if(end){s.text=ct;s.fin=true;micMark(s,'end word');clearTimeout(s.idle);s.idle=quiet(0);}
+      setupPaint();return;}
     if(t.trim()){s.idle=quiet(VOICE_PAUSE_MS);setupPaint();return;}
     else s.idle=quiet(VOICE_IDLE_MS);
     setupPaint();};
@@ -2017,7 +2056,7 @@ function setupListen(){
   r.onend=()=>{micMark(s,'end');setupEnd(s);};
   s.noaudio=setTimeout(()=>{if(s.done||s.audio||s.text)return;s.err=s.err||'busy';setupEnd(s);},VOICE_NOAUDIO_MS); // no sound at all: the microphone is most likely held by a call
   s.watch=setTimeout(()=>{if(!s.text.trim())quiet(0);},VOICE_QUIET_MS);
-  s.max=setTimeout(()=>quiet(0),VOICE_MAX_MS);
+  s.max=setTimeout(()=>quiet(0),VOICE_END_MODE?VOICE_END_MAX_MS:VOICE_MAX_MS);
   setupSes=s;setupNote=null;setupPend=null;
   try{r.start();micMark(s,'started');}catch(e){micMark(s,'start refused');
     r.onend=null;try{r.abort();}catch(_){}

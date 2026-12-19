@@ -315,7 +315,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 12 of v17.4 (Preview 11 + say “record” to finish) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 13 of v17.4 (Preview 12 + at most 4 players in setup) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -1660,6 +1660,11 @@ function voiceEndCut(text){ // [text before the end word, true] or [text, false]
   const re=/[\p{L}\p{M}\p{N}]+/gu;let m;
   while((m=re.exec(String(text||'')))){if(VOICE_END_WORDS.includes(voiceNorm(m[0])))return [String(text).slice(0,m.index).replace(/[\s,.;:!?¡¿-]+$/,'').trim(),true];}
   return [String(text||'').trim(),false];}
+// PREVIEW 13: on a quiet piece the recognizer can write back its own instructions ("Golf. Each player
+// and their handicap…") or a stock phrase ("Thank you."). Those sentences are dropped before reading.
+function cloudClean(t){
+  const junk=/(each player and their handicap|the name then a number|cada jugador y su h|el nombre y luego|golf scores for one hole|golf, un hoyo|for example|por ejemplo|^\s*(names|nombres|players|jugadores)\s*:|thank you|thanks for watching|gracias por ver|subt[ií]tulos|subtitles|^\s*(golf|gracias|you|bye)\s*[.!?]?\s*$)/i;
+  return String(t||'').split(/(?<=[.!?])\s+/).filter(x=>x.trim()&&!junk.test(x)).join(' ').trim();}
 function cloudStart(s,endFn,paint,prompt){
   s.cloud=true;s.t0=Date.now();s.log=[];s.nres=0;micFresh();micMark(s,'tap');
   const endMode=VOICE_END_MODE;s.endMode=endMode;
@@ -1686,7 +1691,7 @@ function cloudStart(s,endFn,paint,prompt){
       let res,j={};
       try{res=await fetch(u,{method:'POST',headers:{'Content-Type':type},body,signal:ctl?ctl.signal:undefined});j=await res.json().catch(()=>({}));}finally{clearTimeout(to);}
       if(!res.ok||j.error){g.err=true;micMark(s,'answer '+res.status);}
-      else{const [t,end]=endMode?voiceEndCut(j.text):[String(j.text||'').trim(),false];g.text=t;g.end=end;}
+      else{const c=cloudClean(j.text),[t,end]=endMode?voiceEndCut(c):[c,false];g.text=t;g.end=end;}
     }catch(e){g.err=true;micMark(s,'no answer');}
     g.done=true;
     if(s.done)return;
@@ -1943,7 +1948,11 @@ function voiceShowPanel(fresh){ // the slide-up animation only plays when the pa
 /* ---- PREVIEW: say the players before the round starts (same rules as voice-test.html) ---- */
 const SETUP_SKIP=new Set(['players','player','jugadores','jugador','people','personas','guys','golfers','are','is','its','it','the','names','name','nombres','nombre','son','somos','we','have','tenemos','and','y','e','with','con','of','de','today','hoy','set','up','round','ronda','for','para','playing','play','juegan','jugamos','juega','they','es','el','la','los','las','a','an','our','nuestros','nuestras','there','hay','be','will','van','jugar','ok','okay','so','then','pues','este','um','uh',
   'hi','hello','hey','yes','yeah','no','now','let','lets','s','go','start','begin','i','me','my','you','your','this','that','what','first','hole','please','add','called','named','but','just','like','was','eh','mm','hmm','test','testing',
-  'llamados','llaman','se','mi','yo','vamos','ahora','empezar','empieza','primer','primero','hoyo','por','favor','agrega','prueba','probando','pero','como','que']);
+  'llamados','llaman','se','mi','yo','vamos','ahora','empezar','empieza','primer','primero','hoyo','por','favor','agrega','prueba','probando','pero','como','que',
+  // PREVIEW 13: words a recognizer adds on a quiet moment ("Thank you", or echoing its own instructions), and small words
+  'golf','each','their','number','numbers','thank','thanks','gracias','recording','record','recorded','total','cada','su','sus','numero','numeros',
+  'in','on','at','to','or','if','by','as','alright','done','listo','ya','okey','everyone','everybody','todos','score','scores','handicap','handicaps',
+  'grabar','graba','registrar','registra','nombre','example','ejemplo','for','para','watching','ver','subtitles','subtitulos']);
 // PREVIEW 8: a number right after a name is that player's handicap ("Rod 12, Edu 18"). Only a
 // real number counts (digits or number words, up to 54). The words a phone writes for a number
 // ("for", "to"…) still count as the number of players at the start, but never as a handicap.
@@ -1952,6 +1961,7 @@ const SETUP_HCP_NUM=(()=>{const o={zero:0,cero:0};Object.keys(VOICE_NUM).forEach
     veintiuno:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29});return o;})();
 const SETUP_TENS={twenty:20,thirty:30,forty:40,veinte:20,treinta:30,cuarenta:40};
 const SETUP_HCP_WORD=['handicap','handicaps','hcp','hdcp','con','with'];
+let SETUP_MAX_PLAYERS=4; // PREVIEW 13: the group plays in fours
 function parseVoiceSetup(text){
   // PREVIEW 11: names and handicaps in any of three ways: "Rod 12, Edu 18" (each number right after its
   // name); "Rod, Edu, Parce, Emmanuel, 12, 18, 9, 20" (all the names, then one handicap per name in the
@@ -1971,6 +1981,8 @@ function parseVoiceSetup(text){
     const hasName=items.some(x=>x.t==='name');
     if(n==null&&Object.prototype.hasOwnProperty.call(VOICE_NUM,t)){ // "for", "to"…: only ever the number of players
       if(count==null&&!hasName&&VOICE_NUM[t]<=12)count=VOICE_NUM[t];else ignored.push(raw);continue;}
+    const nextT=voiceNorm(words[i+used]||'');
+    if(n!=null&&count==null&&n>=1&&n<=12&&Number.isInteger(n)&&['players','player','jugadores','jugador','personas','people','golfers'].includes(nextT)){count=n;i+=used-1;afterName=false;continue;} // "five players", wherever it is said
     if(n!=null){
       if(count==null&&!hasName&&!items.length&&n>=1&&n<=12&&Number.isInteger(n)){count=n;i+=used-1;continue;}
       if(n<=54&&hasName)items.push({t:'num',n:plus?-n:n,raw,adj:afterName});else ignored.push(raw);
@@ -1988,8 +2000,12 @@ function parseVoiceSetup(text){
   else{let cur=-1;items.forEach(x=>{if(x.t==='name'){cur=x.j;return;}
     if(x.adj&&cur>=0)hcps[cur]=x.n;else ignored.push(x.raw);});}
   const problems=[];
+  // PREVIEW 13: never more players than were said ("four players"), and at most SETUP_MAX_PLAYERS
+  const cap=Math.min(SETUP_MAX_PLAYERS,count!=null&&count>=1?count:SETUP_MAX_PLAYERS);
+  if(names.length>cap){problems.push('Only '+cap+' players, so these were left out: '+names.slice(cap).join(', ')+'.');names.length=cap;hcps.length=cap;}
   names.forEach(n=>{const k=voiceNorm(n);if(VOICE_PUTT.includes(k)||VOICE_FW.includes(k)||VOICE_GR.includes(k)||VOICE_MISS.includes(k)||VOICE_PAR.includes(k)||VOICE_DOT.includes(k)||Object.prototype.hasOwnProperty.call(VOICE_REL,k))problems.push(n+' is also a scoring word, so that player\'s scores could be misread. A nickname works better.');});
-  if(count!=null&&count!==names.length)problems.push('You said '+count+' players but I heard '+names.length+' name'+(names.length===1?'':'s')+'.');
+  if(count!=null&&count>SETUP_MAX_PLAYERS)problems.push('This preview takes '+SETUP_MAX_PLAYERS+' players at most.');
+  else if(count!=null&&count!==names.length)problems.push('You said '+count+' players but I heard '+names.length+' name'+(names.length===1?'':'s')+'.');
   if(!names.length)problems.push('No names were heard.');
   if(ignored.length)problems.push('Not understood: '+ignored.join(' '));
   return {count,names,hcps,problems};}
@@ -2025,7 +2041,8 @@ function setupPaint(){
   const v=setupPend;
   if(!v){out.innerHTML='';return;}
   const hs=(v.r.hcps||[]).some(x=>x!=null)?`<p class="setup-hcp" id="setupHcp">Handicaps: ${v.r.names.map((n,i)=>esc(n)+' '+(v.r.hcps[i]!=null?'<b>'+(v.r.hcps[i]<0?'+'+(-v.r.hcps[i]):v.r.hcps[i])+'</b>':'<span class="vp-q">not heard</span>')).join(' · ')}</p>`:'';
-  out.innerHTML=`<p class="vp-heard">Heard: “${esc(v.text)}”</p>${hs}
+  const pc=`<p class="setup-hcp" id="setupCount"><b>${state.players.length} player${state.players.length===1?'':'s'}:</b> ${state.players.map(p=>esc(p.name)).join(', ')}</p>`;
+  out.innerHTML=`<p class="vp-heard">Heard: “${esc(v.text)}”</p>${pc}${hs}
     ${v.r.problems.length?`<p class="vp-unused">${v.r.problems.map(esc).join(' ')}</p>`:''}
     <div class="vp-bar" style="margin-top:10px"><button class="ghost" id="setupAgainBtn" onclick="setupAgain()">🎤 Say again</button>${v.prev?'<button class="ghost" id="setupUndoBtn" onclick="setupCancel()">Undo names</button>':''}</div>`;}
 function setupTap(){
@@ -2099,6 +2116,7 @@ function setupHcpShow(text,named,vals,changed,problems){ // shows every player's
   setupNote={kind:problems.length?'warn':'ok',text:(changed.length?'Handicaps set: '+changed.join(', ')+'.':'No handicap changed.')+' Fix any in the boxes below, then tap ▶ Start round.'};
   refresh(['players','scorecard','pairings','ctp','results']);setupPaint();}
 function setupShow(text,typed,typedHcp){
+  if(typed&&typed.length>SETUP_MAX_PLAYERS){typed=typed.slice(0,SETUP_MAX_PLAYERS);if(typedHcp)typedHcp=typedHcp.slice(0,SETUP_MAX_PLAYERS);}
   const named=setupNamed();
   if(!typed&&named.length&&named.length===state.players.length){
     const L=parseVoiceHcpList(text);

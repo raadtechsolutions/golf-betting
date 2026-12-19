@@ -248,7 +248,7 @@
 </style>
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 8 of v17.4 (microphone + say the players and handicaps + Cloudflare recognizer + say the par, hole handicap and dots) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 9 of v17.4 (microphone + say the players and handicaps + Cloudflare recognizer + say the par, hole handicap and dots + dots by hole handicap) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -1141,6 +1141,13 @@ function dotsExpected(pid){
   const minH=Math.min(...state.players.map(x=>x.handicap||0));
   return Math.max(0,Math.round((p.handicap||0)-minH));
 }
+// PREVIEW 9: Rod's rule (19 Dec). A player whose handicap is D more than the lowest gets a dot on
+// each hole whose hole handicap is D or less (holes 1–D), and a second dot on holes 1–(D−18) when D
+// is over 18. Holes with no hole handicap get no automatic dots.
+function dotsByRule(pid,hi){
+  const h=state.holes[hi];if(!h||!h.hcp)return null;
+  const d=dotsExpected(pid);
+  return (h.hcp<=d?1:0)+(h.hcp<=d-18?1:0);}
 function dotsUsed(pid){return sum((state.scores[pid]||[]).map(x=>x&&x.dots||0));}
 function dotsBadge(pid,extra){ // "dots 3/5" with an alert when over the expected count
   const used=dotsUsed(pid)+(extra||0),exp=dotsExpected(pid);
@@ -1160,7 +1167,7 @@ function openSheet(pid){
   sheet={pid,draft:{
     strokes:s.strokes==null?par:s.strokes,
     putts:s.putts==null?2:s.putts,
-    dots:s.dots||0,
+    dots:s.strokes==null&&!s.dots&&dotsByRule(pid,hi)!=null?dotsByRule(pid,hi):(s.dots||0),
     fir:s.strokes==null?null:!!s.fir,  // null = tee shot not chosen yet (shows HIT unselected)
     firDir:s.firDir||null,
     gir:!!s.gir,
@@ -1747,6 +1754,10 @@ function voiceSave(){
   if(setPar){state.holes[hi].par=v.res.holePar;if(v.res.holePar!==3)delete state.ctpWinners[hi];
     saved.push('hole '+state.holes[hi].number+' is a par '+v.res.holePar);}
   if(setHh){state.holes[hi].hcp=v.res.holeHcp;saved.push('hole handicap '+v.res.holeHcp);}
+  // PREVIEW 9: dots not said on this hole come from the hole handicap rule, when the hole has one
+  if(state.holes[hi].hcp)state.players.forEach(p=>{const h=v.res.scores[p.id];
+    if(h&&h.dots!=null)return;const r=dotsByRule(p.id,hi);if(r==null)return;
+    const sc=state.scores[p.id][hi];if((h&&h.strokes!=null)||(setHh&&sc.strokes==null))sc.dots=r;});
   who.forEach(p=>{const h=v.res.scores[p.id];
     // the same fields the tap sheet writes (sheetEnter). What was not said stays null = not recorded,
     // so Robin skips and flags it instead of scoring a made-up miss. Dots already on the hole are
@@ -1770,7 +1781,8 @@ function voiceShowPanel(fresh){ // the slide-up animation only plays when the pa
   const heard=state.players.filter(p=>v.res.scores[p.id]),n=heard.filter(p=>v.res.scores[p.id].strokes!=null).length;
   const rows=state.players.map(p=>{const h=v.res.scores[p.id],old=state.scores[p.id][v.hi];
     if(!h)return `<tr class="vp-off"><td>${esc(p.name)}</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>`;
-    const dt=h.dots!=null?(h.dots?'•'+h.dots:'0'):(old.dots?'•'+old.dots+'<br><small class="vp-was">kept</small>':'—');
+    const hh=v.res.holeHcp!=null?v.res.holeHcp:state.holes[v.hi].hcp,rd=hh?(()=>{const d=dotsExpected(p.id);return (hh<=d?1:0)+(hh<=d-18?1:0);})():null;
+    const dt=h.dots!=null?(h.dots?'•'+h.dots:'0'):(rd!=null?(rd?'•'+rd:'0')+'<br><small class="vp-was">by hole hcp</small>':(old.dots?'•'+old.dots+'<br><small class="vp-was">kept</small>':'—'));
     // the old strokes always sit beside the new; an old putts / fairway / green value shows when saving would wipe it
     const lost=voiceLost(old,h,v.par),was=(k,t)=>lost.includes(k)?`<br><small class="vp-was">was ${t}</small>`:'';
     return `<tr><td>${esc(p.name)}${h.strokes==null?'<br><small class="vp-was">no strokes heard: not saved</small>':''}</td>

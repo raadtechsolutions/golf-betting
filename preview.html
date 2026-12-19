@@ -319,7 +319,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 14 of v17.4 (Preview 13 + works with background noise) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 15 of v17.4 (Preview 14 + par on screen, scores in any order) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -1452,11 +1452,11 @@ const VOICE_NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,
   un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,
   // PREVIEW: what an iPhone often writes for a spoken number
   for:4,fore:4,to:2,too:2,won:1,ate:8,tree:3,free:3,sex:6,sinco:5,sinko:5};
-const VOICE_PUTT=['putt','putts','put','puts','pat','pats']; // speech recognition spells it several ways
+const VOICE_PUTT=['putt','putts','put','puts','pat','pats','pots','pot','putz','puds']; // PREVIEW 15: "pots" is how putts is often heard // speech recognition spells it several ways
 const VOICE_MISS=['missed','miss','no','fallo','sin'];       // compared without accents, so "falló" is covered
 // PREVIEW 9: plurals, FIR / GIR, and how a recognizer writes them said as words ("fear", "gear", "jir").
 // These only count inside a player's part of what was said, right where a fairway or green is expected.
-const VOICE_FW=['fairway','fairways','fir','firs','fear','fears','fier','feer','calle'],VOICE_GR=['green','greens','gir','girs','gear','gears','jir','ger','geer','gur'];
+const VOICE_FW=['fairway','fairways','fir','firs','fear','fears','fier','feer','calle'],VOICE_GR=['green','greens','gir','girs','gear','gears','jir','ger','geer','gur','jeer','jeers','jirs','gers'];
 const VOICE_ZERO=['zero','cero','0','no'];                   // only before a putt word: "no putts" is a chip-in
 // PREVIEW 7: the hole's par ("this is a par 4 hole"), a score said against par ("Rod par",
 // "Edu bogey") and the handicap dots a player takes on the hole ("Rod one dot", "dos puntos").
@@ -1554,6 +1554,44 @@ function parseVoiceScores(text,players,par){
     for(let q=a;q<=k;q++)preH.add(q);hcpAt.push([a,k+1]);i=k;}
   if(hcpClash)holeHcp=null;
   else{preH.forEach(q=>pre.add(q));hcpAt.forEach(([a,b])=>mark(a,b));}
+  // PREVIEW 15: putts said as a list after the scores ("2 putts, 3 putts, 4 putts, 5 putts respectively",
+  // or "putts 2, 3, 4, 5"). The list goes to the players in the order their names were said here.
+  const order=[];for(let i=0;i<tok.length;i++){const nm=nameAt(i);if(nm&&nm.id!=null&&!order.includes(nm.id))order.push(nm.id);if(nm)i+=nm.len-1;}
+  const LIST_SEP=['and','y','e','then','luego','respectively','respectivamente','in','en','order','orden','putts','putt'],puttLists=[];
+  for(let i=0;i<tok.length;i++){
+    if(pre.has(i)||nameAt(i))continue;
+    const vals=[];let j=i,start=i,ok=false;
+    if(VOICE_PUTT.includes(tok[i])){j=i+1;while(j<tok.length&&!nameAt(j)){const n=numOf(tok[j]);if(n!=null&&n<=9){vals.push(n);j++;continue;}if(['and','y','e'].includes(tok[j])){j++;continue;}break;}ok=vals.length>=2;}
+    else{while(j<tok.length&&!nameAt(j)&&!pre.has(j)){const n=VOICE_ZERO.includes(tok[j])&&VOICE_PUTT.includes(tok[j+1])?0:numOf(tok[j]);
+        if(n!=null&&n<=9&&VOICE_PUTT.includes(tok[j+1])){vals.push(n);j+=2;continue;}
+        if(vals.length&&['and','y','e','then','luego'].includes(tok[j])){j++;continue;}break;}
+      ok=vals.length>=2;}
+    if(!ok)continue;
+    while(j<tok.length&&['respectively','respectivamente','in','en','order','orden','that','same','mismo'].includes(tok[j])&&!nameAt(j))j++;
+    puttLists.push({vals,a:start,b:j});for(let k=start;k<j;k++)pre.add(k);i=j-1;}
+  // group calls: "no one hit fairways", "no greens in regulation or GIRs", "everyone hit the fairway
+  // except Mel", "only Mel hit the green". They fill whatever was not said for each player.
+  const NONE1=['nobody','noone','nadie','ninguno','none'],ALL1=['everyone','everybody','all','todos','todo','both','ambos'],
+    ONLY1=['only','solo','solamente','just','unicamente'],EXC=['except','but','menos','excepto','salvo','minus'],
+    GSKIP=['hit','hits','made','got','the','el','la','los','las','in','en','a','an','his','their','su','sus','did','have','has','con','of','us','pego','pegaron','hizo','hicieron','regulation','regulations','regulacion','tuvieron','tuvo','tienen','on','to','and','y'],
+    PLURAL=['fairways','fears','firs','greens','girs','jeers','gears','jirs','gers'];
+  const groups=[];
+  const namesFrom=k=>{const ids=[];while(k<tok.length){const nm=nameAt(k);if(nm){if(nm.id!=null)ids.push(nm.id);k+=nm.len;continue;}if(['and','y','e'].includes(tok[k])&&nameAt(k+1)){k++;continue;}break;}return [ids,k];};
+  const skipG=k=>{while(k<tok.length&&GSKIP.includes(tok[k])&&!nameAt(k))k++;return k;};
+  const tgtAt=k=>k<tok.length&&isTarget(tok[k])?(VOICE_FW.includes(tok[k])?'fir':'gir'):null;
+  const tgtEnd=k=>{k++;while(k<tok.length){const a=skipG(k);if((tok[a]==='or'||tok[a]==='o')&&tgtAt(skipG(a+1))){k=skipG(a+1)+1;continue;}if(a>k&&tgtAt(a)===null)return k;return a>k?a:k;}return k;};
+  for(let i=0;i<tok.length;i++){
+    if(pre.has(i)||nameAt(i))continue;
+    const t=tok[i];let g=null;
+    if(NONE1.includes(t)||(t==='no'&&tok[i+1]==='one')){let k=skipG(i+(t==='no'?2:1));const f=tgtAt(k);if(f)g={field:f,val:false,only:null,except:[],a:i,b:tgtEnd(k)};}
+    else if(ALL1.includes(t)){let k=i+1,exc=[];if(EXC.includes(tok[k])){const r=namesFrom(k+1);exc=r[0];k=r[1];}
+      k=skipG(k);const f=tgtAt(k);if(f){let b=tgtEnd(k),c=skipG(b);if(EXC.includes(tok[c])){const r=namesFrom(c+1);exc=exc.concat(r[0]);b=r[1];}g={field:f,val:true,only:null,except:exc,a:i,b};}}
+    else if(ONLY1.includes(t)){const r=namesFrom(i+1);if(r[0].length){const k=skipG(r[1]);const f=tgtAt(k);if(f)g={field:f,val:true,only:r[0],except:[],a:i,b:tgtEnd(k)};}}
+    else if(VOICE_MISS.includes(t)){const k=nextAt(i,VOICE_ART);if(k>=0&&PLURAL.includes(tok[k]))g={field:VOICE_FW.includes(tok[k])?'fir':'gir',val:false,only:null,except:[],a:i,b:tgtEnd(k)};}
+    if(!g)continue;
+    // "all except" right after a group call: "no fairways except Mel"
+    {const c=skipG(g.b);if(!g.only&&EXC.includes(tok[c])){const r=namesFrom(c+1);if(r[0].length){g.except=g.except.concat(r[0]);g.b=r[1];}}}
+    groups.push(g);for(let k=g.a;k<g.b;k++)pre.add(k);i=g.b-1;}
   const P=holePar!=null?holePar:par; // the par the scores are said against
   // said[id][field] remembers the words that set a value. The same thing said again with a
   // different value (a correction, or a mishearing) leaves no way to know which is right, so the
@@ -1564,7 +1602,7 @@ function parseVoiceScores(text,players,par){
     if(!prev.clash){prev.clash=true;scores[id][f]=null;for(let k=prev.a;k<prev.b;k++)used[k]=false;}};
   let cur=null,numSeen=false; // cur: the player whose part we are in (null = nobody, words go unused)
   for(let i=0;i<tok.length;){
-    if(pre.has(i)){i++;continue;} // the hole's par, already read
+    if(pre.has(i)){cur=null;i++;continue;} // the hole's par, a putt list or a group call, already read: it also ends a player's part
     const nm=nameAt(i);
     if(nm){cur=nm.id;numSeen=false;
       if(cur!=null){if(!scores[cur]){scores[cur]={strokes:null,putts:null,fir:null,gir:null,dots:null};said[cur]={};}mark(i,i+nm.len);}
@@ -1619,6 +1657,16 @@ function parseVoiceScores(text,players,par){
     // A word we do not know could be the name of somebody who is not in the round. What comes
     // after it may be that person's score, so nothing more is given to the current player.
     cur=null;i++;}
+  // PREVIEW 15: apply the putt lists and group calls
+  puttLists.forEach(L=>{const ids=L.vals.length===order.length?order:(L.vals.length===(players||[]).length?players.map(p=>p.id):null);
+    if(!ids)return; // a list that fits neither the names said nor the round stays as text not understood
+    ids.forEach((id,k)=>{if(!scores[id]){scores[id]={strokes:null,putts:null,fir:null,gir:null,dots:null};said[id]={};}
+      if(scores[id].putts==null)scores[id].putts=L.vals[k];});
+    mark(L.a,L.b);});
+  groups.forEach(g=>{if(g.field==='fir'&&P===3){mark(g.a,g.b);return;}
+    Object.keys(scores).forEach(id=>{if(scores[id][g.field]!=null&&said[id]&&said[id][g.field])return;
+      const v=g.only?g.only.includes(id):(g.except.includes(id)?!g.val:g.val);scores[id][g.field]=v;});
+    mark(g.a,g.b);});
   // a skipped small word is only reported when it sits inside text that was not understood
   const unused=[];let run=[],gap=[];
   const flush=()=>{if(run.length)unused.push(run.join(' '));run=[];gap=[];};
@@ -1653,7 +1701,7 @@ function cloudPromptSetup(){const n=cloudNames();return voiceLang()==='es-MX'
   :'Golf. Each player and their handicap, the name then a number'+(n.length?'. Names: '+n.join(', '):'')+'. Say record when you finish.';}
 function cloudPromptScores(){const n=cloudNames(),a=n[0]||'Rod';return voiceLang()==='es-MX'
   ?'Golf, un hoyo. Jugadores: '+n.join(', ')+'. Por ejemplo: este es un hoyo par cuatro, hándicap tres. '+a+' par, dos putts, un punto, sin fairway, green en regulación. '+(n[1]||'Edu')+' bogey, sin fairway, sin green en regulación. O: sin FIR, GIR. Di grabar al terminar.'
-  :'Golf scores for one hole. Players: '+n.join(', ')+'. For example: this is a par four hole, handicap three. '+a+' par, two putts, one dot, missed fairway, green in regulation. '+(n[1]||'Edu')+' bogey, no fairway, no green in regulation. Or: no FIR, GIR. Say record when you finish.';}
+  :'Golf scores for one hole. Players: '+n.join(', ')+'. For example: this is a par four hole, handicap three. '+a+' par, two putts, one dot, missed fairway, green in regulation. '+(n[1]||'Edu')+' bogey, no fairway, no green in regulation. Or: no FIR, GIR. Or: 2 putts, 3 putts respectively, nobody hit the fairway, only '+a+' hit the green. Say record when you finish.';}
 // PREVIEW 12: listening ends when "record" is said (Spanish "grabar" / "registrar"), not after a pause.
 // The phone records in pieces: each pause sends the piece just spoken to the recognizer while the
 // microphone keeps recording, and the pieces are joined in order. The end word, and anything after it,
@@ -1681,7 +1729,7 @@ function voiceEndCut(text,backup){ // [text before the end word, true] or [text,
 // PREVIEW 13: on a quiet piece the recognizer can write back its own instructions ("Golf. Each player
 // and their handicap…") or a stock phrase ("Thank you."). Those sentences are dropped before reading.
 function cloudClean(t){
-  const junk=/(say record when|di grabar al|each player and their handicap|the name then a number|cada jugador y su h|el nombre y luego|golf scores for one hole|golf, un hoyo|for example|por ejemplo|^\s*(names|nombres|players|jugadores)\s*:|thank you|thanks for watching|gracias por ver|subt[ií]tulos|subtitles|^\s*(golf|gracias|you|bye)\s*[.!?]?\s*$)/i;
+  const junk=/(^\s*(or|o)\s*:|say record when|di grabar al|each player and their handicap|the name then a number|cada jugador y su h|el nombre y luego|golf scores for one hole|golf, un hoyo|for example|por ejemplo|^\s*(names|nombres|players|jugadores)\s*:|thank you|thanks for watching|gracias por ver|subt[ií]tulos|subtitles|^\s*(golf|gracias|you|bye)\s*[.!?]?\s*$)/i;
   return String(t||'').split(/(?<=[.!?])\s+/).filter(x=>x.trim()&&!junk.test(x)).join(' ').trim();}
 function cloudStart(s,endFn,paint,prompt){
   s.cloud=true;s.t0=Date.now();s.log=[];s.nres=0;micFresh();micMark(s,'tap');
@@ -1876,6 +1924,8 @@ function voiceHeard(text){
   voiceClose();if(sheet)closeSheet(); // one editor at a time
   const hi=state.live.hole,oldPar=state.holes[hi].par,res=parseVoiceScores(text,state.players,oldPar);
   const par=res.holePar!=null?res.holePar:oldPar; // PREVIEW 7: a said par counts for this hole's checks
+  // PREVIEW 15: the said par shows at the top of the hole at once (Cancel puts the old one back)
+  if(res.holePar!=null&&res.holePar!==oldPar){state.holes[hi].par=res.holePar;renderLive();}
   const heard=state.players.filter(p=>res.scores[p.id]);
   // A player spoken again replaces his whole score on the hole, so what is not said this time
   // becomes "not recorded". When that would wipe a value already there, it has to be seen first.
@@ -1897,8 +1947,9 @@ function voiceTick(){ // counts only time the page is actually on screen, so a l
   v.left-=d;if(v.left<=0){voiceSave();return;}
   const b=document.getElementById('vpSave');if(b)b.textContent='Saving in '+Math.ceil(v.left/1000)+'…';}
 function voiceClose(){if(voicePend)clearInterval(voicePend.timer);voicePend=null;voiceShowPanel();}
-function voiceCancel(){if(!voicePend)return;const hi=voicePend.hi,t=voicePend.text;voiceClose();voiceNote={hi,kind:'',text:'Cancelled. Nothing was saved.',heard:t};voicePaint();}
-function voiceAgain(){if(!voicePend)return;voiceClose();voiceNote=null;if(voiceSR())voiceListen();else voicePaint();}
+function voiceParBack(){const v=voicePend;if(v&&v.res.holePar!=null&&v.oldPar!=null&&state.holes[v.hi]&&state.holes[v.hi].par!==v.oldPar){state.holes[v.hi].par=v.oldPar;return true;}return false;}
+function voiceCancel(){if(!voicePend)return;const back=voiceParBack();const hi=voicePend.hi,t=voicePend.text;voiceClose();if(back)renderLive();voiceNote={hi,kind:'',text:'Cancelled. Nothing was saved.',heard:t};voicePaint();}
+function voiceAgain(){if(!voicePend)return;const back=voiceParBack();voiceClose();if(back)renderLive();voiceNote=null;if(voiceSR())voiceListen();else voicePaint();}
 function voiceSave(){
   const v=voicePend;if(!v)return;
   if(!isLive()||state.live.hole!==v.hi){voiceClose();return;}

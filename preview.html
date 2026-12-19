@@ -1383,14 +1383,16 @@ const VOICE_NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,
   for:4,fore:4,to:2,too:2,won:1,ate:8,tree:3,free:3,sex:6,sinco:5,sinko:5};
 const VOICE_PUTT=['putt','putts','put','puts','pat','pats']; // speech recognition spells it several ways
 const VOICE_MISS=['missed','miss','no','fallo','sin'];       // compared without accents, so "falló" is covered
-const VOICE_FW=['fairway','fairways','fir','calle'],VOICE_GR=['green','greens','gir','girs']; // PREVIEW 9: plurals and FIR / GIR
+// PREVIEW 9: plurals, FIR / GIR, and how a recognizer writes them said as words ("fear", "gear", "jir").
+// These only count inside a player's part of what was said, right where a fairway or green is expected.
+const VOICE_FW=['fairway','fairways','fir','firs','fear','fears','fier','feer','calle'],VOICE_GR=['green','greens','gir','girs','gear','gears','jir','ger','geer','gur'];
 const VOICE_ZERO=['zero','cero','0','no'];                   // only before a putt word: "no putts" is a chip-in
 // PREVIEW 7: the hole's par ("this is a par 4 hole"), a score said against par ("Rod par",
 // "Edu bogey") and the handicap dots a player takes on the hole ("Rod one dot", "dos puntos").
 const VOICE_PAR=['par'];
 const VOICE_REL={birdie:-1,birdies:-1,birdy:-1,pajarito:-1,bogey:1,bogie:1,bogy:1,bogi:1,eagle:-2,aguila:-2};
 const VOICE_MULT={double:1,doble:1,triple:2};                // "double bogey" = +2, "triple bogey" = +3
-const VOICE_DOT=['dot','dots','point','points','punto','puntos','ventaja','ventajas','advantage','advantages'];
+const VOICE_DOT=['dot','dots','point','points','punto','puntos','puntito','puntitos','ventaja','ventajas','advantage','advantages'];
 // words around a said par that belong to it ("this is a par 4 hole", "este es un hoyo par cuatro")
 const VOICE_PAR_LEAD=['this','is','its','it','a','the','es','un','una','este','esta','el','hole','whole','hoyo','numero','number'];
 const VOICE_PAR_TAIL=['hole','whole','hoyo'];
@@ -1432,6 +1434,8 @@ function voiceMerge(ws){const out=[];
   for(let i=0;i<ws.length;i++){const a=voiceNorm(ws[i]),b=voiceNorm(ws[i+1]||''),c=voiceNorm(ws[i+2]||'');
     if(a==='fair'&&(b==='way'||b==='ways')){out.push(ws[i]+' '+ws[i+1]);i++;continue;}
     if((a==='g'||a==='f')&&b==='i'&&c==='r'){out.push((a+'ir').toUpperCase());i+=2;continue;}
+    // the same letters said in Spanish: "efe i erre", "ge i erre" / "je i erre"
+    if((a==='efe'||a==='ge'||a==='je')&&b==='i'&&(c==='erre'||c==='ere')){out.push(a==='efe'?'FIR':'GIR');i+=2;continue;}
     out.push(ws[i]);}
   return out;}
 function parseVoiceScores(text,players,par){
@@ -1577,8 +1581,8 @@ function cloudPromptSetup(){const n=cloudNames();return voiceLang()==='es-MX'
   ?'Golf. Cada jugador y su hándicap, el nombre y luego un número'+(n.length?'. Nombres: '+n.join(', '):'')+'.'
   :'Golf. Each player and their handicap, the name then a number'+(n.length?'. Names: '+n.join(', '):'')+'.';}
 function cloudPromptScores(){const n=cloudNames(),a=n[0]||'Rod';return voiceLang()==='es-MX'
-  ?'Golf, un hoyo. Jugadores: '+n.join(', ')+'. Por ejemplo: este es un hoyo par cuatro, hándicap tres. '+a+' par, dos putts, un punto, sin fairway, green en regulación. '+(n[1]||'Edu')+' bogey, sin fairway, sin green.'
-  :'Golf scores for one hole. Players: '+n.join(', ')+'. For example: this is a par four hole, handicap three. '+a+' par, two putts, one dot, missed fairway, green in regulation. '+(n[1]||'Edu')+' bogey, no fairway, no green in regulation.';}
+  ?'Golf, un hoyo. Jugadores: '+n.join(', ')+'. Por ejemplo: este es un hoyo par cuatro, hándicap tres. '+a+' par, dos putts, un punto, sin fairway, green en regulación. '+(n[1]||'Edu')+' bogey, sin fairway, sin green en regulación. O: sin FIR, GIR.'
+  :'Golf scores for one hole. Players: '+n.join(', ')+'. For example: this is a par four hole, handicap three. '+a+' par, two putts, one dot, missed fairway, green in regulation. '+(n[1]||'Edu')+' bogey, no fairway, no green in regulation. Or: no FIR, GIR.';}
 function cloudStart(s,endFn,paint,prompt){
   s.cloud=true;s.t0=Date.now();s.log=[];s.nres=0;micFresh();micMark(s,'tap');
   let stream=null,mr=null,ctx=null,timer=null,cancelled=false,heard=false,alive=false,lastLoud=0;const chunks=[];

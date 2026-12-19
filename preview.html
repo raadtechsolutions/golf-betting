@@ -245,10 +245,77 @@
   .vp-bar button:disabled { opacity:.4; cursor:default; }
   @media (max-width:420px){ .vcol{width:68px;} .vcol button{width:52px;height:52px;} .vval{font-size:34px;} .tee-pad{width:150px;height:150px;} .tee-arrow.n,.tee-arrow.s{left:49px;} .tee-arrow.w,.tee-arrow.e{top:53px;} .hit-big{width:74px;height:74px;font-size:17px;} .enter-btn{height:56px;font-size:17px;padding:0 16px;} }
   @media (max-width:640px){ body{font-size:14px;} input.score-in{width:38px;} }
+  /* ===== PREVIEW 10: futuristic look (dark glass panels, glowing cyan lines). Colours only; layout and behaviour unchanged.
+     Text is near-white on near-black and the main buttons stay 44 px or taller, so it reads in sun. ===== */
+  :root {
+    --green-900:#CFF6FF; --green-800:#7FE9FF; --green-700:#33E1FF; --green-600:#6BEBFF;
+    --green-100:#0F3446; --green-50:#04101A;
+    --sand:#0B2433; --ink:#EEF9FF; --ink-soft:#A9C9D8; --line:#245A70;
+    --red:#FF7A66; --amber:#FFC857; --amber-bg:#3A2D08; --card:#081B27;
+    --glow:0 0 18px rgba(51,225,255,.35); --hud:"Rajdhani","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+  body { background:radial-gradient(circle at 50% 0%, #0B2A3A 0%, #05121A 45%, #03080C 100%) fixed; color:var(--ink); }
+  header { background:linear-gradient(180deg,#071C28,#04101A); border-bottom:1px solid var(--line); box-shadow:0 1px 0 rgba(51,225,255,.25), var(--glow); }
+  header h1, h2, .live-title b, .vval, .sheet-run b, #voicePanel h3 { font-family:var(--hud); letter-spacing:1px; }
+  header h1 { color:#fff; font-size:22px; text-transform:uppercase; letter-spacing:3px; }
+  h2 { color:var(--green-800); letter-spacing:2.5px; }
+  section.card { background:rgba(8,27,39,.88); border:1px solid rgba(51,225,255,.35); box-shadow:inset 0 0 22px rgba(51,225,255,.06), 0 0 0 1px rgba(0,0,0,.2); }
+  input[type=text], input[type=number], select { background:#06151F; color:#fff; border-color:var(--line); }
+  input::placeholder { color:#7FA3B3; }
+  input:focus, select:focus { outline:2px solid var(--green-700); border-color:var(--green-700); box-shadow:var(--glow); }
+  button { background:var(--green-700); color:#02141C; font-weight:700; box-shadow:0 0 14px rgba(51,225,255,.35); }
+  button:hover { background:var(--green-600); }
+  button.ghost { background:transparent; color:var(--green-800); border:1.5px solid rgba(51,225,255,.6); box-shadow:none; }
+  button.ghost:hover { background:rgba(51,225,255,.1); }
+  button:disabled { box-shadow:none; }
+  th, td { border-color:var(--line); }
+  th { background:#0C2B3B; color:var(--green-900); }
+  td.holecell { background:var(--sand); }
+  .pill { background:#0F3446; color:var(--green-900); }
+  .winner { background:rgba(255,200,87,.14); }
+  .tabs { background:#061520; border:1px solid var(--line); }
+  .tabs button { background:transparent; color:var(--ink-soft); box-shadow:none; }
+  .tabs button:hover { background:rgba(51,225,255,.08); }
+  .tabs button.on { background:rgba(51,225,255,.16); color:#fff; box-shadow:inset 0 0 0 1px var(--green-700), var(--glow); }
+  table.sc .sc-left { background:#081B27; }
+  table.sc tr.sc-par td { background:#071722; }
+  table.sc .sc-miss, table.sc .sc-na { color:#5E7F8E; }
+  .parsel button { background:#06151F; color:var(--ink-soft); box-shadow:none; }
+  .parsel button.on { background:var(--green-700); color:#02141C; }
+  .lp, .stp, .addscore { background:rgba(6,21,31,.9); border-color:var(--line); }
+  .addscore { color:var(--green-800); box-shadow:none; }
+  .stp .val.empty { color:#6F93A3; }
+  .tog, .tog:hover { background:#06151F; color:var(--ink-soft); border-color:var(--line); box-shadow:none; }
+  .tog.on { background:var(--green-700); color:#02141C; border-color:var(--green-700); }
+  .holedots span { background:#0F3446; color:var(--ink-soft); }
+  .holedots span.done { background:rgba(51,225,255,.3); color:#fff; }
+  .holedots span.cur { outline-color:var(--green-700); }
+  .avatar { background:transparent; color:var(--green-700); border:2px solid var(--green-700); box-shadow:var(--glow); font-family:var(--hud); }
+  .dotsb { background:#0F3446; border-color:var(--line); color:var(--ink-soft); }
+  .dotsb.full { color:var(--green-700); border-color:var(--green-700); }
+  .dotsb.over, .tee-arrow.on, .voice-btn.on, .voice-btn.on:hover { color:#1A0400; }
+  .prun .topar { color:#02141C; }
+  .sheet-back { background:rgba(0,6,10,.7); }
+  .sheet-panel { background:#071A26; border-top:1px solid var(--green-700); box-shadow:0 -6px 30px rgba(51,225,255,.25); }
+  .sheet-grip { background:#2E6A82; }
+  .enter-btn, .enter-btn:hover { background:var(--green-700); color:#02141C; }
+  .vcol, .tee-pad, .chip, .chip:hover { background:#0C2B3B; color:var(--ink); }
+  .vcol button, .vcol button:hover, .hit-big, .hit-big:hover, .dots-chip button, .dots-chip button:hover { background:#06151F; color:#fff; border:1.5px solid rgba(51,225,255,.55); box-shadow:none; }
+  .vval, .tee-arrow { color:#fff; }
+  .hit-big.on, .hit-big.on:hover { background:#7CFFB2; color:#04210F; }
+  .chip.on { background:var(--green-700); color:#02141C; }
+  .tee-pad { border:1px solid rgba(51,225,255,.4); box-shadow:inset 0 0 26px rgba(51,225,255,.18); }
+  .voice-btn { min-height:56px; font-size:18px; font-family:var(--hud); letter-spacing:2px; text-transform:uppercase; border-radius:14px; box-shadow:0 0 22px rgba(51,225,255,.5); }
+  .drop { background:rgba(6,21,31,.8); color:var(--green-800); border-color:var(--green-700); }
+  .drop.over { background:rgba(51,225,255,.12); }
+  .vp-q { background:var(--amber-bg); color:var(--amber); }
+  #voicePanel td { border-color:var(--line); }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 9 of v17.4 (microphone + say the players and handicaps + Cloudflare recognizer + say the par, hole handicap and dots + dots by hole handicap + fairways and greens) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 10 of v17.4 (Preview 9 + futuristic look) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>

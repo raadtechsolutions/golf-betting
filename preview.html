@@ -218,6 +218,10 @@
   .typebox { display:flex; gap:8px; margin-top:10px; }
   .typebox input { flex:1; min-width:0; font-size:16px; padding:8px 10px; }
   .hole-hcp { font-size:12px; color:var(--ink-soft); margin-top:2px; }
+  .mic-meter { position:relative; height:8px; border-radius:4px; background:#0C2B3B; margin:6px 0 0; overflow:hidden; }
+  .mic-meter i { position:absolute; left:0; top:0; bottom:0; width:0; background:#5E7F8E; transition:width .08s; }
+  .mic-meter i.on { background:#7CFFB2; }
+  .mic-meter b { position:absolute; top:0; bottom:0; width:2px; background:#FFC857; }
   .setup-hcp { margin:6px 0 0; font-size:14px; }
   .mic-log { font-size:11px; color:var(--ink-soft); margin:6px 0 0; overflow-wrap:anywhere; }
   .type-tip { font-size:12px; color:var(--ink-soft); margin:4px 0 0; }
@@ -315,7 +319,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 13 of v17.4 (Preview 12 + at most 4 players in setup) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 14 of v17.4 (Preview 13 + works with background noise) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -1645,25 +1649,39 @@ let CLOUD_STT_URL='https://golf-voice.raadtechsolutions.workers.dev',CLOUD_LOUD=
 function cloudOn(){return !!(CLOUD_STT_URL&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);}
 function cloudNames(){return state.players.map(p=>String(p.name||'').trim()).filter(n=>n&&!/^player \d+$/i.test(n));}
 function cloudPromptSetup(){const n=cloudNames();return voiceLang()==='es-MX'
-  ?'Golf. Cada jugador y su hándicap, el nombre y luego un número'+(n.length?'. Nombres: '+n.join(', '):'')+'.'
-  :'Golf. Each player and their handicap, the name then a number'+(n.length?'. Names: '+n.join(', '):'')+'.';}
+  ?'Golf. Cada jugador y su hándicap, el nombre y luego un número'+(n.length?'. Nombres: '+n.join(', '):'')+'. Di grabar al terminar.'
+  :'Golf. Each player and their handicap, the name then a number'+(n.length?'. Names: '+n.join(', '):'')+'. Say record when you finish.';}
 function cloudPromptScores(){const n=cloudNames(),a=n[0]||'Rod';return voiceLang()==='es-MX'
-  ?'Golf, un hoyo. Jugadores: '+n.join(', ')+'. Por ejemplo: este es un hoyo par cuatro, hándicap tres. '+a+' par, dos putts, un punto, sin fairway, green en regulación. '+(n[1]||'Edu')+' bogey, sin fairway, sin green en regulación. O: sin FIR, GIR.'
-  :'Golf scores for one hole. Players: '+n.join(', ')+'. For example: this is a par four hole, handicap three. '+a+' par, two putts, one dot, missed fairway, green in regulation. '+(n[1]||'Edu')+' bogey, no fairway, no green in regulation. Or: no FIR, GIR.';}
+  ?'Golf, un hoyo. Jugadores: '+n.join(', ')+'. Por ejemplo: este es un hoyo par cuatro, hándicap tres. '+a+' par, dos putts, un punto, sin fairway, green en regulación. '+(n[1]||'Edu')+' bogey, sin fairway, sin green en regulación. O: sin FIR, GIR. Di grabar al terminar.'
+  :'Golf scores for one hole. Players: '+n.join(', ')+'. For example: this is a par four hole, handicap three. '+a+' par, two putts, one dot, missed fairway, green in regulation. '+(n[1]||'Edu')+' bogey, no fairway, no green in regulation. Or: no FIR, GIR. Say record when you finish.';}
 // PREVIEW 12: listening ends when "record" is said (Spanish "grabar" / "registrar"), not after a pause.
 // The phone records in pieces: each pause sends the piece just spoken to the recognizer while the
 // microphone keeps recording, and the pieces are joined in order. The end word, and anything after it,
 // is dropped. A tap still ends it, and it stops by itself after VOICE_END_MAX_MS.
-let VOICE_END_MODE=true,VOICE_END_MAX_MS=180000,VOICE_END_QUIET_MS=60000;
-const VOICE_END_WORDS=['record','recorded','grabar','graba','grabalo','registrar','registra','registralo'];
-function voiceEndCut(text){ // [text before the end word, true] or [text, false]
-  const re=/[\p{L}\p{M}\p{N}]+/gu;let m;
-  while((m=re.exec(String(text||'')))){if(VOICE_END_WORDS.includes(voiceNorm(m[0])))return [String(text).slice(0,m.index).replace(/[\s,.;:!?¡¿-]+$/,'').trim(),true];}
-  return [String(text||'').trim(),false];}
+let VOICE_END_MODE=true,VOICE_END_MAX_MS=180000,VOICE_END_QUIET_MS=60000,VOICE_SEG_MAX_MS=6000,CLOUD_NOISE_X=2.2;
+function micMeter(rms,thr,loud){ // PREVIEW 14: the small level bar under the microphone button
+  document.querySelectorAll('.mic-meter').forEach(m=>{m.style.display='';const i=m.querySelector('i'),b=m.querySelector('b');
+    if(i){i.style.width=Math.min(100,Math.round(rms/0.12*100))+'%';i.className=loud?'on':'';}if(b)b.style.left=Math.min(100,Math.round(thr/0.12*100))+'%';});}
+// PREVIEW 14: "record" as a recognizer may write it (records, recorded, rekord, "re cord"…), anywhere;
+// and the backup words done / listo / ya / terminé only as the last word of a piece that ended in a pause.
+const VOICE_END_LIKE=['record','records','recorded','recording','rekord','recor','recort','ricord','ricard','reccord','rekort','grabar','graba','grabalo','grabe','registrar','registra','registralo','registre'];
+const VOICE_END_BACKUP=['done','listo','ya','termine','terminado','finished'];
+const VOICE_END_TAIL=['thank','thanks','you','please','ok','okay','gracias','por','favor','bye'];
+function voiceEndLike(t){if(VOICE_END_LIKE.includes(t))return true;return t.length>=5&&t.length<=7&&(t[0]==='r'||t[0]==='w')&&voiceLev1(t,'record');}
+function voiceEndCut(text,backup){ // [text before the end word, true] or [text, false]
+  const src=String(text||''),re=/[\p{L}\p{M}\p{N}]+/gu,toks=[];let m;
+  while((m=re.exec(src)))toks.push({t:voiceNorm(m[0]),i:m.index});
+  const cutAt=i=>[src.slice(0,i).replace(/[\s,.;:!?¡¿-]+$/,'').trim(),true];
+  for(let k=0;k<toks.length;k++){
+    if(voiceEndLike(toks[k].t))return cutAt(toks[k].i);
+    if(toks[k].t==='re'&&toks[k+1]&&(toks[k+1].t==='cord'||toks[k+1].t==='chord'))return cutAt(toks[k].i);}
+  if(backup){let k=toks.length-1;while(k>=0&&VOICE_END_TAIL.includes(toks[k].t))k--;
+    if(k>=0&&VOICE_END_BACKUP.includes(toks[k].t))return cutAt(toks[k].i);}
+  return [src.trim(),false];}
 // PREVIEW 13: on a quiet piece the recognizer can write back its own instructions ("Golf. Each player
 // and their handicap…") or a stock phrase ("Thank you."). Those sentences are dropped before reading.
 function cloudClean(t){
-  const junk=/(each player and their handicap|the name then a number|cada jugador y su h|el nombre y luego|golf scores for one hole|golf, un hoyo|for example|por ejemplo|^\s*(names|nombres|players|jugadores)\s*:|thank you|thanks for watching|gracias por ver|subt[ií]tulos|subtitles|^\s*(golf|gracias|you|bye)\s*[.!?]?\s*$)/i;
+  const junk=/(say record when|di grabar al|each player and their handicap|the name then a number|cada jugador y su h|el nombre y luego|golf scores for one hole|golf, un hoyo|for example|por ejemplo|^\s*(names|nombres|players|jugadores)\s*:|thank you|thanks for watching|gracias por ver|subt[ií]tulos|subtitles|^\s*(golf|gracias|you|bye)\s*[.!?]?\s*$)/i;
   return String(t||'').split(/(?<=[.!?])\s+/).filter(x=>x.trim()&&!junk.test(x)).join(' ').trim();}
 function cloudStart(s,endFn,paint,prompt){
   s.cloud=true;s.t0=Date.now();s.log=[];s.nres=0;micFresh();micMark(s,'tap');
@@ -1691,16 +1709,17 @@ function cloudStart(s,endFn,paint,prompt){
       let res,j={};
       try{res=await fetch(u,{method:'POST',headers:{'Content-Type':type},body,signal:ctl?ctl.signal:undefined});j=await res.json().catch(()=>({}));}finally{clearTimeout(to);}
       if(!res.ok||j.error){g.err=true;micMark(s,'answer '+res.status);}
-      else{const c=cloudClean(j.text),[t,end]=endMode?voiceEndCut(c):[c,false];g.text=t;g.end=end;}
+      else{const c=cloudClean(j.text),[t,end]=endMode?voiceEndCut(c,g.reason!=='time'):[c,false];g.text=t;g.end=end;}
     }catch(e){g.err=true;micMark(s,'no answer');}
     g.done=true;
     if(s.done)return;
     if(g.end&&!finishing){finishing=true;micMark(s,'end word');cancelled=true;try{if(mr&&mr.state==='recording')mr.stop();}catch(e){}cleanup();}
     s.text=joined();paint();
     if(finishing)finish();};
-  const cut=last=>{ // send what was recorded since the last pause; keep recording unless this is the last piece
+  let segT0=Date.now();
+  const cut=(last,reason)=>{ // send what was recorded since the last pause; keep recording unless this is the last piece
     if(!mr||mr.state!=='recording')return;
-    const g={text:'',done:false};segs.push(g);const old=mr;
+    const g={text:'',done:false,reason:reason||(last?'stop':'pause')};segs.push(g);const old=mr;segT0=Date.now();
     old.onstop=()=>{const blob=new Blob(chunks,{type:(old&&old.mimeType)||'audio/mp4'});chunks=[];
       if(last){cleanup();finishing=true;}
       micMark(s,'sending');paint();transcribe(blob,g);};
@@ -1721,12 +1740,20 @@ function cloudStart(s,endFn,paint,prompt){
     // without the end word: stops 2 seconds after the words end, or after 10 seconds with no words.
     // With it: each pause only sends the piece; it stops on "record", a tap, a minute of quiet, or the time limit.
     try{if(ctx&&ctx.createMediaStreamSource){const an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(st).connect(an);
-      const buf=new Float32Array(an.fftSize);
+      const buf=new Float32Array(an.fftSize);let floor=null,segSound=false;
+      // PREVIEW 14: with a TV or wind behind, the level never drops to "quiet", so no pause was ever found and
+      // "record" was never sent. Now speech means clearly louder than the background (which is tracked as it
+      // changes), and while talking goes on, a piece is sent every few seconds anyway, at the quietest moment.
       timer=setInterval(()=>{if(s.done||s.stopping||finishing)return;an.getFloatTimeDomainData(buf);let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];
         const rms=Math.sqrt(sum/buf.length),now=Date.now();if(rms>0.00001)alive=true;
-        if(rms>CLOUD_LOUD){if(!heard)micMark(s,'speech');heard=true;lastLoud=now;lastHeardAt=now;}
+        if(floor==null)floor=CLOUD_LOUD/CLOUD_NOISE_X; // starts as before, then follows the background slowly
+        floor=rms<floor?floor+(rms-floor)*0.3:floor+(rms-floor)*0.005;if(rms>CLOUD_LOUD)segSound=true;
+        const thr=Math.max(CLOUD_LOUD,floor*CLOUD_NOISE_X),loud=rms>thr;micMeter(rms,thr,loud);
+        if(loud){if(!heard)micMark(s,'speech');heard=true;lastLoud=now;lastHeardAt=now;}
         if(endMode){
-          if(heard&&now-lastLoud>VOICE_PAUSE_MS){heard=false;cut(false);}
+          const age=now-segT0;
+          if(heard&&now-lastLoud>VOICE_PAUSE_MS){heard=false;segSound=false;cut(false,'pause');}
+          else if((heard||segSound)&&(age>VOICE_SEG_MAX_MS&&!loud||age>VOICE_SEG_MAX_MS*1.6)){heard=false;segSound=false;cut(false,'time');}
           else if(now-lastHeardAt>VOICE_END_QUIET_MS)s.rec.stop();}
         else if(heard&&now-lastLoud>VOICE_PAUSE_MS)s.rec.stop();
         else if(alive&&!heard&&now-s.t0>VOICE_QUIET_MS)s.rec.stop();},100);}}catch(e){}
@@ -1768,7 +1795,7 @@ function voiceBarHtml(){ // nothing at all when the browser cannot listen: the s
   if(!voiceSR())return '';
   return `<div id="voiceBar"><div class="voicebar"><button class="voice-btn" onclick="voiceTap()">🎤 Speak scores</button>
     <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}')">${t}</button>`).join('')}</div></div>
-    <p class="voice-msg" role="status"></p><p class="live-heard" style="display:none"></p>
+    <p class="voice-msg" role="status"></p><div class="mic-meter" style="display:none" aria-hidden="true"><i></i><b></b></div><p class="live-heard" style="display:none"></p>
     <div class="typebox"><input id="liveType" type="text" placeholder="Or type: par 4, Rod par one dot, Edu 5" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();liveTyped();}"><button class="ghost" id="liveTypeBtn" onclick="liveTyped()">Read</button></div>
     <p class="type-tip">Tip: tap the box, then the 🎤 key on the iPhone keyboard to dictate.</p><p class="mic-log" style="display:none"></p></div>`;}
 function liveTyped(){ // PREVIEW: typed or keyboard-dictated scores go through the same checks as spoken ones
@@ -1777,6 +1804,7 @@ function liveTyped(){ // PREVIEW: typed or keyboard-dictated scores go through t
 function voicePaint(){ // updates the bar in place: words arrive several times a second while listening
   const bar=document.getElementById('voiceBar');if(!bar)return;
   const on=!!voiceSes,b=bar.querySelector('.voice-btn'),m=bar.querySelector('.voice-msg'),lang=voiceLang();
+  {const mm=bar.querySelector('.mic-meter');if(mm&&!on)mm.style.display='none';}
   b.classList.toggle('on',on);b.textContent=on?(voiceSes.stopping?(voiceSes.cloud?'Understanding…':'Stopping…'):(VOICE_END_MODE?'● Listening… say “record”':'● Listening… tap to stop')):'🎤 Speak scores';
   bar.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
   const note=on?{text:voiceSes.text?voiceSes.text+(VOICE_END_MODE?' · say “record” when done':''):(VOICE_END_MODE?'Listening. Say the scores for this hole, then say “record” to finish (or tap to stop). Pauses are fine.':'Listening. Say the scores for this hole. It stops 2 seconds after you finish, or tap to stop.'),kind:''}
@@ -1812,7 +1840,7 @@ function voiceListen(){
     for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)fin=true;}
     t=voiceJoin(e);s.text=t;clearTimeout(s.idle);
     if(fin)s.fin=true;
-    if(VOICE_END_MODE){const [ct,end]=voiceEndCut(t); // PREVIEW 12: keeps listening until "record"
+    if(VOICE_END_MODE){const [ct,end]=voiceEndCut(t,fin); // PREVIEW 12: keeps listening until "record"
       if(end){s.text=ct;s.fin=true;micMark(s,'end word');clearTimeout(s.idle);s.idle=quiet(0);}
       voicePaint();return;}
     if(t.trim()){s.idle=quiet(VOICE_PAUSE_MS);voicePaint();return;}
@@ -2016,7 +2044,7 @@ function setupHtml(){
     <p class="hint"><b>Who's playing?</b> Tap the microphone and say each player's name and handicap, for example “Rod 12, Jon 18, Max 9, Leo 20”. Or say the names first and the handicaps in a second message (“12, 18, 9, 20”, or “Jon 16” to fix one). They go into the boxes below, where you can fix, remove or add any. Nothing starts until you tap ▶ Start round.</p>
     <div class="voicebar"><button class="voice-btn" id="setupBtn" onclick="setupTap()">🎤 Say the players</button>
     <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}');setupPaint()">${t}</button>`).join('')}</div></div>
-    <p class="voice-msg" id="setupMsg" role="status"></p><div class="setup-out" id="setupOut"></div>
+    <p class="voice-msg" id="setupMsg" role="status"></p><div class="mic-meter" style="display:none" aria-hidden="true"><i></i><b></b></div><div class="setup-out" id="setupOut"></div>
     <div class="typebox"><input id="setupType" type="text" placeholder="Or type: Rod 12, Edu 18, Parce 9, Emmanuel 20" autocomplete="off" autocapitalize="words" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();setupTyped();}"><button class="ghost" id="setupTypeBtn" onclick="setupTyped()">Use names</button></div>
     <p class="type-tip">Tip: tap the box, then the 🎤 key on the iPhone keyboard to dictate.</p><p class="mic-log" id="setupLog" style="display:none"></p></div>`;}
 function setupTyped(){ // PREVIEW: typed or keyboard-dictated names. With commas, each piece is one name (so "Juan Carlos" stays whole)
@@ -2033,6 +2061,7 @@ function setupTyped(){ // PREVIEW: typed or keyboard-dictated names. With commas
 function setupPaint(){
   const box=document.getElementById('setupVoice');if(!box)return;
   const on=!!setupSes,b=document.getElementById('setupBtn'),m=document.getElementById('setupMsg'),out=document.getElementById('setupOut'),lang=voiceLang();
+  {const mm=box.querySelector('.mic-meter');if(mm&&!on)mm.style.display='none';}
   b.classList.toggle('on',on);b.textContent=on?(setupSes.stopping?(setupSes.cloud?'Understanding…':'Stopping…'):(VOICE_END_MODE?'● Listening… say “record”':'● Listening… tap to stop')):'🎤 Say the players';
   box.querySelectorAll('.voice-lang button').forEach(x=>{x.classList.toggle('on',x.dataset.lang===lang);x.setAttribute('aria-pressed',String(x.dataset.lang===lang));});
   const note=on?{text:setupSes.text?'Hearing: “'+setupSes.text+'”'+(VOICE_END_MODE?' · say “record” when done':''):(VOICE_END_MODE?'Listening. Say the players, then say “record” to finish (or tap to stop). Pauses are fine.':'Listening. Say the names of the players. It stops 2 seconds after you finish, or tap to stop.'),kind:''}:(setupNote||{text:'',kind:''});
@@ -2063,7 +2092,7 @@ function setupListen(){
     for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)fin=true;}
     t=voiceJoin(e);s.text=t;clearTimeout(s.idle);
     if(fin)s.fin=true;
-    if(VOICE_END_MODE){const [ct,end]=voiceEndCut(t); // PREVIEW 12: keeps listening until "record"
+    if(VOICE_END_MODE){const [ct,end]=voiceEndCut(t,fin); // PREVIEW 12: keeps listening until "record"
       if(end){s.text=ct;s.fin=true;micMark(s,'end word');clearTimeout(s.idle);s.idle=quiet(0);}
       setupPaint();return;}
     if(t.trim()){s.idle=quiet(VOICE_PAUSE_MS);setupPaint();return;}

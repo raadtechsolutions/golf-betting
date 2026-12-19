@@ -315,7 +315,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 10 of v17.4 (Preview 9 + futuristic look) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 11 of v17.4 (Preview 10 + players first, handicaps after) · not the group's app yet</div>
 <header>
   <h1>⛳ Golf Betting</h1>
   <p>Drop your Grint screenshots — or enter the holes live as you play — and the app does the money math.</p>
@@ -1917,27 +1917,41 @@ const SETUP_HCP_NUM=(()=>{const o={zero:0,cero:0};Object.keys(VOICE_NUM).forEach
 const SETUP_TENS={twenty:20,thirty:30,forty:40,veinte:20,treinta:30,cuarenta:40};
 const SETUP_HCP_WORD=['handicap','handicaps','hcp','hdcp','con','with'];
 function parseVoiceSetup(text){
+  // PREVIEW 11: names and handicaps in any of three ways: "Rod 12, Edu 18" (each number right after its
+  // name); "Rod, Edu, Parce, Emmanuel, 12, 18, 9, 20" (all the names, then one handicap per name in the
+  // same order); or the names again later in the same message ("…Rod 12, Edu 18"). A name said again is
+  // the same player, never a new one: its handicap is updated.
   const words=String(text==null?'':text).match(/\d+(?:\.\d+)?|[\p{L}\p{M}\p{N}]+/gu)||[];
-  let count=null,pend=-1,plus=false;const names=[],hcps=[],ignored=[];
+  let count=null,plus=false,afterName=false;const items=[],ignored=[];
   const unit=t=>{const n=SETUP_HCP_NUM[t];return n>=1&&n<=9?n:null;};
   for(let i=0;i<words.length;i++){const w=words[i],t=voiceNorm(w);
-    // the number said here, with "twenty two" / "treinta y dos" read as one number
     let n=null,used=1;
     if(/^\d+(\.\d+)?$/.test(t))n=parseFloat(t);
     else if(Object.prototype.hasOwnProperty.call(SETUP_TENS,t)){n=SETUP_TENS[t];
       const a=voiceNorm(words[i+1]||''),b=voiceNorm(words[i+2]||'');
       if(unit(a)!=null){n+=unit(a);used=2;}else if(a==='y'&&unit(b)!=null){n+=unit(b);used=3;}}
     else if(Object.prototype.hasOwnProperty.call(SETUP_HCP_NUM,t))n=SETUP_HCP_NUM[t];
-    if(n!=null&&pend>=0&&n<=54){hcps[pend]=plus?-n:n;pend=-1;plus=false;i+=used-1;continue;} // a handicap after a name
-    if(n!=null||Object.prototype.hasOwnProperty.call(VOICE_NUM,t)){const c=n!=null?n:VOICE_NUM[t];
-      if(count==null&&!names.length&&c>=1&&c<=12&&Number.isInteger(c))count=c;else ignored.push(words.slice(i,i+used).join(' '));
-      i+=used-1;plus=false;continue;}
-    if(t==='plus'||t==='mas'){plus=pend>=0;continue;}               // "plus 2" is a plus handicap (stored as −2)
+    const raw=words.slice(i,i+used).join(' ');
+    const hasName=items.some(x=>x.t==='name');
+    if(n==null&&Object.prototype.hasOwnProperty.call(VOICE_NUM,t)){ // "for", "to"…: only ever the number of players
+      if(count==null&&!hasName&&VOICE_NUM[t]<=12)count=VOICE_NUM[t];else ignored.push(raw);continue;}
+    if(n!=null){
+      if(count==null&&!hasName&&!items.length&&n>=1&&n<=12&&Number.isInteger(n)){count=n;i+=used-1;continue;}
+      if(n<=54&&hasName)items.push({t:'num',n:plus?-n:n,raw,adj:afterName});else ignored.push(raw);
+      plus=false;afterName=false;i+=used-1;continue;}
+    if(t==='plus'||t==='mas'){plus=true;continue;}                  // "plus 2" is a plus handicap (stored as −2)
     if(SETUP_HCP_WORD.includes(t))continue;                          // "Rod handicap 12", "Edu con 18", "12 handicap"
-    if(SETUP_SKIP.has(t)||t.length<2){continue;} // small and common words are never names
-    names.push(w.charAt(0).toUpperCase()+w.slice(1));hcps.push(null);pend=names.length-1;plus=false;}
-  const problems=[],seen=new Set();
-  names.forEach(n=>{const k=voiceNorm(n);if(seen.has(k))problems.push(n+' was said twice.');seen.add(k);});
+    if(SETUP_SKIP.has(t)||t.length<2)continue; // small and common words are never names
+    items.push({t:'name',w:w.charAt(0).toUpperCase()+w.slice(1)});afterName=true;plus=false;}
+  const names=[],keys=[],hcps=[];
+  const idx=w=>{const k=voiceNorm(w);let j=keys.indexOf(k);if(j<0){j=keys.length;keys.push(k);names.push(w);hcps.push(null);}return j;};
+  items.forEach(x=>{if(x.t==='name')x.j=idx(x.w);});
+  const lastName=items.map(x=>x.t).lastIndexOf('name'),tail=items.slice(lastName+1);
+  const numsBefore=items.slice(0,lastName).filter(x=>x.t==='num');
+  if(names.length>=2&&!numsBefore.length&&tail.length===names.length)tail.forEach((x,k)=>{hcps[k]=x.n;}); // names first, then the list
+  else{let cur=-1;items.forEach(x=>{if(x.t==='name'){cur=x.j;return;}
+    if(x.adj&&cur>=0)hcps[cur]=x.n;else ignored.push(x.raw);});}
+  const problems=[];
   names.forEach(n=>{const k=voiceNorm(n);if(VOICE_PUTT.includes(k)||VOICE_FW.includes(k)||VOICE_GR.includes(k)||VOICE_MISS.includes(k)||VOICE_PAR.includes(k)||VOICE_DOT.includes(k)||Object.prototype.hasOwnProperty.call(VOICE_REL,k))problems.push(n+' is also a scoring word, so that player\'s scores could be misread. A nickname works better.');});
   if(count!=null&&count!==names.length)problems.push('You said '+count+' players but I heard '+names.length+' name'+(names.length===1?'':'s')+'.');
   if(!names.length)problems.push('No names were heard.');
@@ -1947,7 +1961,7 @@ let setupSes=null,setupPend=null,setupNote=null;
 function setupHtml(){
   if(!voiceSR())return '';
   return `<div id="setupVoice" class="setupvoice">
-    <p class="hint"><b>Who's playing?</b> Tap the microphone and say each player's name and handicap, for example “Rod 12, Jon 18, Max 9, Leo 20”. The names and handicaps go into the boxes below, where you can fix, remove or add any. Nothing starts until you tap ▶ Start round.</p>
+    <p class="hint"><b>Who's playing?</b> Tap the microphone and say each player's name and handicap, for example “Rod 12, Jon 18, Max 9, Leo 20”. Or say the names first and the handicaps in a second message (“12, 18, 9, 20”, or “Jon 16” to fix one). They go into the boxes below, where you can fix, remove or add any. Nothing starts until you tap ▶ Start round.</p>
     <div class="voicebar"><button class="voice-btn" id="setupBtn" onclick="setupTap()">🎤 Say the players</button>
     <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}');setupPaint()">${t}</button>`).join('')}</div></div>
     <p class="voice-msg" id="setupMsg" role="status"></p><div class="setup-out" id="setupOut"></div>
@@ -1961,7 +1975,9 @@ function setupTyped(){ // PREVIEW: typed or keyboard-dictated names. With commas
   // PREVIEW 8: "Rod 12" in a piece is the name and its handicap
   const nm=[],hc=[];parts.forEach(x=>{const m=x.match(/^(.*?)[\s:]+(?:(?:handicap|hcp|hdcp)\s+)?(\+)?(\d+(?:\.\d+)?)$/i);
     const n=m&&m[1].trim()?m[1].trim():x;nm.push(n.charAt(0).toUpperCase()+n.slice(1));hc.push(m&&m[1].trim()?(m[2]?-1:1)*parseFloat(m[3]):null);});
-  setupShow(t,nm,hc);}
+  const nm2=[],hc2=[];nm.forEach((n,i)=>{const j=nm2.findIndex(x=>voiceNorm(x)===voiceNorm(n)); // a name typed twice is one player
+    if(j<0){nm2.push(n);hc2.push(hc[i]);}else if(hc[i]!=null)hc2[j]=hc[i];});
+  setupShow(t,nm2,hc2);}
 function setupPaint(){
   const box=document.getElementById('setupVoice');if(!box)return;
   const on=!!setupSes,b=document.getElementById('setupBtn'),m=document.getElementById('setupMsg'),out=document.getElementById('setupOut'),lang=voiceLang();
@@ -2021,8 +2037,47 @@ function setupEnd(s,drop){
   setupPaint();}
 function setupStop(){setupPend=null;}
 // What was heard fills the player boxes below; the round starts only when ▶ Start round is tapped.
+// PREVIEW 11: the names can be said first and the handicaps in a later message, either as a list in
+// the same order ("12, 18, 9, 20") or by name ("Rod 12, Edu 18"); one name with a number fixes that
+// player only. Saying names and handicaps together still works as before.
+function setupNamed(){return state.players.filter(p=>!/^player \d+$/i.test(String(p.name||'').trim()));}
+function parseVoiceHcpList(text){ // only numbers (and small words): the handicaps in order, else null
+  const words=String(text==null?'':text).match(/\d+(?:\.\d+)?|[\p{L}\p{M}\p{N}]+/gu)||[];const out=[];let plus=false;
+  const unit=t=>{const n=SETUP_HCP_NUM[t];return n>=1&&n<=9?n:null;};
+  for(let i=0;i<words.length;i++){const t=voiceNorm(words[i]);let n=null;
+    if(/^\d+(\.\d+)?$/.test(t))n=parseFloat(t);
+    else if(Object.prototype.hasOwnProperty.call(SETUP_TENS,t)){n=SETUP_TENS[t];const a=voiceNorm(words[i+1]||''),b=voiceNorm(words[i+2]||'');
+      if(unit(a)!=null){n+=unit(a);i++;}else if(a==='y'&&unit(b)!=null){n+=unit(b);i+=2;}}
+    else if(Object.prototype.hasOwnProperty.call(SETUP_HCP_NUM,t))n=SETUP_HCP_NUM[t];
+    if(n!=null){if(n>54)return null;out.push(plus?-n:n);plus=false;continue;}
+    if(t==='plus'||t==='mas'){plus=true;continue;}
+    if(['players','player','jugadores','jugador','personas','people'].includes(t))return null; // "four players" is a count, not a handicap
+    if(SETUP_HCP_WORD.includes(t)||SETUP_SKIP.has(t)||['in','order','orden','same','mismo','respectively','respectivamente'].includes(t))continue;
+    return null;}
+  return out.length?out:null;}
+function setupHcpShow(text,named,vals,changed,problems){ // shows every player's handicap after an update
+  setupPend={text,r:{names:named.map(p=>p.name),hcps:vals,problems},prev:setupPend&&setupPend.prev?setupPend.prev:null};
+  setupNote={kind:problems.length?'warn':'ok',text:(changed.length?'Handicaps set: '+changed.join(', ')+'.':'No handicap changed.')+' Fix any in the boxes below, then tap ▶ Start round.'};
+  refresh(['players','scorecard','pairings','ctp','results']);setupPaint();}
 function setupShow(text,typed,typedHcp){
+  const named=setupNamed();
+  if(!typed&&named.length&&named.length===state.players.length){
+    const L=parseVoiceHcpList(text);
+    if(L){const prev=state.players.map(p=>({...p})),problems=[],changed=[];
+      if(L.length>named.length)problems.push('I heard '+L.length+' handicaps for '+named.length+' players, so none were set. Say them again in the same order as the names.');
+      else{if(L.length<named.length)problems.push('I heard '+L.length+' handicap'+(L.length===1?'':'s')+' for '+named.length+' players; the rest are unchanged.');
+        L.forEach((h,i)=>{named[i].handicap=h;named[i].hcpMissing=false;changed.push(named[i].name+' '+(h<0?'+'+(-h):h));});}
+      setupPend={prev};setupHcpShow(text,named,named.map(p=>p.handicap),changed,problems);return;}}
   const r=typed?{names:typed,hcps:typedHcp||typed.map(()=>null),problems:[]}:parseVoiceSetup(text);
+  // names that are all players already set, with at least one handicap: update those players only
+  if(named.length&&named.length===state.players.length&&r.names.length&&(r.hcps||[]).some(x=>x!=null)){
+    const used=new Set(),match=r.names.map(n=>{const k=voiceNorm(n);
+      const m=named.find(p=>!used.has(p.id)&&voiceNorm(p.name)===k)||named.find(p=>!used.has(p.id)&&voiceNameClose(k,voiceNorm(p.name)));
+      if(m)used.add(m.id);return m;});
+    if(match.every(Boolean)&&(r.names.length<named.length||r.names.every((n,i)=>voiceNorm(n)===voiceNorm(match[i].name)))){
+      const prev=state.players.map(p=>({...p})),changed=[];
+      match.forEach((p,i)=>{const h=r.hcps[i];if(h==null)return;p.handicap=h;p.hcpMissing=false;changed.push(p.name+' '+(h<0?'+'+(-h):h));});
+      setupPend={prev};setupHcpShow(text,named,named.map(p=>p.handicap),changed,r.problems.filter(x=>!/^You said/.test(x)));return;}}
   setupPend={text,r,prev:null};
   if(!r.names.length){setupNote={kind:'warn',text:'No names were heard. Tap 🎤 Say again, or type the names below.'};setupPaint();return;}
   setupPend.prev=state.players.map(p=>({...p}));

@@ -352,12 +352,17 @@
   .tab-ico { width:22px; height:22px; flex:none; opacity:.75; transition:opacity .2s, filter .2s; }
   .tabs button.on .tab-ico { opacity:1; color:var(--green-700); filter:drop-shadow(0 0 5px rgba(51,225,255,.8)); }
   @media (max-width:360px) { .tabs button { gap:5px; letter-spacing:1.5px; font-size:13px; } .tab-ico { width:19px; height:19px; } }
+  /* ===== PREVIEW 19: guided setup ===== */
+  .guide-btn { width:100%; min-height:64px; margin-bottom:10px; border-radius:999px; font:700 20px var(--hud); letter-spacing:3px; text-transform:uppercase; }
+  .guide-card .ask-who { font-size:24px; text-transform:none; letter-spacing:1px; line-height:1.2; margin:6px 0 12px; }
+  .guide-dots { display:flex; gap:6px; } .guide-dots i { flex:1; height:4px; border-radius:2px; background:var(--line); }
+  .guide-dots i.done { background:var(--green-800); } .guide-dots i.cur { background:var(--green-700); box-shadow:var(--glow); }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 18 of v17.4 (Preview 17 + name RoBet Golf, HUD icons, course list with pars and hole handicaps) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 19 of v17.4 (Preview 18 + guided setup: Start setup asks one question at a time) · not the group's app yet</div>
 <header class="hud-head">
   <svg class="hud-mark" viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="32" cy="32" r="29" fill="none" stroke="#1C4A5E" stroke-width="2"/>
@@ -2265,6 +2270,7 @@ function smartApplyOptions(o){
   if(Object.keys(o.bets).length)renderResults();}
 function smartHasPeople(t){if(!t||!/[\p{L}\p{N}]/u.test(t))return false;const r=parseVoiceSetup(t);return r.names.length>0||!!parseVoiceHcpList(t);}
 function smartSetup(text,typed){
+  if(guide){guideAnswer(text);return;} // PREVIEW 19: an answer to the guided setup's question
   if(setupAsk&&setupAsk.kind==='course'){const t=String(text).toLowerCase(),i=COURSES.findIndex(c=>/ridge/.test(t)?c.n==='Northview Ridge':(/canal/.test(t)?c.n==='Northview Canal':false));
     if(i>=0){setupAsk=null;const c=courseApply(i),l=courseLine();courseNote={kind:c.gaps.length||!c.checked?'warn':'ok',text:'✓ '+c.name+(l?'. '+l:'')};smartSetupNext({course:{i}});return;}}
   if(setupAsk&&setupAsk.kind==='hcp'){const p=state.players.find(x=>x.id===setupAsk.pid),L=parseVoiceHcpList(text);
@@ -2355,6 +2361,89 @@ function pickCourse(v){if(v===''){return;}const c=courseApply(parseInt(v,10));if
 function courseSelHtml(){const cur=state.course?COURSES.findIndex(c=>c.n===state.course.name):-1;
   return `<select id="courseSel" aria-label="Course" onchange="pickCourse(this.value)"><option value="">${smartEs()?'Campo…':'Course…'}</option>${COURSES.map((c,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(c.n)} · ${esc(c.a)}</option>`).join('')}</select>`;}
 
+/* ---- PREVIEW 19: guided setup. "Start setup" asks one question at a time and listens for each answer:
+   how many players, their names, their handicaps, the course, the games, then each game's bet. ---- */
+let guide=null; // {step,n,tries,pid}
+const GUIDE_STEPS=['count','names','hcp','course','games','bet'];
+function guideStart(){if(isLive())return;if(setupSes)setupEnd(setupSes,true);
+  guide={step:'count',n:null,tries:0};setupAsk={kind:'guide'};courseNote=null;setupNote=null;guideAsk();}
+function guideStop(){guide=null;setupAsk=null;setupNote=null;setupPaint();}
+function guideNum(text,max){const toks=voiceWords(String(text)).map(voiceNorm);
+  for(const t of toks){let n=/^\d+(\.\d+)?$/.test(t)?parseFloat(t):(SMART_NUM[t]!=null?SMART_NUM[t]:(VOICE_NUM[t]!=null?VOICE_NUM[t]:null));
+    if(n!=null&&n>=0&&(max==null||n<=max))return n;}
+  return null;}
+function guideSkipWord(t){return /^\s*(skip|next|none|no|nothing|other|another|pass|siguiente|ninguno|otro|salta|no s[eé])\b/i.test(String(t));}
+function guideBets(){const g=getGames(),a=[];if(g.robin)a.push('robin');if(g.medal)a.push('medal');if(g.ctp)a.push('ctp');return a;}
+function guideQuestion(){const g=guide,es=smartEs();if(!g)return '';
+  const again=g.tries?(es?'Otra vez. ':'Once more. '):'';
+  if(g.step==='count')return again+(es?'¿Cuántos jugadores?':'How many players?');
+  if(g.step==='names'){const have=setupNamed().length;return again+(have&&g.more?(es?'Faltan '+(g.n-have)+'. ¿Quién más?':(g.n-have)+' more. Who else?'):(es?'Di los nombres.':'Say the names.'));}
+  if(g.step==='hcp')return again+(es?'Hándicaps, en el mismo orden, o nombre y hándicap.':'Handicaps, in the same order, or name and handicap.');
+  if(g.step==='hcp1'){const p=state.players.find(x=>x.id===g.pid);return again+(es?'¿Hándicap de '+(p?p.name:'')+'?':(p?p.name:'')+'’s handicap?');}
+  if(g.step==='course')return again+(es?'¿En qué campo juegan?':'Which course?');
+  if(g.step==='course2')return es?'¿Northview Ridge o Canal?':'Northview Ridge or Canal?';
+  if(g.step==='games')return again+(es?'¿Qué juegos? Robin, medalla, o más cerca del pin.':'Which games? Robin, medal, closest to the pin.');
+  if(g.step==='bet'){const k=g.bet;return again+(k==='robin'?(es?'¿Cuánto por punto en robin?':'Robin, how much a point?'):k==='medal'?(es?'¿Apuesta de medalla por jugador?':'Medal bet per player?'):(es?'¿Apuesta de más cerca del pin por jugador?':'Closest to the pin bet per player?'));}
+  if(g.step==='done'){const l=state.course?courseLine():'';return (es?'Listo. ':'All set. ')+(l?l+' ':'')+(es?'Di empezar o toca Empezar.':'Say start, or tap Start round.');}
+  return '';}
+function guideAsk(){if(!guide)return;setupAsk={kind:'guide'};setupPaint();
+  const q=guideQuestion();say(q,()=>{if(guide&&!isLive()&&!setupSes&&voiceSR()){setupListen();if(setupSes)setupSes.auto=true;}});}
+function guideGo(step,extra){Object.assign(guide,{step,tries:0},extra||{});guideAsk();}
+function guideNextHcp(){const p=setupNamed().find(p=>p.hcpMissing);if(p)return guideGo('hcp1',{pid:p.id});guideGo('course');}
+function guideNextBet(after){const b=guideBets();const i=after?b.indexOf(after)+1:0;if(i<b.length)return guideGo('bet',{bet:b[i]});guideGo('done');}
+function guideAnswer(text){const g=guide,t=String(text||'');
+  if(g.step!=='done'&&/^\s*(stop|cancel|cancelar|para)\b/i.test(t)){guideStop();return;}
+  if(g.step==='count'){const n=guideNum(t,20);
+    if(!n||n<1){g.tries++;return guideAsk();}
+    g.n=Math.min(n,SETUP_MAX_PLAYERS);const rest=t.replace(/^\D*\d+|^\s*\w+\s*/,'');
+    return guideGo('names');}
+  if(g.step==='names'){
+    const r=parseVoiceSetup(t);let names=r.names.slice(),hc=(r.hcps||[]).slice();
+    if(!names.length){g.tries++;return guideAsk();}
+    let all=names,allH=hc;
+    if(g.more){const old=setupNamed();all=old.map(p=>p.name).concat(names);allH=old.map(p=>p.hcpMissing?null:p.handicap).concat(hc);}
+    all=all.slice(0,g.n);allH=allH.slice(0,g.n);
+    setupPend={text:t,r:{names:all,hcps:allH,problems:[]},prev:state.players.map(p=>({...p}))};setupFill(all,allH);
+    if(setupNamed().length<g.n){g.more=true;g.tries=0;return guideAsk();}
+    g.more=false;
+    if(setupNamed().every(p=>!p.hcpMissing))return guideGo('course');
+    return guideGo('hcp');}
+  if(g.step==='hcp'){const named=setupNamed();
+    const L=parseVoiceHcpList(t);
+    if(L&&L.length){L.slice(0,named.length).forEach((h,i)=>{named[i].handicap=h;named[i].hcpMissing=false;});}
+    else{const r=parseVoiceSetup(t);let any=false;
+      r.names.forEach((n,i)=>{const h=r.hcps&&r.hcps[i];if(h==null)return;const k=voiceNorm(n);
+        const p=named.find(p=>voiceNorm(p.name)===k)||named.find(p=>voiceNameClose(k,voiceNorm(p.name)));if(p){p.handicap=h;p.hcpMissing=false;any=true;}});
+      if(!any){g.tries++;return guideAsk();}}
+    refresh(['players','scorecard','pairings','ctp','results']);return guideNextHcp();}
+  if(g.step==='hcp1'){const p=state.players.find(x=>x.id===g.pid),L=parseVoiceHcpList(t);
+    if(p&&L&&L.length===1){p.handicap=L[0];p.hcpMissing=false;refresh(['players','scorecard','pairings','ctp','results']);return guideNextHcp();}
+    if(guideSkipWord(t)&&p){p.hcpMissing=false;return guideNextHcp();}
+    g.tries++;return guideAsk();}
+  if(g.step==='course'||g.step==='course2'){
+    if(g.step==='course2'){const i=COURSES.findIndex(c=>/ridge/i.test(t)?c.n==='Northview Ridge':(/canal/i.test(t)?c.n==='Northview Canal':false));
+      if(i>=0){courseApply(i);return guideGo('games');}g.tries++;return guideAsk();}
+    const cf=courseFind(t);
+    if(cf&&cf.i!=null){courseApply(cf.i);const l=courseLine();courseNote={kind:state.course.gaps.length||!state.course.checked?'warn':'ok',text:'✓ '+state.course.name+(l?'. '+l:'')};return guideGo('games');}
+    if(cf&&cf.many)return guideGo('course2');
+    if(guideSkipWord(t)||g.tries>=1)return guideGo('games');
+    g.tries++;return guideAsk();}
+  if(g.step==='games'){const o=smartSetupOptions('playing '+t);
+    if(!o.games&&/\b(all|todos|todo|everything|the three|los tres)\b/i.test(t))o.games={robin:true,medal:true,ctp:true};
+    if(!o.games){g.tries++;if(g.tries>=2)return guideNextBet();return guideAsk();}
+    smartApplyOptions(o);return guideNextBet();}
+  if(g.step==='bet'){
+    if(guideSkipWord(t)||/\b(same|default|igual|lo mismo)\b/i.test(t))return guideNextBet(g.bet);
+    const v=guideNum(t,1000);if(v==null||v<=0){g.tries++;if(g.tries>=2)return guideNextBet(g.bet);return guideAsk();}
+    document.getElementById(g.bet==='robin'?'betRobin':g.bet==='medal'?'betMedal':'betCtp').value=v;renderResults();return guideNextBet(g.bet);}
+  if(g.step==='done'){if(/\b(start|empez|empieza|vamos|go|yes|si|sí|ok)\b/i.test(t)){guide=null;setupAsk=null;startLive();return;}return guideAsk();}}
+function guideCardHtml(){const g=guide;if(!g)return '';const es=smartEs();
+  const order=['count','names','hcp','course','games','bet','done'],k=g.step==='hcp1'?'hcp':g.step==='course2'?'course':g.step,at=order.indexOf(k);
+  const dots=order.slice(0,6).map((s,i)=>`<i class="${i<at?'done':i===at?'cur':''}"></i>`).join('');
+  return `<div class="ask-card guide-card" id="guideCard"><div class="guide-dots" aria-hidden="true">${dots}</div>
+    <div class="ask-who" id="guideQ">${esc(guideQuestion())}</div>
+    <div class="ask-btns">${g.step==='done'?`<button id="guideStartBtn" onclick="guide=null;setupAsk=null;startLive()">▶ ${es?'Empezar':'Start round'}</button>`:`<button class="ghost" id="guideSkip" onclick="guideAnswer('skip')">${es?'Saltar':'Skip'}</button>`}<button class="ghost" id="guideStop" onclick="guideStop()">${es?'Salir':'Exit'}</button></div></div>`;}
+
 /* ---- PREVIEW: say the players before the round starts (same rules as voice-test.html) ---- */
 const SETUP_SKIP=new Set(['players','player','jugadores','jugador','people','personas','guys','golfers','are','is','its','it','the','names','name','nombres','nombre','son','somos','we','have','tenemos','and','y','e','with','con','of','de','today','hoy','set','up','round','ronda','for','para','playing','play','juegan','jugamos','juega','they','es','el','la','los','las','a','an','our','nuestros','nuestras','there','hay','be','will','van','jugar','ok','okay','so','then','pues','este','um','uh',
   'hi','hello','hey','yes','yeah','no','now','let','lets','s','go','start','begin','i','me','my','you','your','this','that','what','first','hole','please','add','called','named','but','just','like','was','eh','mm','hmm','test','testing',
@@ -2433,6 +2522,7 @@ function setupHtml(){
 function setupHtmlSmart(){ // PREVIEW 17: one microphone for the whole setup, the scorecard scan, and a box to type
   const sr=!!voiceSR();
   return `<div id="setupVoice" class="setupvoice">
+    <button class="guide-btn" id="guideBtn" onclick="guideStart()">▶ ${smartEs()?'Empezar configuración':'Start setup'}</button>
     ${sr?`<div class="voicebar"><button class="voice-btn" id="setupBtn" onclick="setupTap()">🎤 Set up by voice</button>
     <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}');setupPaint()">${t}</button>`).join('')}</div></div>`:''}
     <p class="voice-msg" id="setupMsg" role="status"></p><div class="mic-meter" style="display:none" aria-hidden="true"><i></i><b></b></div>
@@ -2466,7 +2556,8 @@ function setupPaint(){
   const lg=document.getElementById('setupLog');if(lg){const t=on?'':micLogText;lg.textContent=t;lg.style.display=t?'':'none';}
   const v=setupPend;
   if(VOICE_SMART){ // PREVIEW 17: the games and bets in one line, the scan result, and a way back
-    out.innerHTML=`<p class="setup-games" id="setupGames">${esc(smartGamesLine())}</p>`+(courseNote&&!scanNote?`<p class="voice-msg ${courseNote.kind}" id="courseMsg">${esc(courseNote.text)}</p>`:'')+(scanNote?`<p class="voice-msg ${scanNote.kind}" id="scanMsg">${esc(scanNote.text)}</p>`:'')+scanGridHtml()
+    {const gb=document.getElementById('guideBtn');if(gb)gb.style.display=guide?'none':'';} // PREVIEW 19
+    out.innerHTML=guideCardHtml()+`<p class="setup-games" id="setupGames">${esc(smartGamesLine())}</p>`+(courseNote&&!scanNote?`<p class="voice-msg ${courseNote.kind}" id="courseMsg">${esc(courseNote.text)}</p>`:'')+(scanNote?`<p class="voice-msg ${scanNote.kind}" id="scanMsg">${esc(scanNote.text)}</p>`:'')+scanGridHtml()
       +(v&&v.prev?'<div class="vp-bar" style="margin-top:8px"><button class="ghost" id="setupUndoBtn" onclick="setupCancel()">Undo</button></div>':'');return;}
   if(!v){out.innerHTML='';return;}
   const hs=(v.r.hcps||[]).some(x=>x!=null)?`<p class="setup-hcp" id="setupHcp">Handicaps: ${v.r.names.map((n,i)=>esc(n)+' '+(v.r.hcps[i]!=null?'<b>'+(v.r.hcps[i]<0?'+'+(-v.r.hcps[i]):v.r.hcps[i])+'</b>':'<span class="vp-q">not heard</span>')).join(' · ')}</p>`:'';

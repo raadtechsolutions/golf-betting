@@ -362,7 +362,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 19 of v17.4 (Preview 18 + guided setup: Start setup asks one question at a time) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 20 of v17.4 (Preview 19 + questions spoken with a Mexican accent) · not the group's app yet</div>
 <header class="hud-head">
   <svg class="hud-mark" viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="32" cy="32" r="29" fill="none" stroke="#1C4A5E" stroke-width="2"/>
@@ -2135,8 +2135,22 @@ function sayPaint(){const b=document.getElementById('sayBtn');if(!b)return;b.cla
 function say(text,then){ // speaks a short line; then() runs only after a real voice finished, so the microphone never hears it
   const ss=window.speechSynthesis;
   if(!VOICE_SMART||sayMuted||!ss||typeof window.SpeechSynthesisUtterance==='undefined')return;
-  try{ss.cancel();const u=new window.SpeechSynthesisUtterance(text);u.lang=voiceLang();u.rate=1.05;
+  try{ss.cancel();const u=new window.SpeechSynthesisUtterance(text),v=sayVoice();
+    if(v){u.voice=v;u.lang=v.lang;}else u.lang=voiceLang();u.rate=1.0;
     u.onend=()=>{if(then)setTimeout(then,250);};ss.speak(u);}catch(e){}}
+// PREVIEW 20: the questions are spoken with a Mexican accent. The phone's own Mexican Spanish voice is
+// used (Paulina or Juan on an iPhone, "Español (México)" on Android or Chrome); with none on the phone,
+// another Latin American Spanish voice, then any Spanish voice, then the phone's usual voice.
+const SAY_MX_NAMES=['paulina','juan','angelica','angélica','sabina','raul','raúl','dalia','jorge'];
+function sayVoice(){const ss=window.speechSynthesis;let vs=[];try{vs=ss.getVoices()||[];}catch(e){}if(!vs.length)return null;
+  const L=v=>String(v.lang||'').toLowerCase().replace('_','-'),N=v=>String(v.name||'').toLowerCase();
+  const score=v=>{const l=L(v),n=N(v);let s=0;
+    if(l==='es-mx')s=100;else if(l==='es-us'||l==='es-419')s=70;else if(/^es-(co|ar|cl|pe|ve)/.test(l))s=60;else if(l.startsWith('es'))s=40;else return -1;
+    if(SAY_MX_NAMES.some(x=>n.includes(x)))s+=10;if(/m[eé]xico|mexican/.test(n))s+=8;if(/enhanced|premium|mejorad/.test(n))s+=5;if(v.localService)s+=2;
+    if(/eloquence|bad news|bells|bubbles|cellos|whisper|zarvox|trinoids|organ|superstar|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy/.test(n))s-=50;
+    return s;};
+  let best=null,bs=0;vs.forEach(v=>{const x=score(v);if(x>bs){bs=x;best=v;}});return best;}
+try{if(window.speechSynthesis&&window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener('voiceschanged',()=>{});window.speechSynthesis&&window.speechSynthesis.getVoices();}catch(e){}
 function smartList(a,es){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+(es?' y ':' and ')+a[a.length-1];}
 // the fields the games being played count on this hole
 function smartWants(hi){const G=getGames(),R=getRobinVars(),f=['strokes'];

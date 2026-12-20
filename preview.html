@@ -360,12 +360,16 @@
   /* ===== PREVIEW 22: betCaddy wordmark ===== */
   header .hud-title h1 { text-transform:none; letter-spacing:1.5px; font-size:24px; }
   .wm-bet { color:var(--green-700); font-weight:600; text-shadow:0 0 10px rgba(51,225,255,.6); }
+  /* ===== PREVIEW 23: which voice speaks ===== */
+  .voice-line { margin:8px 0 0; font-size:13px; color:var(--ink-soft); display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+  .voice-line b { color:var(--ink); } .voice-line button { min-height:32px; padding:2px 12px; font-size:13px; }
+  .voice-tip { flex-basis:100%; font-size:12px; color:var(--amber); }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 22 of v17.4 (Preview 21 + new name betCaddy, with Javier as your caddy) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 23 of v17.4 (Preview 22 + a male voice first, and the voice in use shown) · not the group's app yet</div>
 <header class="hud-head">
   <svg class="hud-mark" viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="32" cy="32" r="29" fill="none" stroke="#1C4A5E" stroke-width="2"/>
@@ -2176,11 +2180,20 @@ function sayVoice(){const ss=window.speechSynthesis;let vs=[];try{vs=ss.getVoice
     if(l==='es-mx')s=100;else if(l==='es-us'||l==='es-419')s=70;else if(/^es-(co|ar|cl|pe|ve)/.test(l))s=60;else if(l.startsWith('es'))s=40;else return -1;
     if(SAY_MX_NAMES.some(x=>n.includes(x)))s+=10;if(/m[eé]xico|mexican/.test(n))s+=8;if(v.localService)s+=2;
     if(/enhanced|premium|mejorad|neural|natural/.test(n))s+=25; // the downloaded high-quality voices sound far less robotic
-    if(SAY_MALE.some(x=>n.includes(x))||/\bmale\b|hombre|masculin/.test(n))s+=20;else if(SAY_FEMALE.some(x=>n.includes(x))||/female|mujer|femenin/.test(n))s-=5;
+    if(sayIsMale(v))s+=80;else if(sayIsFemale(v))s-=20; // PREVIEW 23: any male Spanish voice before a female one
     if(/eloquence|bad news|bells|bubbles|cellos|whisper|zarvox|trinoids|organ|superstar|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy/.test(n))s-=50;
     return s;};
   let best=null,bs=0;vs.forEach(v=>{const x=score(v);if(x>bs){bs=x;best=v;}});return best;}
-try{if(window.speechSynthesis&&window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener('voiceschanged',()=>{});window.speechSynthesis&&window.speechSynthesis.getVoices();}catch(e){}
+function sayIsMale(v){const n=String(v&&v.name||'').toLowerCase();return SAY_MALE.some(x=>n.includes(x))||/\bmale\b|hombre|masculin/.test(n);}
+function sayIsFemale(v){const n=String(v&&v.name||'').toLowerCase();return SAY_FEMALE.some(x=>n.includes(x))||/female|mujer|femenin/.test(n);}
+// PREVIEW 23: which voice speaks, shown small in setup, with a button to hear it
+function sayVoiceInfo(){if(SAY_CLOUD)return {name:'Javier (natural)',male:true,good:true};
+  const v=window.speechSynthesis&&sayVoice();if(!v)return {name:smartEs()?'voz del teléfono':'phone default',male:false,good:false};
+  return {name:String(v.name).replace(/\s*\(.*?\)\s*/g,' ').trim()+(/enhanced|premium|mejorad/i.test(v.name)?' Enhanced':'')+' · '+v.lang,male:sayIsMale(v),good:/enhanced|premium|mejorad|neural|natural/i.test(v.name)};}
+function sayLineHtml(){if(sayMuted||(!window.speechSynthesis&&!SAY_CLOUD))return '';const i=sayVoiceInfo(),es=smartEs();
+  const tip=!i.male||!i.good?`<span class="voice-tip">${es?'Para una voz masculina natural: Ajustes › Accesibilidad › Contenido leído › Voces › Español › Juan (Mejorada).':'For a natural male voice: iPhone Settings › Accessibility › Spoken Content › Voices › Spanish › Juan (Enhanced).'}</span>`:'';
+  return `<p class="voice-line" id="voiceLine">${es?'Voz':'Voice'}: <b>${esc(i.name)}</b> <button class="ghost" id="voiceTest" onclick="sayUnlock();say(smartEs()?'Hola, soy Javier, tu caddie.':'Hi, I’m Javier, your caddy.')">${es?'Probar':'Test'}</button>${tip}</p>`;}
+try{if(window.speechSynthesis&&window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener('voiceschanged',()=>{try{setupPaint();}catch(e){}});window.speechSynthesis&&window.speechSynthesis.getVoices();}catch(e){}
 function smartList(a,es){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+(es?' y ':' and ')+a[a.length-1];}
 // the fields the games being played count on this hole
 function smartWants(hi){const G=getGames(),R=getRobinVars(),f=['strokes'];
@@ -2601,7 +2614,7 @@ function setupPaint(){
   const v=setupPend;
   if(VOICE_SMART){ // PREVIEW 17: the games and bets in one line, the scan result, and a way back
     {const gb=document.getElementById('guideBtn');if(gb)gb.style.display=guide?'none':'';} // PREVIEW 19
-    out.innerHTML=guideCardHtml()+`<p class="setup-games" id="setupGames">${esc(smartGamesLine())}</p>`+(courseNote&&!scanNote?`<p class="voice-msg ${courseNote.kind}" id="courseMsg">${esc(courseNote.text)}</p>`:'')+(scanNote?`<p class="voice-msg ${scanNote.kind}" id="scanMsg">${esc(scanNote.text)}</p>`:'')+scanGridHtml()
+    out.innerHTML=guideCardHtml()+sayLineHtml()+`<p class="setup-games" id="setupGames">${esc(smartGamesLine())}</p>`+(courseNote&&!scanNote?`<p class="voice-msg ${courseNote.kind}" id="courseMsg">${esc(courseNote.text)}</p>`:'')+(scanNote?`<p class="voice-msg ${scanNote.kind}" id="scanMsg">${esc(scanNote.text)}</p>`:'')+scanGridHtml()
       +(v&&v.prev?'<div class="vp-bar" style="margin-top:8px"><button class="ghost" id="setupUndoBtn" onclick="setupCancel()">Undo</button></div>':'');return;}
   if(!v){out.innerHTML='';return;}
   const hs=(v.r.hcps||[]).some(x=>x!=null)?`<p class="setup-hcp" id="setupHcp">Handicaps: ${v.r.names.map((n,i)=>esc(n)+' '+(v.r.hcps[i]!=null?'<b>'+(v.r.hcps[i]<0?'+'+(-v.r.hcps[i]):v.r.hcps[i])+'</b>':'<span class="vp-q">not heard</span>')).join(' · ')}</p>`:'';

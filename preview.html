@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PREVIEW · RoBet Golf — Robin · Medal · Closest to the Pin</title>
-<meta name="apple-mobile-web-app-title" content="RoBet Golf">
-<meta name="application-name" content="RoBet Golf">
+<title>PREVIEW · betCaddy — Robin · Medal · Closest to the Pin</title>
+<meta name="apple-mobile-web-app-title" content="betCaddy">
+<meta name="application-name" content="betCaddy">
 <meta name="theme-color" content="#04101A">
 <link rel="apple-touch-icon" href="robet-icon-180.png">
 <style>
@@ -357,12 +357,15 @@
   .guide-card .ask-who { font-size:24px; text-transform:none; letter-spacing:1px; line-height:1.2; margin:6px 0 12px; }
   .guide-dots { display:flex; gap:6px; } .guide-dots i { flex:1; height:4px; border-radius:2px; background:var(--line); }
   .guide-dots i.done { background:var(--green-800); } .guide-dots i.cur { background:var(--green-700); box-shadow:var(--glow); }
+  /* ===== PREVIEW 22: betCaddy wordmark ===== */
+  header .hud-title h1 { text-transform:none; letter-spacing:1.5px; font-size:24px; }
+  .wm-bet { color:var(--green-700); font-weight:600; text-shadow:0 0 10px rgba(51,225,255,.6); }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 21 of v17.4 (Preview 20 + a male Mexican voice, more natural) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 22 of v17.4 (Preview 21 + new name betCaddy, with Javier as your caddy) · not the group's app yet</div>
 <header class="hud-head">
   <svg class="hud-mark" viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="32" cy="32" r="29" fill="none" stroke="#1C4A5E" stroke-width="2"/>
@@ -372,7 +375,7 @@
     <path d="M29.5 42V20l10 4.2-10 4.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="29.5" cy="43" r="2.4" fill="#33E1FF"/>
   </svg>
-  <div class="hud-title"><h1>RoBet Golf</h1><p>Speak · Score · Settle</p></div>
+  <div class="hud-title"><h1 aria-label="betCaddy"><span class="wm-bet">bet</span>Caddy</h1><p>Javier · your caddy</p></div>
   <button class="say-btn" id="sayBtn" type="button" onclick="sayToggle()" aria-pressed="true" aria-label="Spoken questions on"><svg viewBox="0 0 24 24" fill="none" stroke="#33E1FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg></button>
 </header>
 <main>
@@ -2407,7 +2410,7 @@ function courseSelHtml(){const cur=state.course?COURSES.findIndex(c=>c.n===state
 let guide=null; // {step,n,tries,pid}
 const GUIDE_STEPS=['count','names','hcp','course','games','bet'];
 function guideStart(){if(isLive())return;sayUnlock();if(setupSes)setupEnd(setupSes,true);
-  guide={step:'count',n:null,tries:0};setupAsk={kind:'guide'};courseNote=null;setupNote=null;guideAsk();}
+  guide={step:'count',n:null,tries:0,intro:true};setupAsk={kind:'guide'};courseNote=null;setupNote=null;guideAsk();}
 function guideStop(){guide=null;setupAsk=null;setupNote=null;setupPaint();}
 function guideNum(text,max){const toks=voiceWords(String(text)).map(voiceNorm);
   for(const t of toks){let n=/^\d+(\.\d+)?$/.test(t)?parseFloat(t):(SMART_NUM[t]!=null?SMART_NUM[t]:(VOICE_NUM[t]!=null?VOICE_NUM[t]:null));
@@ -2417,7 +2420,7 @@ function guideSkipWord(t){return /^\s*(skip|next|none|no|nothing|other|another|p
 function guideBets(){const g=getGames(),a=[];if(g.robin)a.push('robin');if(g.medal)a.push('medal');if(g.ctp)a.push('ctp');return a;}
 function guideQuestion(){const g=guide,es=smartEs();if(!g)return '';
   const again=g.tries?(es?'Otra vez. ':'Once more. '):'';
-  if(g.step==='count')return again+(es?'¿Cuántos jugadores?':'How many players?');
+  if(g.step==='count')return (g.intro&&!g.tries?(es?'Hola, soy Javier, tu caddie. ':'Hi, I’m Javier, your caddy. '):again)+(es?'¿Cuántos jugadores?':'How many players?'); // PREVIEW 22: Javier introduces himself once
   if(g.step==='names'){const have=setupNamed().length;return again+(have&&g.more?(es?'Faltan '+(g.n-have)+'. ¿Quién más?':(g.n-have)+' more. Who else?'):(es?'Di los nombres.':'Say the names.'));}
   if(g.step==='hcp')return again+(es?'Hándicaps, en el mismo orden, o nombre y hándicap.':'Handicaps, in the same order, or name and handicap.');
   if(g.step==='hcp1'){const p=state.players.find(x=>x.id===g.pid);return again+(es?'¿Hándicap de '+(p?p.name:'')+'?':(p?p.name:'')+'’s handicap?');}

@@ -362,7 +362,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 20 of v17.4 (Preview 19 + questions spoken with a Mexican accent) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 21 of v17.4 (Preview 20 + a male Mexican voice, more natural) · not the group's app yet</div>
 <header class="hud-head">
   <svg class="hud-mark" viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="32" cy="32" r="29" fill="none" stroke="#1C4A5E" stroke-width="2"/>
@@ -1950,7 +1950,7 @@ function voiceSync(){ // called on every live render: listening and the panel be
   if(voicePend&&(!state.live||voicePend.hi!==state.live.hole))voiceClose();
   if(voiceAsk&&(!state.live||voiceAsk.hi!==state.live.hole))voiceAsk=null;
   if(!state.live)voiceNote=null;}
-function voiceTap(){
+function voiceTap(){sayUnlock();
   if(!voiceSR()||!isLive())return;
   if(voiceSes&&voiceSes.cloud){const s=voiceSes;if(!s.stopping)s.rec.stop();return;}
   if(voiceSes){const s=voiceSes; // a second tap stops listening and uses what was heard so far
@@ -2130,11 +2130,34 @@ let scanNote=null,scanGrid=false;
 let sayMuted=false;try{sayMuted=localStorage.getItem('gbSayMuted')==='1';}catch(e){}
 const SMART_FIELDS={strokes:['score','golpes'],putts:['putts','putts'],fir:['fairway','fairway'],gir:['green','green']};
 function smartEs(){return voiceLang()==='es-MX';}
-function sayToggle(){sayMuted=!sayMuted;try{localStorage.setItem('gbSayMuted',sayMuted?'1':'0');}catch(e){}if(sayMuted&&window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}sayPaint();}
+function sayToggle(){sayMuted=!sayMuted;try{localStorage.setItem('gbSayMuted',sayMuted?'1':'0');}catch(e){}if(sayMuted&&window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}if(sayMuted&&sayAudio)try{sayAudio.pause();}catch(e){}if(!sayMuted)sayUnlock();sayPaint();}
 function sayPaint(){const b=document.getElementById('sayBtn');if(!b)return;b.classList.toggle('off',sayMuted);b.setAttribute('aria-pressed',String(!sayMuted));b.setAttribute('aria-label',sayMuted?'Spoken questions off':'Spoken questions on');}
 function say(text,then){ // speaks a short line; then() runs only after a real voice finished, so the microphone never hears it
+  if(!VOICE_SMART||sayMuted)return;
+  sayCloudOn().then(on=>{if(!on||sayMuted){sayDevice(text,then);return;}
+    sayCloud(text,then).catch(()=>{SAY_CLOUD_FAILS++;if(SAY_CLOUD_FAILS>=2)SAY_CLOUD=false;sayDevice(text,then);});});}
+// PREVIEW 21: a natural Mexican male voice (Deepgram Aura-2 "Javier", Mexican Spanish, also speaks English)
+// read by the golf app's own Cloudflare Worker at /say. It is used only when the Worker answers that it
+// has it (GET /say -> 204); otherwise, or when it fails, the phone's own voice speaks as before.
+let SAY_CLOUD=null,SAY_CLOUD_FAILS=0,sayAudio=null;const SAY_SPEAKER='javier';
+const SAY_SILENT='data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e3t7e3t7e3t7/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCowAAAAAAAAMpso+sIAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
+function sayCloudOn(){
+  if(SAY_CLOUD!==null||!CLOUD_STT_URL||typeof window.fetch!=='function'||typeof window.Audio!=='function'){if(SAY_CLOUD===null&&(!CLOUD_STT_URL||typeof window.fetch!=='function'||typeof window.Audio!=='function'))SAY_CLOUD=false;return Promise.resolve(!!SAY_CLOUD);}
+  return window.fetch(CLOUD_STT_URL.replace(/\/$/,'')+'/say').then(r=>{SAY_CLOUD=r.status===204;return SAY_CLOUD;}).catch(()=>{SAY_CLOUD=false;return false;});}
+function sayUnlock(){ // called on a tap: lets the phone play the voice later without another tap
+  try{if(typeof window.Audio!=='function')return;if(!sayAudio)sayAudio=new window.Audio();if(sayAudio.dataset&&sayAudio.dataset.ok)return;
+    sayAudio.src=SAY_SILENT;const p=sayAudio.play();if(p&&p.then)p.then(()=>{if(sayAudio.dataset)sayAudio.dataset.ok='1';}).catch(()=>{});}catch(e){}}
+async function sayCloud(text,then){
+  const r=await window.fetch(CLOUD_STT_URL.replace(/\/$/,'')+'/say',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:String(text).slice(0,300),speaker:SAY_SPEAKER})});
+  if(!r.ok||!/audio/.test(r.headers.get('Content-Type')||''))throw new Error('say');
+  const url=URL.createObjectURL(await r.blob());
+  if(!sayAudio)sayAudio=new window.Audio();
+  try{sayAudio.pause();}catch(e){}
+  sayAudio.onended=()=>{URL.revokeObjectURL(url);if(then&&!sayMuted)setTimeout(then,250);};
+  sayAudio.src=url;await sayAudio.play();}
+function sayDevice(text,then){
   const ss=window.speechSynthesis;
-  if(!VOICE_SMART||sayMuted||!ss||typeof window.SpeechSynthesisUtterance==='undefined')return;
+  if(!ss||typeof window.SpeechSynthesisUtterance==='undefined')return;
   try{ss.cancel();const u=new window.SpeechSynthesisUtterance(text),v=sayVoice();
     if(v){u.voice=v;u.lang=v.lang;}else u.lang=voiceLang();u.rate=1.0;
     u.onend=()=>{if(then)setTimeout(then,250);};ss.speak(u);}catch(e){}}
@@ -2142,11 +2165,15 @@ function say(text,then){ // speaks a short line; then() runs only after a real v
 // used (Paulina or Juan on an iPhone, "Español (México)" on Android or Chrome); with none on the phone,
 // another Latin American Spanish voice, then any Spanish voice, then the phone's usual voice.
 const SAY_MX_NAMES=['paulina','juan','angelica','angélica','sabina','raul','raúl','dalia','jorge'];
+// PREVIEW 21: a male voice first (Juan on an iPhone), and its Enhanced or Premium version when downloaded
+const SAY_MALE=['juan','jorge','raul','raúl','diego','carlos','pablo','andrés','andres','eddy','reed','rocko','grandpa'],SAY_FEMALE=['paulina','angelica','angélica','sabina','dalia','monica','mónica','marisol','francisca','luciana','soledad','isabela','esperanza','paloma','sandy','shelley','flo','grandma'];
 function sayVoice(){const ss=window.speechSynthesis;let vs=[];try{vs=ss.getVoices()||[];}catch(e){}if(!vs.length)return null;
   const L=v=>String(v.lang||'').toLowerCase().replace('_','-'),N=v=>String(v.name||'').toLowerCase();
   const score=v=>{const l=L(v),n=N(v);let s=0;
     if(l==='es-mx')s=100;else if(l==='es-us'||l==='es-419')s=70;else if(/^es-(co|ar|cl|pe|ve)/.test(l))s=60;else if(l.startsWith('es'))s=40;else return -1;
-    if(SAY_MX_NAMES.some(x=>n.includes(x)))s+=10;if(/m[eé]xico|mexican/.test(n))s+=8;if(/enhanced|premium|mejorad/.test(n))s+=5;if(v.localService)s+=2;
+    if(SAY_MX_NAMES.some(x=>n.includes(x)))s+=10;if(/m[eé]xico|mexican/.test(n))s+=8;if(v.localService)s+=2;
+    if(/enhanced|premium|mejorad|neural|natural/.test(n))s+=25; // the downloaded high-quality voices sound far less robotic
+    if(SAY_MALE.some(x=>n.includes(x))||/\bmale\b|hombre|masculin/.test(n))s+=20;else if(SAY_FEMALE.some(x=>n.includes(x))||/female|mujer|femenin/.test(n))s-=5;
     if(/eloquence|bad news|bells|bubbles|cellos|whisper|zarvox|trinoids|organ|superstar|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy/.test(n))s-=50;
     return s;};
   let best=null,bs=0;vs.forEach(v=>{const x=score(v);if(x>bs){bs=x;best=v;}});return best;}
@@ -2379,7 +2406,7 @@ function courseSelHtml(){const cur=state.course?COURSES.findIndex(c=>c.n===state
    how many players, their names, their handicaps, the course, the games, then each game's bet. ---- */
 let guide=null; // {step,n,tries,pid}
 const GUIDE_STEPS=['count','names','hcp','course','games','bet'];
-function guideStart(){if(isLive())return;if(setupSes)setupEnd(setupSes,true);
+function guideStart(){if(isLive())return;sayUnlock();if(setupSes)setupEnd(setupSes,true);
   guide={step:'count',n:null,tries:0};setupAsk={kind:'guide'};courseNote=null;setupNote=null;guideAsk();}
 function guideStop(){guide=null;setupAsk=null;setupNote=null;setupPaint();}
 function guideNum(text,max){const toks=voiceWords(String(text)).map(voiceNorm);
@@ -2579,7 +2606,7 @@ function setupPaint(){
   out.innerHTML=`<p class="vp-heard">Heard: “${esc(v.text)}”</p>${pc}${hs}
     ${v.r.problems.length?`<p class="vp-unused">${v.r.problems.map(esc).join(' ')}</p>`:''}
     <div class="vp-bar" style="margin-top:10px"><button class="ghost" id="setupAgainBtn" onclick="setupAgain()">🎤 Say again</button>${v.prev?'<button class="ghost" id="setupUndoBtn" onclick="setupCancel()">Undo names</button>':''}</div>`;}
-function setupTap(){
+function setupTap(){sayUnlock();
   if(!voiceSR()||isLive())return;
   if(setupSes&&setupSes.cloud){const s=setupSes;if(!s.stopping)s.rec.stop();return;}
   if(setupSes){const s=setupSes;if(s.stopping)return;s.stopping=true;try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),VOICE_STOP_MS);setupPaint();return;}

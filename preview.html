@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PREVIEW · Golf Betting — Robin · Medal · Closest to the Pin</title>
+<title>PREVIEW · RoBet Golf — Robin · Medal · Closest to the Pin</title>
+<meta name="apple-mobile-web-app-title" content="RoBet Golf">
+<meta name="application-name" content="RoBet Golf">
+<meta name="theme-color" content="#04101A">
+<link rel="apple-touch-icon" href="robet-icon-180.png">
 <style>
   :root {
     --green-900:#14351f; --green-800:#1d4a2c; --green-700:#276b3d; --green-600:#2f8049;
@@ -338,17 +342,22 @@
   body.smart .live-title b { display:flex; align-items:center; justify-content:center; width:88px; height:88px; margin:0 auto 6px; border-radius:50%; font-size:40px; border:3px solid var(--green-700); box-shadow:0 0 18px rgba(51,225,255,.45), inset 0 0 14px rgba(51,225,255,.2); }
   body.smart .hole-hcp { display:inline-block; margin-top:6px; font:700 13px var(--hud); letter-spacing:2px; color:var(--green-800); border:1px solid var(--line); border-radius:8px; padding:2px 10px; }
   .setup-games { font:700 14px var(--hud); letter-spacing:2px; text-transform:uppercase; color:var(--green-800); margin:8px 0 0; }
-  .scanbar { margin-top:10px; } .scanbar button { width:100%; min-height:48px; display:flex; align-items:center; justify-content:center; gap:8px; font-family:var(--hud); letter-spacing:2px; text-transform:uppercase; }
+  .scanbar { margin-top:10px; display:flex; flex-direction:column; gap:8px; } .scanbar select { width:100%; min-height:48px; font:700 16px var(--hud); letter-spacing:1.5px; } .scanbar button { width:100%; min-height:48px; display:flex; align-items:center; justify-content:center; gap:8px; font-family:var(--hud); letter-spacing:2px; text-transform:uppercase; }
   .scan-grid { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:4px; margin-top:8px; }
   .scan-grid div { border:1px solid var(--line); border-radius:6px; text-align:center; padding:2px 0; line-height:1.15; }
   .scan-grid i { display:block; font-style:normal; font-size:10px; color:var(--ink-soft); } .scan-grid b { display:block; font:700 16px var(--hud); color:#fff; } .scan-grid small { font-size:11px; color:var(--green-800); }
   .scan-grid div.bad { border-color:var(--amber); background:var(--amber-bg); }
+  /* ===== PREVIEW 18: HUD icons for the Play, Import and Saved tabs ===== */
+  .tabs button { display:flex; align-items:center; justify-content:center; gap:8px; font-family:var(--hud); font-weight:700; font-size:15px; letter-spacing:2.5px; text-transform:uppercase; min-height:48px; }
+  .tab-ico { width:22px; height:22px; flex:none; opacity:.75; transition:opacity .2s, filter .2s; }
+  .tabs button.on .tab-ico { opacity:1; color:var(--green-700); filter:drop-shadow(0 0 5px rgba(51,225,255,.8)); }
+  @media (max-width:360px) { .tabs button { gap:5px; letter-spacing:1.5px; font-size:13px; } .tab-ico { width:19px; height:19px; } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 17 of v17.4 (Preview 16 + talk-through setup, scorecard scan, asks only what's missing) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 18 of v17.4 (Preview 17 + name RoBet Golf, HUD icons, course list with pars and hole handicaps) · not the group's app yet</div>
 <header class="hud-head">
   <svg class="hud-mark" viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="32" cy="32" r="29" fill="none" stroke="#1C4A5E" stroke-width="2"/>
@@ -358,15 +367,15 @@
     <path d="M29.5 42V20l10 4.2-10 4.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="29.5" cy="43" r="2.4" fill="#33E1FF"/>
   </svg>
-  <div class="hud-title"><h1>Golf Betting</h1><p>Speak · Score · Settle</p></div>
+  <div class="hud-title"><h1>RoBet Golf</h1><p>Speak · Score · Settle</p></div>
   <button class="say-btn" id="sayBtn" type="button" onclick="sayToggle()" aria-pressed="true" aria-label="Spoken questions on"><svg viewBox="0 0 24 24" fill="none" stroke="#33E1FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg></button>
 </header>
 <main>
 
   <div class="tabs" role="tablist">
-    <button id="tab-live" class="on" role="tab" onclick="showTab('live')">✍️ Play</button>
-    <button id="tab-import" role="tab" onclick="showTab('import')">📷 Import</button>
-    <button id="tab-saved" role="tab" onclick="showTab('saved')">💾 Saved</button>
+    <button id="tab-live" class="on" role="tab" onclick="showTab('live')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke-dasharray="44 16" transform="rotate(-90 12 12)"/><path d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23"/><path d="M10.5 16.5v-9l4.5 1.9-4.5 1.9"/><circle cx="10.5" cy="17" r="1" fill="currentColor" stroke="none"/></svg><span>Play</span></button>
+    <button id="tab-import" role="tab" onclick="showTab('import')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V4.5A1.5 1.5 0 0 1 4.5 3H8M16 3h3.5A1.5 1.5 0 0 1 21 4.5V8M21 16v3.5a1.5 1.5 0 0 1-1.5 1.5H16M8 21H4.5A1.5 1.5 0 0 1 3 19.5V16"/><path d="M3 12h18" stroke-dasharray="2 2.5"/><path d="M12 6.5v8M9 11.5l3 3 3-3"/></svg><span>Import</span></button>
+    <button id="tab-saved" role="tab" onclick="showTab('saved')"><svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/><circle cx="16.5" cy="18" r=".9" fill="currentColor" stroke="none"/><circle cx="16.5" cy="11.4" r=".9" fill="currentColor" stroke="none"/></svg><span>Saved</span></button>
   </div>
 
   <section class="card tabpane" id="liveCard" data-tab="live">
@@ -2229,6 +2238,9 @@ function smartSetupOptions(text){
   [['medal',S_MEDAL],['ctp',S_CTP]].forEach(([g,W])=>{
     cut(new RegExp('\\b'+W+'\\s*(?:bet|apuesta)?\\s*(?:is|at|for|of|de|a|en|por|:|=)?\\s*(?:\\$\\s*)?'+SN+'(?!\\s*(?:players?|jugadores?|people|guys|holes?|hoyos?))\\s*'+S_CUR+'?(?:\\s*(?:each|a head|per player|por persona|cada uno))?','giu'),m=>{const v=smartNumVal(m[1]);if(v!=null&&v<=1000){o.bets[g]=v;o.on.add(g);}});
     cut(new RegExp('(?:\\$\\s*)?'+SN+'\\s*'+S_CUR+'\\s*(?:each\\s*)?(?:for|on|a|de|en|para|por|al|in)?\\s*(?:the\\s+|la\\s+|el\\s+)?'+W+'\\b','giu'),m=>{const v=smartNumVal(m[1]);if(v!=null&&v<=1000){o.bets[g]=v;o.on.add(g);}});});
+  {const cf=courseFind(s);if(cf){o.course=cf; // PREVIEW 18: "we're playing at McCleery"
+    const words=voiceWords(cf.k).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+    s=s.replace(new RegExp('\\b(?:at|en|in|on)?\\s*(?:the\\s+)?'+words.join('[\\s-]*')+'(?:\\s+(?:golf(?:\\s+(?:course|club))?|course|club|campo))?\\b','iu'),' ');}}
   const GW=[['robin',S_ROBIN],['medal',S_MEDAL],['ctp',S_CTP]];
   GW.forEach(([g,W])=>cut(new RegExp('\\b(?:no|not|without|skip|sin|except|excepto|menos|but)\\s+(?:the\\s+|el\\s+|la\\s+)?'+W+'\\b','giu'),()=>{o.off.add(g);}));
   cut(/\b(?:all (?:the |three )?games|every game|everything|todos los juegos|todo)\b/giu,()=>{o.all=true;});
@@ -2253,9 +2265,13 @@ function smartApplyOptions(o){
   if(Object.keys(o.bets).length)renderResults();}
 function smartHasPeople(t){if(!t||!/[\p{L}\p{N}]/u.test(t))return false;const r=parseVoiceSetup(t);return r.names.length>0||!!parseVoiceHcpList(t);}
 function smartSetup(text,typed){
+  if(setupAsk&&setupAsk.kind==='course'){const t=String(text).toLowerCase(),i=COURSES.findIndex(c=>/ridge/.test(t)?c.n==='Northview Ridge':(/canal/.test(t)?c.n==='Northview Canal':false));
+    if(i>=0){setupAsk=null;const c=courseApply(i),l=courseLine();courseNote={kind:c.gaps.length||!c.checked?'warn':'ok',text:'✓ '+c.name+(l?'. '+l:'')};smartSetupNext({course:{i}});return;}}
   if(setupAsk&&setupAsk.kind==='hcp'){const p=state.players.find(x=>x.id===setupAsk.pid),L=parseVoiceHcpList(text);
     if(p&&L&&L.length===1){p.handicap=L[0];p.hcpMissing=false;setupAsk=null;setupPend=null;refresh(['players','scorecard','pairings','ctp','results']);smartSetupNext({});return;}}
   const o=smartSetupOptions(text);smartApplyOptions(o);
+  if(o.course&&o.course.i!=null){const c=courseApply(o.course.i);const l=courseLine();courseNote={kind:c.gaps.length||!c.checked?'warn':'ok',text:'✓ '+c.name+(l?'. '+l:'')};}
+  else if(o.course&&o.course.many){courseNote={kind:'',text:smartEs()?'¿Northview Ridge o Canal?':'Northview Ridge or Canal?'};}
   if(smartHasPeople(o.rest)){if(typed&&o.rest.includes(','))setupTypedText(o.rest);else setupShow(o.rest);}
   smartSetupNext(o);}
 function smartSetupNext(o){
@@ -2263,9 +2279,11 @@ function smartSetupNext(o){
   if(!named.length){setupAsk={kind:'players'};q=es?'¿Quién juega?':'Who’s playing?';kind='';}
   else{const p=named.find(p=>p.hcpMissing);
     if(p){setupAsk={kind:'hcp',pid:p.id};q=es?'¿Hándicap de '+p.name+'?':p.name+'’s handicap?';kind='';}
-    else{setupAsk=null;const card=state.holes.some(h=>h.hcp);
+    else if(o&&o.course&&o.course.many){setupAsk={kind:'course'};q=courseNote.text;kind='';}
+    else{setupAsk=null;const card=state.holes.some(h=>h.hcp)&&!(state.course&&state.course.gaps.length);
       q=card?(es?'Listo. Toca Empezar.':'Ready. Tap Start.'):(es?'Listo. Escanea la tarjeta o toca Empezar.':'Ready. Scan the scorecard, or tap Start.');
-      if(o&&o.scan&&!card)q=es?'Toca Escanear para tomar la foto de la tarjeta.':'Tap Scan to photograph the scorecard.';}}
+      if(o&&o.scan&&!card)q=es?'Toca Escanear para tomar la foto de la tarjeta.':'Tap Scan to photograph the scorecard.';
+      if(state.course&&o&&o.course){const l=courseLine();q=state.course.name+'. '+(l?l+' ':'')+(card?(es?'Toca Empezar.':'Tap Start.'):'');}}}
   setupNote={kind,text:q};setupPaint();
   if(o&&o.start&&!setupAsk){startLive();return;}
   say(q,()=>{if(setupAsk&&!isLive()&&!setupSes&&voiceSR()){setupListen();if(setupSes)setupSes.auto=true;}});}
@@ -2305,10 +2323,37 @@ function scanApply(j){ // {holes:[{hole,par,hcp}]} or {par:[…],hcp:[…]}; onl
     if(p>=3&&p<=6){state.holes[k].par=p;state.holes[k].parSet=true;if(p!==3)delete state.ctpWinners[k];pars++;}else bad.add(k);
     if(h>=1&&h<=18){state.holes[k].hcp=h;hcps++;hs.push(h);}else bad.add(k);});
   const dup=hs.length!==new Set(hs).size;
+  if(state.course)state.course.gaps=state.course.gaps.filter(n=>{const h=state.holes[n-1];return !(h&&h.par&&h.hcp);});
   state.holes.forEach((x,k)=>{x.scanBad=bad.has(k)||undefined;});
   return {pars,hcps,ok:pars===N&&hcps===N&&!dup&&!bad.size,dup};}
 function scanGridHtml(){if(!scanGrid)return '';
   return `<div class="scan-grid" id="scanGrid">${state.holes.map(h=>`<div class="${h.scanBad?'bad':''}"><i>${h.number}</i><b>${h.par||'–'}</b><small>${h.hcp||'–'}</small></div>`).join('')}</div>`;}
+
+/* ---- PREVIEW 18: the courses the group plays. Par and men's hole handicap per hole, from the courses'
+   public scorecards (Dec 2026). null = not confirmed: never guessed, the app asks or the card scan fills it. ---- */
+const COURSES=[{"n":"McCleery","a":"Vancouver","k":["mccleery","mc cleery","mcleery","mccleary","mcclery"],"p":[5,4,3,4,3,4,3,4,5,4,5,4,3,5,4,3,4,4],"h":[5,15,3,9,11,1,17,13,7,2,8,10,14,4,12,16,6,18],"c":true},{"n":"Langara","a":"Vancouver","k":["langara"],"p":[4,3,5,4,4,4,4,3,4,4,5,3,4,3,4,5,4,4],"h":[15,11,7,3,5,9,1,17,13,12,2,8,16,18,6,4,10,14],"c":true},{"n":"Fraserview","a":"Vancouver","k":["fraserview","fraser view"],"p":[4,5,3,5,4,4,3,4,4,4,4,5,3,4,4,3,4,5],"h":[12,16,18,2,10,8,4,14,6,1,7,11,15,3,13,17,5,9],"c":true},{"n":"Riverway","a":"Burnaby","k":["riverway","river way"],"p":[4,4,5,4,5,3,4,3,4,4,3,4,5,4,3,4,4,5],"h":[11,7,9,3,17,13,1,15,5,14,18,4,12,10,16,2,6,8],"c":true},{"n":"Burnaby Mountain","a":"Burnaby","k":["burnaby mountain"],"p":[5,4,5,3,4,3,4,4,4,4,4,4,3,4,3,5,4,4],"h":[9,7,3,17,5,15,11,1,13,6,8,14,18,2,16,4,12,10],"c":true},{"n":"University","a":"Vancouver (UBC)","k":["university golf","university","ubc"],"p":[4,3,4,5,4,3,4,5,4,5,4,3,4,5,4,3,4,4],"h":[5,11,1,null,3,null,null,15,null,14,4,18,2,16,null,null,null,6],"c":false},{"n":"Northlands","a":"North Vancouver","k":["northlands","north lands"],"p":[4,4,3,5,4,4,4,3,4,4,4,3,4,3,5,3,5,5],"h":[7,15,17,1,3,11,5,13,9,10,6,12,16,14,2,18,8,4],"c":true},{"n":"Northview Ridge","a":"Surrey","k":["northview ridge","north view ridge","ridge course"],"p":[4,4,4,5,3,4,5,4,3,4,3,5,4,4,4,3,4,5],"h":[null,3,1,null,17,13,null,null,null,null,null,null,null,null,null,null,null,null],"c":false},{"n":"Northview Canal","a":"Surrey","k":["northview canal","north view canal","canal course"],"p":[5,4,3,4,4,3,4,5,4,4,4,5,4,3,4,4,3,5],"h":[9,17,7,11,13,15,5,3,1,6,16,18,12,14,4,10,2,8],"c":true},{"n":"Redwoods","a":"Langley","k":["redwoods","red woods"],"p":[4,4,3,5,4,4,3,4,4,4,4,3,4,5,4,4,3,5],"h":[13,9,17,5,7,3,11,15,1,14,2,18,4,10,12,6,16,8],"c":true},{"n":"Kings Links by the Sea","a":"Delta","k":["kings links","king links","king's links"],"p":[4,5,4,3,4,3,5,4,4,4,5,4,3,5,3,4,4,4],"h":[6,10,2,8,16,12,18,14,4,9,15,7,17,13,11,1,3,5],"c":true},{"n":"Tsawwassen Springs","a":"Delta","k":["tsawwassen springs","tsawwassen"],"p":[4,3,4,3,5,4,4,5,3,4,4,4,3,4,3,5,3,5],"h":[15,null,null,null,null,11,13,null,17,18,16,6,8,2,10,12,4,14],"c":false},{"n":"Greenacres","a":"Richmond","k":["greenacres","green acres"],"p":[4,4,4,3,4,5,3,4,4,4,5,4,4,4,3,4,3,5],"h":[18,6,4,8,12,2,14,16,10,5,7,1,3,9,17,13,11,15],"c":false},{"n":"Mayfair Lakes","a":"Richmond","k":["mayfair lakes","mayfair"],"p":[4,4,4,3,5,4,4,3,4,4,5,3,4,4,3,4,4,5],"h":[7,15,3,11,13,5,1,17,9,16,18,6,8,2,10,14,4,12],"c":true}];
+let courseNote=null;
+function courseFind(text){ // the course named in what was said: {i} for one course, {many:[…]} when "Northview" fits two
+  const t=' '+voiceWords(String(text||'')).map(voiceNorm).join(' ')+' ';const hits=[];
+  COURSES.forEach((c,i)=>{const k=c.k.find(a=>t.includes(' '+voiceWords(a).map(voiceNorm).join(' ')+' '));if(k)hits.push({i,len:k.length,k});});
+  if(!hits.length){if(/ north ?view /.test(t))return {many:COURSES.map((c,i)=>i).filter(i=>/^Northview/.test(COURSES[i].n)),k:'northview'};return null;}
+  hits.sort((a,b)=>b.len-a.len);return {i:hits[0].i,k:hits[0].k};}
+function courseApply(i){ // fills par and hole handicap of every hole; a gap stays empty and is listed
+  const c=COURSES[i];if(!c)return null;const gaps=[];
+  state.holes.forEach((h,k)=>{const p=c.p[k],x=c.h[k];
+    if(p){h.par=p;h.parSet=true;if(p!==3)delete state.ctpWinners[k];}else{h.parSet=false;gaps.push(h.number);}
+    if(x)h.hcp=x;else{delete h.hcp;if(!gaps.includes(h.number))gaps.push(h.number);}
+    h.scanBad=(!p||!x)||undefined;});
+  state.course={name:c.n,gaps,checked:c.c};scanGrid=true;scanNote=null;
+  const rn=document.getElementById('roundName');if(rn&&!rn.value.trim())rn.value=c.n;
+  refresh(['scorecard','results']);return state.course;}
+function courseLine(){const c=state.course;if(!c)return '';const es=smartEs();
+  if(c.gaps.length)return (es?'Faltan hándicaps en hoyos ':'Hole handicaps missing on ')+smartList(c.gaps.map(String),es)+(es?'. Escanea la tarjeta o díctalos.':'. Scan the card or say them.');
+  return c.checked?'':(es?'Hándicaps de listas públicas: revísalos con la tarjeta.':'Handicaps come from public listings: check them against the card.');}
+function pickCourse(v){if(v===''){return;}const c=courseApply(parseInt(v,10));if(!c)return;
+  const l=courseLine();courseNote={kind:c.gaps.length||!c.checked?'warn':'ok',text:'✓ '+c.name+(l?'. '+l:'')};setupPaint();say(c.name+(l?'. '+l:''));}
+function courseSelHtml(){const cur=state.course?COURSES.findIndex(c=>c.n===state.course.name):-1;
+  return `<select id="courseSel" aria-label="Course" onchange="pickCourse(this.value)"><option value="">${smartEs()?'Campo…':'Course…'}</option>${COURSES.map((c,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(c.n)} · ${esc(c.a)}</option>`).join('')}</select>`;}
 
 /* ---- PREVIEW: say the players before the round starts (same rules as voice-test.html) ---- */
 const SETUP_SKIP=new Set(['players','player','jugadores','jugador','people','personas','guys','golfers','are','is','its','it','the','names','name','nombres','nombre','son','somos','we','have','tenemos','and','y','e','with','con','of','de','today','hoy','set','up','round','ronda','for','para','playing','play','juegan','jugamos','juega','they','es','el','la','los','las','a','an','our','nuestros','nuestras','there','hay','be','will','van','jugar','ok','okay','so','then','pues','este','um','uh',
@@ -2391,7 +2436,7 @@ function setupHtmlSmart(){ // PREVIEW 17: one microphone for the whole setup, th
     ${sr?`<div class="voicebar"><button class="voice-btn" id="setupBtn" onclick="setupTap()">🎤 Set up by voice</button>
     <div class="parsel voice-lang" role="group" aria-label="Language to listen in">${[['en-US','EN'],['es-MX','ES']].map(([l,t])=>`<button data-lang="${l}" onclick="voiceSetLang('${l}');setupPaint()">${t}</button>`).join('')}</div></div>`:''}
     <p class="voice-msg" id="setupMsg" role="status"></p><div class="mic-meter" style="display:none" aria-hidden="true"><i></i><b></b></div>
-    <div class="scanbar"><button class="ghost" id="scanBtn" onclick="document.getElementById('scanFile').click()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><rect x="7.5" y="8.5" width="9" height="7" rx="1"/></svg>Scan scorecard</button>
+    <div class="scanbar">${courseSelHtml()}<button class="ghost" id="scanBtn" onclick="document.getElementById('scanFile').click()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><rect x="7.5" y="8.5" width="9" height="7" rx="1"/></svg>Scan scorecard</button>
     <input type="file" id="scanFile" accept="image/*" capture="environment" style="display:none" onchange="scanCard(this.files[0]);this.value=''"></div>
     <div class="setup-out" id="setupOut"></div>
     <div class="typebox"><input id="setupType" type="text" placeholder="Or type: only robin, $2 a point, Rod 12, Edu 18" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();setupTyped();}"><button class="ghost" id="setupTypeBtn" onclick="setupTyped()">Go</button></div>
@@ -2421,7 +2466,7 @@ function setupPaint(){
   const lg=document.getElementById('setupLog');if(lg){const t=on?'':micLogText;lg.textContent=t;lg.style.display=t?'':'none';}
   const v=setupPend;
   if(VOICE_SMART){ // PREVIEW 17: the games and bets in one line, the scan result, and a way back
-    out.innerHTML=`<p class="setup-games" id="setupGames">${esc(smartGamesLine())}</p>`+(scanNote?`<p class="voice-msg ${scanNote.kind}" id="scanMsg">${esc(scanNote.text)}</p>`:'')+scanGridHtml()
+    out.innerHTML=`<p class="setup-games" id="setupGames">${esc(smartGamesLine())}</p>`+(courseNote&&!scanNote?`<p class="voice-msg ${courseNote.kind}" id="courseMsg">${esc(courseNote.text)}</p>`:'')+(scanNote?`<p class="voice-msg ${scanNote.kind}" id="scanMsg">${esc(scanNote.text)}</p>`:'')+scanGridHtml()
       +(v&&v.prev?'<div class="vp-bar" style="margin-top:8px"><button class="ghost" id="setupUndoBtn" onclick="setupCancel()">Undo</button></div>':'');return;}
   if(!v){out.innerHTML='';return;}
   const hs=(v.r.hcps||[]).some(x=>x!=null)?`<p class="setup-hcp" id="setupHcp">Handicaps: ${v.r.names.map((n,i)=>esc(n)+' '+(v.r.hcps[i]!=null?'<b>'+(v.r.hcps[i]<0?'+'+(-v.r.hcps[i]):v.r.hcps[i])+'</b>':'<span class="vp-q">not heard</span>')).join(' · ')}</p>`:'';
@@ -3418,12 +3463,13 @@ function savedViewHtml(r){
     <h3 style="margin:16px 0 6px">Scorecard</h3>
     <div class="scroll">${scorecardHtml(st,G)}</div>`;
 }
+function tabLabel(tab,t){const sp=tab.querySelector('span');if(sp)sp.textContent=t;else tab.textContent=t;} // PREVIEW 18: keeps the tab's icon
 function renderSaved(){
   const list=document.getElementById('savedList');
   const tab=document.getElementById('tab-saved');
-  if(!storeOK()){list.innerHTML='<p class="hint">Saving isn\'t available in this view — open the app at your golf-betting link to save rounds.</p>';if(tab)tab.textContent='💾 Saved';return;}
+  if(!storeOK()){list.innerHTML='<p class="hint">Saving isn\'t available in this view — open the app at your golf-betting link to save rounds.</p>';if(tab)tabLabel(tab,'Saved');return;}
   const arr=loadStore();
-  if(tab)tab.textContent='💾 Saved'+(arr.length?' ('+arr.length+')':'');
+  if(tab)tabLabel(tab,'Saved'+(arr.length?' ('+arr.length+')':''));
   if(!arr.length){savedOpenId=null;list.innerHTML='<p class="hint">No saved rounds yet. Finish a round (live or imported) and press "Save this round" under the results — it will show up here.</p>';return;}
   const open=savedOpenId?arr.find(r=>r.id===savedOpenId):null;
   if(open){list.innerHTML=savedViewHtml(open);return;}

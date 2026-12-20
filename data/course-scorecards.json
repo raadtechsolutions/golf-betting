@@ -1,0 +1,3655 @@
+{
+ "generated": "2026-12-20",
+ "note": "Par and hole handicap (stroke index) for Rod's Metro Vancouver courses. null = could not be confirmed from public sources. handicap = men's index; handicap_ladies = women's.",
+ "courses": [
+  {
+   "course": "McCleery Golf Course",
+   "area": "Vancouver",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 5,
+     "handicap": 5,
+     "handicap_ladies": 1
+    },
+    {
+     "hole": 2,
+     "par": 4,
+     "handicap": 15,
+     "handicap_ladies": 7
+    },
+    {
+     "hole": 3,
+     "par": 3,
+     "handicap": 3,
+     "handicap_ladies": 13
+    },
+    {
+     "hole": 4,
+     "par": 4,
+     "handicap": 9,
+     "handicap_ladies": 3
+    },
+    {
+     "hole": 5,
+     "par": 3,
+     "handicap": 11,
+     "handicap_ladies": 9
+    },
+    {
+     "hole": 6,
+     "par": 4,
+     "handicap": 1,
+     "handicap_ladies": 15
+    },
+    {
+     "hole": 7,
+     "par": 3,
+     "handicap": 17,
+     "handicap_ladies": 17
+    },
+    {
+     "hole": 8,
+     "par": 4,
+     "handicap": 13,
+     "handicap_ladies": 5
+    },
+    {
+     "hole": 9,
+     "par": 5,
+     "handicap": 7,
+     "handicap_ladies": 11
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "par_ladies": 5,
+     "handicap": 2,
+     "handicap_ladies": 10
+    },
+    {
+     "hole": 11,
+     "par": 5,
+     "handicap": 8,
+     "handicap_ladies": 4
+    },
+    {
+     "hole": 12,
+     "par": 4,
+     "handicap": 10,
+     "handicap_ladies": 6
+    },
+    {
+     "hole": 13,
+     "par": 3,
+     "handicap": 14,
+     "handicap_ladies": 16
+    },
+    {
+     "hole": 14,
+     "par": 5,
+     "handicap": 4,
+     "handicap_ladies": 2
+    },
+    {
+     "hole": 15,
+     "par": 4,
+     "handicap": 12,
+     "handicap_ladies": 12
+    },
+    {
+     "hole": 16,
+     "par": 3,
+     "handicap": 16,
+     "handicap_ladies": 18
+    },
+    {
+     "hole": 17,
+     "par": 4,
+     "handicap": 6,
+     "handicap_ladies": 8
+    },
+    {
+     "hole": 18,
+     "par": 4,
+     "handicap": 18,
+     "handicap_ladies": 14
+    }
+   ],
+   "total_par": 71,
+   "total_par_ladies": 72,
+   "tees": [
+    {
+     "name": "Tee 1",
+     "yards_total": 6401,
+     "yards": [
+      493,
+      331,
+      209,
+      407,
+      182,
+      402,
+      151,
+      350,
+      476,
+      428,
+      529,
+      363,
+      202,
+      524,
+      404,
+      182,
+      397,
+      371
+     ],
+     "rating": 70.6,
+     "slope": 127,
+     "rating_ladies": 76.8,
+     "slope_ladies": 140
+    },
+    {
+     "name": "Tee 2",
+     "yards_total": 5804,
+     "yards": [
+      476,
+      306,
+      182,
+      349,
+      147,
+      372,
+      131,
+      322,
+      453,
+      400,
+      512,
+      340,
+      166,
+      468,
+      354,
+      153,
+      363,
+      310
+     ],
+     "rating": 67.9,
+     "slope": 120,
+     "rating_ladies": 73.5,
+     "slope_ladies": 133
+    },
+    {
+     "name": "Tee 3",
+     "yards_total": 5063,
+     "yards": [
+      437,
+      265,
+      117,
+      339,
+      129,
+      276,
+      103,
+      283,
+      385,
+      400,
+      404,
+      296,
+      138,
+      445,
+      326,
+      128,
+      324,
+      268
+     ],
+     "rating": 63.8,
+     "slope": 108,
+     "rating_ladies": 68.7,
+     "slope_ladies": 118
+    },
+    {
+     "name": "Tee 4",
+     "yards_total": 4479,
+     "yards": [
+      369,
+      265,
+      117,
+      278,
+      129,
+      255,
+      103,
+      236,
+      364,
+      330,
+      362,
+      249,
+      103,
+      404,
+      255,
+      128,
+      264,
+      268
+     ],
+     "rating": 61.5,
+     "slope": 106,
+     "rating_ladies": 65.9,
+     "slope_ladies": 112
+    }
+   ],
+   "source": "https://vancouver.ca/files/cov/mccleery-golf-course-scorecard.pdf",
+   "source_type": "official",
+   "confirmed": true,
+   "notes": "Official City of Vancouver card. Hole 10 printed 4/5 (par 5 assumed for ladies' tees). Tees labelled Tee 1-4 on the card.",
+   "booking": {
+    "system": "Club Prophet (City of Vancouver golf account)",
+    "page": "https://vancouver.ca/parks-recreation-culture/tee-times-online.aspx",
+    "window": "5 days ahead, opens 7 pm; 6-30 days ahead with a non-refundable booking fee",
+    "account": "Yes, a City golf account to book"
+   }
+  },
+  {
+   "course": "Langara Golf Course",
+   "area": "Vancouver",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 4,
+     "handicap": 15,
+     "handicap_ladies": 11
+    },
+    {
+     "hole": 2,
+     "par": 3,
+     "handicap": 11,
+     "handicap_ladies": 15
+    },
+    {
+     "hole": 3,
+     "par": 5,
+     "handicap": 7,
+     "handicap_ladies": 5
+    },
+    {
+     "hole": 4,
+     "par": 4,
+     "handicap": 3,
+     "handicap_ladies": 1
+    },
+    {
+     "hole": 5,
+     "par": 4,
+     "handicap": 5,
+     "handicap_ladies": 13
+    },
+    {
+     "hole": 6,
+     "par": 4,
+     "handicap": 9,
+     "handicap_ladies": 3
+    },
+    {
+     "hole": 7,
+     "par": 4,
+     "handicap": 1,
+     "handicap_ladies": 7
+    },
+    {
+     "hole": 8,
+     "par": 3,
+     "handicap": 17,
+     "handicap_ladies": 17
+    },
+    {
+     "hole": 9,
+     "par": 4,
+     "handicap": 13,
+     "handicap_ladies": 9
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "handicap": 12,
+     "handicap_ladies": 4
+    },
+    {
+     "hole": 11,
+     "par": 5,
+     "handicap": 2,
+     "handicap_ladies": 6
+    },
+    {
+     "hole": 12,
+     "par": 3,
+     "handicap": 8,
+     "handicap_ladies": 18
+    },
+    {
+     "hole": 13,
+     "par": 4,
+     "handicap": 16,
+     "handicap_ladies": 12
+    },
+    {
+     "hole": 14,
+     "par": 3,
+     "handicap": 18,
+     "handicap_ladies": 16
+    },
+    {
+     "hole": 15,
+     "par": 4,
+     "handicap": 6,
+     "handicap_ladies": 8
+    },
+    {
+     "hole": 16,
+     "par": 5,
+     "handicap": 4,
+     "handicap_ladies": 2
+    },
+    {
+     "hole": 17,
+     "par": 4,
+     "handicap": 10,
+     "handicap_ladies": 10
+    },
+    {
+     "hole": 18,
+     "par": 4,
+     "handicap": 14,
+     "handicap_ladies": 14
+    }
+   ],
+   "total_par": 71,
+   "tees": [
+    {
+     "name": "Tee 1",
+     "yards_total": 6058,
+     "yards": [
+      316,
+      179,
+      458,
+      426,
+      370,
+      352,
+      428,
+      135,
+      324,
+      361,
+      518,
+      177,
+      318,
+      158,
+      360,
+      495,
+      349,
+      334
+     ],
+     "rating": 68.2,
+     "slope": 120,
+     "rating_ladies": 74.6,
+     "slope_ladies": 128
+    },
+    {
+     "name": "Tee 2",
+     "yards_total": 5503,
+     "yards": [
+      283,
+      147,
+      436,
+      390,
+      329,
+      321,
+      400,
+      122,
+      296,
+      336,
+      493,
+      140,
+      287,
+      125,
+      323,
+      465,
+      316,
+      294
+     ],
+     "rating": 65.5,
+     "slope": 114,
+     "rating_ladies": 71.3,
+     "slope_ladies": 122
+    },
+    {
+     "name": "Tee 3",
+     "yards_total": 4648,
+     "yards": [
+      242,
+      117,
+      381,
+      315,
+      279,
+      272,
+      343,
+      75,
+      253,
+      284,
+      425,
+      107,
+      250,
+      107,
+      260,
+      426,
+      259,
+      253
+     ],
+     "rating": 62.1,
+     "slope": 99,
+     "rating_ladies": 66.2,
+     "slope_ladies": 111
+    },
+    {
+     "name": "Tee 4",
+     "yards_total": 3929,
+     "yards": [
+      202,
+      117,
+      329,
+      245,
+      243,
+      236,
+      302,
+      75,
+      200,
+      221,
+      271,
+      107,
+      226,
+      107,
+      250,
+      344,
+      231,
+      223
+     ],
+     "rating": 59.5,
+     "slope": 94,
+     "rating_ladies": 62.1,
+     "slope_ladies": 102
+    }
+   ],
+   "source": "https://vancouver.ca/files/cov/langara-golf-course-scorecard.pdf",
+   "source_type": "official",
+   "confirmed": true,
+   "notes": "Official City of Vancouver card. Course web page says 6,261 yds; the card's longest tee is 6,058.",
+   "booking": {
+    "system": "Club Prophet (City of Vancouver golf account)",
+    "page": "https://vancouver.ca/parks-recreation-culture/tee-times-online.aspx",
+    "window": "5 days ahead, opens 7 pm; 6-30 days ahead with a non-refundable booking fee",
+    "account": "Yes, a City golf account to book"
+   }
+  },
+  {
+   "course": "Fraserview Golf Course",
+   "area": "Vancouver",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 4,
+     "handicap": 12,
+     "handicap_ladies": 12
+    },
+    {
+     "hole": 2,
+     "par": 5,
+     "handicap": 16,
+     "handicap_ladies": 2
+    },
+    {
+     "hole": 3,
+     "par": 3,
+     "handicap": 18,
+     "handicap_ladies": 18
+    },
+    {
+     "hole": 4,
+     "par": 5,
+     "handicap": 2,
+     "handicap_ladies": 4
+    },
+    {
+     "hole": 5,
+     "par": 4,
+     "handicap": 10,
+     "handicap_ladies": 10
+    },
+    {
+     "hole": 6,
+     "par": 4,
+     "handicap": 8,
+     "handicap_ladies": 14
+    },
+    {
+     "hole": 7,
+     "par": 3,
+     "handicap": 4,
+     "handicap_ladies": 16
+    },
+    {
+     "hole": 8,
+     "par": 4,
+     "handicap": 14,
+     "handicap_ladies": 8
+    },
+    {
+     "hole": 9,
+     "par": 4,
+     "handicap": 6,
+     "handicap_ladies": 6
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "handicap": 1,
+     "handicap_ladies": 9
+    },
+    {
+     "hole": 11,
+     "par": 4,
+     "handicap": 7,
+     "handicap_ladies": 11
+    },
+    {
+     "hole": 12,
+     "par": 5,
+     "handicap": 11,
+     "handicap_ladies": 1
+    },
+    {
+     "hole": 13,
+     "par": 3,
+     "handicap": 15,
+     "handicap_ladies": 17
+    },
+    {
+     "hole": 14,
+     "par": 4,
+     "handicap": 3,
+     "handicap_ladies": 13
+    },
+    {
+     "hole": 15,
+     "par": 4,
+     "handicap": 13,
+     "handicap_ladies": 7
+    },
+    {
+     "hole": 16,
+     "par": 3,
+     "handicap": 17,
+     "handicap_ladies": 15
+    },
+    {
+     "hole": 17,
+     "par": 4,
+     "handicap": 5,
+     "handicap_ladies": 5
+    },
+    {
+     "hole": 18,
+     "par": 5,
+     "handicap": 9,
+     "handicap_ladies": 3
+    }
+   ],
+   "total_par": 72,
+   "tees": [
+    {
+     "name": "Tee 1",
+     "yards_total": 6692,
+     "yards": [
+      357,
+      483,
+      197,
+      475,
+      380,
+      369,
+      211,
+      317,
+      363,
+      458,
+      422,
+      490,
+      214,
+      426,
+      380,
+      176,
+      454,
+      520
+     ],
+     "rating": 72.1,
+     "slope": 126,
+     "rating_ladies": 75.8,
+     "slope_ladies": 125
+    },
+    {
+     "name": "Tee 2",
+     "yards_total": 6287,
+     "yards": [
+      339,
+      455,
+      169,
+      459,
+      343,
+      330,
+      193,
+      310,
+      353,
+      423,
+      396,
+      475,
+      180,
+      402,
+      369,
+      160,
+      431,
+      500
+     ],
+     "rating": 70.0,
+     "slope": 122,
+     "rating_ladies": 73.2,
+     "slope_ladies": 121
+    },
+    {
+     "name": "Tee 3",
+     "yards_total": 5882,
+     "yards": [
+      329,
+      445,
+      150,
+      450,
+      330,
+      319,
+      171,
+      289,
+      317,
+      393,
+      368,
+      449,
+      139,
+      373,
+      359,
+      138,
+      399,
+      464
+     ],
+     "rating": 67.9,
+     "slope": 116,
+     "rating_ladies": 68.8,
+     "slope_ladies": 114
+    },
+    {
+     "name": "Tee 4",
+     "yards_total": 5144,
+     "yards": [
+      261,
+      392,
+      133,
+      403,
+      296,
+      274,
+      149,
+      236,
+      287,
+      325,
+      342,
+      415,
+      105,
+      303,
+      324,
+      117,
+      357,
+      425
+     ],
+     "rating": 64.4,
+     "slope": 105,
+     "rating_ladies": 64.1,
+     "slope_ladies": 107
+    },
+    {
+     "name": "Tee 5",
+     "yards_total": 4198,
+     "yards": [
+      261,
+      290,
+      113,
+      308,
+      257,
+      210,
+      149,
+      236,
+      211,
+      264,
+      280,
+      321,
+      105,
+      256,
+      226,
+      117,
+      255,
+      339
+     ],
+     "rating": 61.0,
+     "slope": 100,
+     "rating_ladies": null,
+     "slope_ladies": null
+    }
+   ],
+   "source": "https://vancouver.ca/files/cov/fraserview-golf-course-scorecard.pdf",
+   "source_type": "official",
+   "confirmed": true,
+   "notes": "Official City of Vancouver card. Tees labelled Tee 1-5.",
+   "booking": {
+    "system": "Club Prophet (City of Vancouver golf account)",
+    "page": "https://vancouver.ca/parks-recreation-culture/tee-times-online.aspx",
+    "window": "5 days ahead, opens 7 pm; 6-30 days ahead with a non-refundable booking fee",
+    "account": "Yes, a City golf account to book"
+   }
+  },
+  {
+   "course": "Riverway Golf Course",
+   "area": "Burnaby",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 4,
+     "handicap": 11,
+     "handicap_ladies": 9
+    },
+    {
+     "hole": 2,
+     "par": 4,
+     "handicap": 7,
+     "handicap_ladies": 11
+    },
+    {
+     "hole": 3,
+     "par": 5,
+     "handicap": 9,
+     "handicap_ladies": 5
+    },
+    {
+     "hole": 4,
+     "par": 4,
+     "handicap": 3,
+     "handicap_ladies": 3
+    },
+    {
+     "hole": 5,
+     "par": 5,
+     "handicap": 17,
+     "handicap_ladies": 13
+    },
+    {
+     "hole": 6,
+     "par": 3,
+     "handicap": 13,
+     "handicap_ladies": 17
+    },
+    {
+     "hole": 7,
+     "par": 4,
+     "handicap": 1,
+     "handicap_ladies": 1
+    },
+    {
+     "hole": 8,
+     "par": 3,
+     "handicap": 15,
+     "handicap_ladies": 15
+    },
+    {
+     "hole": 9,
+     "par": 4,
+     "handicap": 5,
+     "handicap_ladies": 7
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "handicap": 14,
+     "handicap_ladies": 14
+    },
+    {
+     "hole": 11,
+     "par": 3,
+     "handicap": 18,
+     "handicap_ladies": 18
+    },
+    {
+     "hole": 12,
+     "par": 4,
+     "handicap": 4,
+     "handicap_ladies": 6
+    },
+    {
+     "hole": 13,
+     "par": 5,
+     "handicap": 12,
+     "handicap_ladies": 10
+    },
+    {
+     "hole": 14,
+     "par": 4,
+     "handicap": 10,
+     "handicap_ladies": 12
+    },
+    {
+     "hole": 15,
+     "par": 3,
+     "handicap": 16,
+     "handicap_ladies": 16
+    },
+    {
+     "hole": 16,
+     "par": 4,
+     "handicap": 2,
+     "handicap_ladies": 4
+    },
+    {
+     "hole": 17,
+     "par": 4,
+     "handicap": 6,
+     "handicap_ladies": 2
+    },
+    {
+     "hole": 18,
+     "par": 5,
+     "handicap": 8,
+     "handicap_ladies": 8
+    }
+   ],
+   "total_par": 72,
+   "tees": [
+    {
+     "name": "Black",
+     "yards_total": 7004,
+     "yards": [
+      403,
+      402,
+      565,
+      458,
+      491,
+      200,
+      387,
+      212,
+      367,
+      398,
+      166,
+      436,
+      531,
+      425,
+      159,
+      459,
+      422,
+      523
+     ],
+     "rating": 74.1,
+     "slope": 135,
+     "rating_ladies": 80.8,
+     "slope_ladies": 146
+    },
+    {
+     "name": "Blue",
+     "yards_total": 6483,
+     "yards": [
+      375,
+      369,
+      501,
+      429,
+      474,
+      149,
+      367,
+      184,
+      344,
+      379,
+      137,
+      410,
+      501,
+      401,
+      144,
+      421,
+      403,
+      495
+     ],
+     "rating": 71.4,
+     "slope": 131,
+     "rating_ladies": 77.9,
+     "slope_ladies": 140
+    },
+    {
+     "name": "White",
+     "yards_total": 5917,
+     "yards": [
+      355,
+      329,
+      482,
+      386,
+      454,
+      113,
+      335,
+      153,
+      295,
+      349,
+      112,
+      382,
+      468,
+      372,
+      124,
+      388,
+      364,
+      456
+     ],
+     "rating": 68.4,
+     "slope": 126,
+     "rating_ladies": 74.7,
+     "slope_ladies": 134
+    },
+    {
+     "name": "Green",
+     "yards_total": 5437,
+     "yards": [
+      339,
+      307,
+      452,
+      360,
+      435,
+      87,
+      303,
+      119,
+      268,
+      321,
+      86,
+      347,
+      436,
+      348,
+      107,
+      360,
+      338,
+      424
+     ],
+     "rating": 66.3,
+     "slope": 115,
+     "rating_ladies": 71.7,
+     "slope_ladies": 127
+    },
+    {
+     "name": "Gold",
+     "yards_total": 4694,
+     "yards": [
+      269,
+      258,
+      408,
+      299,
+      354,
+      87,
+      282,
+      119,
+      268,
+      262,
+      86,
+      298,
+      384,
+      297,
+      107,
+      299,
+      268,
+      349
+     ],
+     "rating": 63.4,
+     "slope": 102,
+     "rating_ladies": 67.1,
+     "slope_ladies": 116
+    }
+   ],
+   "source": "https://www.golfpass.com/courses/26516-riverway-golf-course/scorecard-and-layout",
+   "source_type": "listing",
+   "confirmed": true,
+   "notes": "Official Golf Burnaby page confirms par per hole; handicaps and yards from GolfPass, matched by 18Birdies and Hole19. Ratings unconfirmed against an official card.",
+   "booking": {
+    "system": "Club Prophet (Golf Burnaby)",
+    "page": "https://golfburnaby.cps.golf/search-teetime",
+    "window": "Up to 30 days ahead, opens 6 pm daily; free 1-4 days out, $5 pp 5-14 days, $10 pp 15-30 days",
+    "account": "Not stated"
+   }
+  },
+  {
+   "course": "Burnaby Mountain Golf Course",
+   "area": "Burnaby",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 5,
+     "handicap": 9,
+     "handicap_ladies": 5
+    },
+    {
+     "hole": 2,
+     "par": 4,
+     "handicap": 7,
+     "handicap_ladies": 7
+    },
+    {
+     "hole": 3,
+     "par": 5,
+     "handicap": 3,
+     "handicap_ladies": 1
+    },
+    {
+     "hole": 4,
+     "par": 3,
+     "handicap": 17,
+     "handicap_ladies": 17
+    },
+    {
+     "hole": 5,
+     "par": 4,
+     "handicap": 5,
+     "handicap_ladies": 13
+    },
+    {
+     "hole": 6,
+     "par": 3,
+     "handicap": 15,
+     "handicap_ladies": 15
+    },
+    {
+     "hole": 7,
+     "par": 4,
+     "handicap": 11,
+     "handicap_ladies": 11
+    },
+    {
+     "hole": 8,
+     "par": 4,
+     "handicap": 1,
+     "handicap_ladies": 3
+    },
+    {
+     "hole": 9,
+     "par": 4,
+     "handicap": 13,
+     "handicap_ladies": 9
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "handicap": 6,
+     "handicap_ladies": 6
+    },
+    {
+     "hole": 11,
+     "par": 4,
+     "handicap": 8,
+     "handicap_ladies": 8
+    },
+    {
+     "hole": 12,
+     "par": 4,
+     "handicap": 14,
+     "handicap_ladies": 12
+    },
+    {
+     "hole": 13,
+     "par": 3,
+     "handicap": 18,
+     "handicap_ladies": 18
+    },
+    {
+     "hole": 14,
+     "par": 4,
+     "par_red_tee": 5,
+     "handicap": 2,
+     "handicap_ladies": 4
+    },
+    {
+     "hole": 15,
+     "par": 3,
+     "handicap": 16,
+     "handicap_ladies": 10
+    },
+    {
+     "hole": 16,
+     "par": 5,
+     "handicap": 4,
+     "handicap_ladies": 2
+    },
+    {
+     "hole": 17,
+     "par": 4,
+     "handicap": 12,
+     "handicap_ladies": 14
+    },
+    {
+     "hole": 18,
+     "par": 4,
+     "handicap": 10,
+     "handicap_ladies": 16
+    }
+   ],
+   "total_par": 71,
+   "total_par_red_tee": 72,
+   "tees": [
+    {
+     "name": "Blue",
+     "yards_total": 6424,
+     "yards": [
+      455,
+      385,
+      505,
+      171,
+      390,
+      180,
+      372,
+      404,
+      361,
+      406,
+      399,
+      330,
+      194,
+      439,
+      185,
+      552,
+      344,
+      352
+     ],
+     "rating": 71.0,
+     "slope": 123,
+     "rating_ladies": 77.2,
+     "slope_ladies": 132
+    },
+    {
+     "name": "White",
+     "yards_total": 6198,
+     "yards": [
+      439,
+      375,
+      496,
+      158,
+      380,
+      169,
+      362,
+      384,
+      350,
+      397,
+      391,
+      321,
+      181,
+      423,
+      176,
+      537,
+      319,
+      340
+     ],
+     "rating": 69.6,
+     "slope": 121,
+     "rating_ladies": 75.9,
+     "slope_ladies": 130
+    },
+    {
+     "name": "White/Silver",
+     "yards_total": 5947,
+     "yards": [
+      439,
+      359,
+      471,
+      158,
+      380,
+      152,
+      345,
+      384,
+      350,
+      362,
+      391,
+      321,
+      181,
+      356,
+      145,
+      511,
+      319,
+      323
+     ],
+     "rating": 68.8,
+     "slope": 116,
+     "rating_ladies": 74.6,
+     "slope_ladies": 129
+    },
+    {
+     "name": "Silver",
+     "yards_total": 5680,
+     "yards": [
+      415,
+      359,
+      471,
+      136,
+      345,
+      152,
+      345,
+      330,
+      329,
+      362,
+      348,
+      302,
+      160,
+      356,
+      145,
+      511,
+      291,
+      323
+     ],
+     "rating": 67.2,
+     "slope": 113,
+     "rating_ladies": 72.7,
+     "slope_ladies": 126
+    },
+    {
+     "name": "Silver/Red",
+     "yards_total": 5308,
+     "yards": [
+      415,
+      303,
+      421,
+      136,
+      345,
+      108,
+      274,
+      330,
+      329,
+      292,
+      348,
+      302,
+      160,
+      410,
+      119,
+      453,
+      291,
+      272
+     ],
+     "rating": 65.3,
+     "slope": 108,
+     "rating_ladies": 70.8,
+     "slope_ladies": 121
+    },
+    {
+     "name": "Red",
+     "yards_total": 5078,
+     "yards": [
+      401,
+      303,
+      421,
+      117,
+      320,
+      108,
+      274,
+      273,
+      305,
+      292,
+      314,
+      286,
+      148,
+      410,
+      119,
+      453,
+      262,
+      272
+     ],
+     "rating": 64.2,
+     "slope": 105,
+     "rating_ladies": 69.7,
+     "slope_ladies": 120
+    }
+   ],
+   "source": "https://www.golfpass.com/courses/26513-burnaby-mountain-golf-course/scorecard-and-layout",
+   "source_type": "listing",
+   "confirmed": true,
+   "notes": "Official Golf Burnaby page confirms par per hole (hole 14 is par 5 from the red tee). Handicaps from GolfPass, men's row matched by 18Birdies; Hole19 shows a different single index. Ratings unconfirmed.",
+   "booking": {
+    "system": "Club Prophet (Golf Burnaby)",
+    "page": "https://golfburnaby.cps.golf/search-teetime",
+    "window": "Up to 30 days ahead, opens 6 pm daily; free 1-4 days out, $5 pp 5-14 days, $10 pp 15-30 days",
+    "account": "Not stated"
+   }
+  },
+  {
+   "course": "University Golf Club",
+   "area": "Vancouver (UBC)",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 4,
+     "handicap": 5,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 2,
+     "par": 3,
+     "handicap": 11,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 3,
+     "par": 4,
+     "handicap": 1,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 4,
+     "par": 5,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 5,
+     "par": 4,
+     "handicap": 3,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 6,
+     "par": 3,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 7,
+     "par": 4,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 8,
+     "par": 5,
+     "handicap": 15,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 9,
+     "par": 4,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 10,
+     "par": 5,
+     "handicap": 14,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 11,
+     "par": 4,
+     "handicap": 4,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 12,
+     "par": 3,
+     "handicap": 18,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 13,
+     "par": 4,
+     "handicap": 2,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 14,
+     "par": 5,
+     "handicap": 16,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 15,
+     "par": 4,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 16,
+     "par": 3,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 17,
+     "par": 4,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 18,
+     "par": 4,
+     "handicap": 6,
+     "handicap_ladies": null
+    }
+   ],
+   "total_par": 72,
+   "tees": [
+    {
+     "name": "Blue",
+     "yards_total": 6467,
+     "yards": [
+      408,
+      170,
+      395,
+      515,
+      374,
+      159,
+      355,
+      506,
+      357,
+      509,
+      426,
+      114,
+      421,
+      448,
+      368,
+      196,
+      350,
+      396
+     ],
+     "rating": 70.9,
+     "slope": 125,
+     "rating_ladies": 77.4,
+     "slope_ladies": 132
+    },
+    {
+     "name": "Blue/White",
+     "yards_total": 6249,
+     "yards": [
+      408,
+      145,
+      368,
+      482,
+      374,
+      159,
+      355,
+      478,
+      357,
+      481,
+      399,
+      114,
+      403,
+      448,
+      368,
+      177,
+      350,
+      383
+     ],
+     "rating": 70.1,
+     "slope": 121,
+     "rating_ladies": 76.2,
+     "slope_ladies": 130
+    },
+    {
+     "name": "White",
+     "yards_total": 6047,
+     "yards": [
+      393,
+      145,
+      368,
+      482,
+      355,
+      130,
+      328,
+      478,
+      320,
+      481,
+      399,
+      97,
+      403,
+      436,
+      344,
+      177,
+      328,
+      383
+     ],
+     "rating": 69.2,
+     "slope": 115,
+     "rating_ladies": 75.1,
+     "slope_ladies": 127
+    },
+    {
+     "name": "White/Red",
+     "yards_total": 5761,
+     "yards": [
+      373,
+      145,
+      368,
+      406,
+      355,
+      117,
+      328,
+      416,
+      320,
+      449,
+      377,
+      97,
+      378,
+      436,
+      344,
+      154,
+      328,
+      370
+     ],
+     "rating": 67.6,
+     "slope": 115,
+     "rating_ladies": 73.4,
+     "slope_ladies": 123
+    },
+    {
+     "name": "Red",
+     "yards_total": 5567,
+     "yards": [
+      373,
+      124,
+      340,
+      406,
+      336,
+      117,
+      313,
+      416,
+      293,
+      449,
+      377,
+      80,
+      378,
+      421,
+      327,
+      154,
+      293,
+      370
+     ],
+     "rating": 66.5,
+     "slope": 112,
+     "rating_ladies": 72.1,
+     "slope_ladies": 123
+    },
+    {
+     "name": "Red/Black",
+     "yards_total": 5194,
+     "yards": [
+      334,
+      124,
+      340,
+      406,
+      336,
+      117,
+      254,
+      376,
+      293,
+      449,
+      310,
+      80,
+      317,
+      421,
+      327,
+      119,
+      293,
+      298
+     ],
+     "rating": 64.6,
+     "slope": 107,
+     "rating_ladies": 69.9,
+     "slope_ladies": 118
+    },
+    {
+     "name": "Black",
+     "yards_total": 4674,
+     "yards": [
+      334,
+      124,
+      270,
+      374,
+      255,
+      100,
+      254,
+      376,
+      220,
+      389,
+      310,
+      80,
+      317,
+      345,
+      265,
+      119,
+      244,
+      298
+     ],
+     "rating": 62.5,
+     "slope": 99,
+     "rating_ladies": 66.8,
+     "slope_ladies": 111
+    }
+   ],
+   "source": "https://www.golfpass.com/courses/26768-university-golf-club/scorecard-and-layout",
+   "source_type": "listing",
+   "confirmed": false,
+   "notes": "Pars and yards reliable (match the club's page, which notes the new par-4 7th). Official 2026 card is an image only. Listings disagree on 7 holes' handicaps (4,6,7,9,15,16,17), left null; ladies' index not confirmed.",
+   "booking": {
+    "system": "Chronogolf",
+    "page": "https://chronogolf.com/club/545",
+    "window": "Chronogolf says 3 days ahead online; a 2024 guide says 14 days (unconfirmed)",
+    "account": "Not stated",
+    "official_site": "https://universitygolf.com/",
+    "phone": "604-224-7799"
+   }
+  },
+  {
+   "course": "Northlands Golf Course",
+   "area": "North Vancouver",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 4,
+     "handicap": 7,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 2,
+     "par": 4,
+     "handicap": 15,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 3,
+     "par": 3,
+     "handicap": 17,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 4,
+     "par": 5,
+     "handicap": 1,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 5,
+     "par": 4,
+     "handicap": 3,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 6,
+     "par": 4,
+     "handicap": 11,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 7,
+     "par": 4,
+     "handicap": 5,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 8,
+     "par": 3,
+     "handicap": 13,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 9,
+     "par": 4,
+     "handicap": 9,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "handicap": 10,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 11,
+     "par": 4,
+     "handicap": 6,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 12,
+     "par": 3,
+     "handicap": 12,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 13,
+     "par": 4,
+     "handicap": 16,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 14,
+     "par": 3,
+     "handicap": 14,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 15,
+     "par": 5,
+     "handicap": 2,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 16,
+     "par": 3,
+     "handicap": 18,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 17,
+     "par": 5,
+     "handicap": 8,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 18,
+     "par": 5,
+     "handicap": 4,
+     "handicap_ladies": null
+    }
+   ],
+   "total_par": 71,
+   "tees": [
+    {
+     "name": "Black",
+     "yards_total": 6523,
+     "yards": [
+      424,
+      353,
+      177,
+      558,
+      434,
+      368,
+      401,
+      220,
+      419,
+      337,
+      412,
+      190,
+      322,
+      194,
+      547,
+      168,
+      491,
+      508
+     ],
+     "rating": 71.9,
+     "slope": 139
+    },
+    {
+     "name": "Blue",
+     "yards_total": 6131,
+     "yards": [
+      398,
+      318,
+      165,
+      531,
+      410,
+      348,
+      381,
+      198,
+      395,
+      312,
+      375,
+      175,
+      322,
+      175,
+      532,
+      150,
+      457,
+      489
+     ],
+     "rating": 69.9,
+     "slope": 134
+    },
+    {
+     "name": "Blue/White",
+     "yards_total": 5885,
+     "yards": [
+      398,
+      318,
+      165,
+      501,
+      398,
+      348,
+      360,
+      172,
+      363,
+      312,
+      347,
+      152,
+      322,
+      175,
+      492,
+      150,
+      423,
+      489
+     ],
+     "rating": 68.7,
+     "slope": 129
+    },
+    {
+     "name": "White",
+     "yards_total": 5678,
+     "yards": [
+      373,
+      284,
+      140,
+      501,
+      398,
+      311,
+      360,
+      172,
+      363,
+      298,
+      347,
+      152,
+      302,
+      156,
+      492,
+      140,
+      423,
+      466
+     ],
+     "rating": 67.7,
+     "slope": 125,
+     "rating_ladies": 73.3,
+     "slope_ladies": 139
+    },
+    {
+     "name": "White/Red",
+     "yards_total": 5419,
+     "yards": [
+      373,
+      284,
+      140,
+      471,
+      365,
+      311,
+      322,
+      172,
+      363,
+      298,
+      325,
+      132,
+      302,
+      156,
+      449,
+      140,
+      350,
+      466
+     ],
+     "rating": 66.5,
+     "slope": 122,
+     "rating_ladies": 71.5,
+     "slope_ladies": 136
+    },
+    {
+     "name": "Red",
+     "yards_total": 5147,
+     "yards": [
+      340,
+      255,
+      127,
+      471,
+      365,
+      278,
+      322,
+      144,
+      350,
+      261,
+      325,
+      132,
+      292,
+      137,
+      449,
+      107,
+      350,
+      442
+     ],
+     "rating": 65.3,
+     "slope": 116,
+     "rating_ladies": 70.1,
+     "slope_ladies": 133
+    }
+   ],
+   "source": "https://golfnorthlands.com/wp-content/uploads/2022/03/236029_NorthlandsGolf_ScoreCard_PROOF.pdf",
+   "source_type": "official",
+   "confirmed": true,
+   "notes": "Official card (2022 proof), matches GolfPass exactly. One handicap row only.",
+   "booking": {
+    "system": "Club Prophet",
+    "page": "https://northlands.cps.golf/",
+    "window": "5 days ahead, opens 7 am; 6-90 days for $10 pp (not Oct-Feb)",
+    "account": "Yes, online account plus a credit card to hold the time"
+   }
+  },
+  {
+   "course": "Northview Golf & Country Club - Ridge",
+   "area": "Surrey",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 4,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 2,
+     "par": 4,
+     "handicap": 3,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 3,
+     "par": 4,
+     "handicap": 1,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 4,
+     "par": 5,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 5,
+     "par": 3,
+     "handicap": 17,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 6,
+     "par": 4,
+     "handicap": 13,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 7,
+     "par": 5,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 8,
+     "par": 4,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 9,
+     "par": 3,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 11,
+     "par": 3,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 12,
+     "par": 5,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 13,
+     "par": 4,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 14,
+     "par": 4,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 15,
+     "par": 4,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 16,
+     "par": 3,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 17,
+     "par": 4,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 18,
+     "par": 5,
+     "handicap": null,
+     "handicap_ladies": null
+    }
+   ],
+   "total_par": 72,
+   "tees": [
+    {
+     "name": "Palmer (Black)",
+     "yards_total": 6900,
+     "yards": [
+      412,
+      424,
+      444,
+      539,
+      184,
+      394,
+      534,
+      350,
+      214,
+      412,
+      142,
+      506,
+      415,
+      400,
+      334,
+      187,
+      448,
+      561
+     ],
+     "rating": 72.6,
+     "slope": 135
+    },
+    {
+     "name": "Championship (Blue)",
+     "yards_total": 6475,
+     "yards": [
+      374,
+      401,
+      428,
+      515,
+      167,
+      364,
+      511,
+      325,
+      207,
+      389,
+      127,
+      496,
+      389,
+      375,
+      304,
+      164,
+      416,
+      523
+     ],
+     "rating": 70.5,
+     "slope": 132
+    },
+    {
+     "name": "Regular (White)",
+     "yards_total": 6001,
+     "yards": [
+      346,
+      384,
+      399,
+      477,
+      139,
+      341,
+      483,
+      null,
+      177,
+      365,
+      105,
+      470,
+      372,
+      346,
+      287,
+      141,
+      379,
+      493
+     ],
+     "rating": 68.5,
+     "slope": 118
+    },
+    {
+     "name": "Green",
+     "yards_total": 5661,
+     "yards": [
+      324,
+      316,
+      340,
+      462,
+      125,
+      321,
+      453,
+      null,
+      168,
+      330,
+      105,
+      460,
+      null,
+      346,
+      287,
+      134,
+      368,
+      469
+     ],
+     "rating": null,
+     "slope": null
+    },
+    {
+     "name": "Forward (Red)",
+     "yards_total": 5231,
+     "yards": [
+      307,
+      316,
+      340,
+      435,
+      112,
+      233,
+      442,
+      297,
+      137,
+      295,
+      95,
+      436,
+      null,
+      319,
+      253,
+      122,
+      339,
+      460
+     ],
+     "rating": 65.1,
+     "slope": 107
+    }
+   ],
+   "source": "https://www.northviewgolf.com/golf/the-ridge/",
+   "source_type": "official",
+   "confirmed": false,
+   "notes": "Pars and most yards from the club's own pages. Official card is an image only. Listings disagree on most hole handicaps; only holes 2,3,5,6 agree, the rest left null. GolfPass men's row (unconfirmed): 7,3,1,11,17,13,9,15,5,6,10,16,4,8,14,18,2,12.",
+   "booking": {
+    "system": "Club Prophet",
+    "page": "https://northview.cps.golf/onlineresweb/search-teetime",
+    "window": "7 days ahead, online only",
+    "account": "Yes, an online account (per club FAQ)"
+   }
+  },
+  {
+   "course": "Northview Golf & Country Club - Canal",
+   "area": "Surrey",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 5,
+     "handicap": 9,
+     "handicap_ladies": 9
+    },
+    {
+     "hole": 2,
+     "par": 4,
+     "handicap": 17,
+     "handicap_ladies": 17
+    },
+    {
+     "hole": 3,
+     "par": 3,
+     "handicap": 7,
+     "handicap_ladies": 5
+    },
+    {
+     "hole": 4,
+     "par": 4,
+     "handicap": 11,
+     "handicap_ladies": 13
+    },
+    {
+     "hole": 5,
+     "par": 4,
+     "handicap": 13,
+     "handicap_ladies": 7
+    },
+    {
+     "hole": 6,
+     "par": 3,
+     "handicap": 15,
+     "handicap_ladies": 15
+    },
+    {
+     "hole": 7,
+     "par": 4,
+     "handicap": 5,
+     "handicap_ladies": 11
+    },
+    {
+     "hole": 8,
+     "par": 5,
+     "handicap": 3,
+     "handicap_ladies": 3
+    },
+    {
+     "hole": 9,
+     "par": 4,
+     "handicap": 1,
+     "handicap_ladies": 1
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "handicap": 6,
+     "handicap_ladies": 6
+    },
+    {
+     "hole": 11,
+     "par": 4,
+     "handicap": 16,
+     "handicap_ladies": 16
+    },
+    {
+     "hole": 12,
+     "par": 5,
+     "handicap": 18,
+     "handicap_ladies": 18
+    },
+    {
+     "hole": 13,
+     "par": 4,
+     "handicap": 12,
+     "handicap_ladies": 12
+    },
+    {
+     "hole": 14,
+     "par": 3,
+     "handicap": 14,
+     "handicap_ladies": 14
+    },
+    {
+     "hole": 15,
+     "par": 4,
+     "handicap": 4,
+     "handicap_ladies": 4
+    },
+    {
+     "hole": 16,
+     "par": 4,
+     "handicap": 10,
+     "handicap_ladies": 10
+    },
+    {
+     "hole": 17,
+     "par": 3,
+     "handicap": 2,
+     "handicap_ladies": 2
+    },
+    {
+     "hole": 18,
+     "par": 5,
+     "handicap": 8,
+     "handicap_ladies": 8
+    }
+   ],
+   "total_par": 72,
+   "tees": [
+    {
+     "name": "Palmer (Black)",
+     "yards_total": 7101,
+     "yards": [
+      590,
+      414,
+      227,
+      423,
+      449,
+      159,
+      397,
+      580,
+      460,
+      434,
+      398,
+      515,
+      417,
+      180,
+      452,
+      306,
+      180,
+      520
+     ],
+     "rating": 73.2,
+     "slope": 130
+    },
+    {
+     "name": "Championship (Blue)",
+     "yards_total": 6646,
+     "yards": [
+      561,
+      389,
+      216,
+      398,
+      410,
+      141,
+      371,
+      550,
+      430,
+      405,
+      376,
+      492,
+      373,
+      170,
+      412,
+      292,
+      162,
+      498
+     ],
+     "rating": 70.8,
+     "slope": 125
+    },
+    {
+     "name": "Regular (White)",
+     "yards_total": 6085,
+     "yards": [
+      519,
+      365,
+      195,
+      369,
+      386,
+      123,
+      345,
+      500,
+      398,
+      371,
+      345,
+      453,
+      330,
+      149,
+      377,
+      254,
+      139,
+      467
+     ],
+     "rating": 68.4,
+     "slope": 115
+    },
+    {
+     "name": "Green",
+     "yards_total": 5657,
+     "yards": [
+      469,
+      357,
+      167,
+      315,
+      337,
+      123,
+      345,
+      484,
+      356,
+      316,
+      338,
+      442,
+      311,
+      127,
+      357,
+      254,
+      112,
+      447
+     ],
+     "rating": 71.9,
+     "slope": 123
+    },
+    {
+     "name": "Forward (Red)",
+     "yards_total": 5314,
+     "yards": [
+      443,
+      315,
+      167,
+      315,
+      337,
+      107,
+      308,
+      440,
+      356,
+      308,
+      306,
+      409,
+      311,
+      127,
+      322,
+      214,
+      103,
+      426
+     ],
+     "rating": 64.6,
+     "slope": 103
+    }
+   ],
+   "source": "https://www.northviewgolf.com/golf/the-canal/",
+   "source_type": "official",
+   "confirmed": true,
+   "notes": "Yards from the club's own page; handicaps agree across GolfPass, Hole19 and AllSquare. Green rating 71.9/123 is likely a ladies' rating.",
+   "booking": {
+    "system": "Club Prophet",
+    "page": "https://northview.cps.golf/onlineresweb/search-teetime",
+    "window": "7 days ahead, online only",
+    "account": "Yes, an online account (per club FAQ)"
+   }
+  },
+  {
+   "course": "Redwoods Golf Course",
+   "area": "Langley",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 4,
+     "handicap": 13,
+     "handicap_ladies": 5
+    },
+    {
+     "hole": 2,
+     "par": 4,
+     "handicap": 9,
+     "handicap_ladies": 11
+    },
+    {
+     "hole": 3,
+     "par": 3,
+     "handicap": 17,
+     "handicap_ladies": 17
+    },
+    {
+     "hole": 4,
+     "par": 5,
+     "handicap": 5,
+     "handicap_ladies": 7
+    },
+    {
+     "hole": 5,
+     "par": 4,
+     "handicap": 7,
+     "handicap_ladies": 9
+    },
+    {
+     "hole": 6,
+     "par": 4,
+     "handicap": 3,
+     "handicap_ladies": 3
+    },
+    {
+     "hole": 7,
+     "par": 3,
+     "handicap": 11,
+     "handicap_ladies": 15
+    },
+    {
+     "hole": 8,
+     "par": 4,
+     "handicap": 15,
+     "handicap_ladies": 13
+    },
+    {
+     "hole": 9,
+     "par": 4,
+     "handicap": 1,
+     "handicap_ladies": 1
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "handicap": 14,
+     "handicap_ladies": 12
+    },
+    {
+     "hole": 11,
+     "par": 4,
+     "handicap": 2,
+     "handicap_ladies": 2
+    },
+    {
+     "hole": 12,
+     "par": 3,
+     "handicap": 18,
+     "handicap_ladies": 18
+    },
+    {
+     "hole": 13,
+     "par": 4,
+     "handicap": 4,
+     "handicap_ladies": 4
+    },
+    {
+     "hole": 14,
+     "par": 5,
+     "handicap": 10,
+     "handicap_ladies": 14
+    },
+    {
+     "hole": 15,
+     "par": 4,
+     "handicap": 12,
+     "handicap_ladies": 10
+    },
+    {
+     "hole": 16,
+     "par": 4,
+     "handicap": 6,
+     "handicap_ladies": 8
+    },
+    {
+     "hole": 17,
+     "par": 3,
+     "handicap": 16,
+     "handicap_ladies": 16
+    },
+    {
+     "hole": 18,
+     "par": 5,
+     "handicap": 8,
+     "handicap_ladies": 6
+    }
+   ],
+   "total_par": 71,
+   "tees": [
+    {
+     "name": "Championship (Blue)",
+     "yards_total": 6516,
+     "yards": [
+      425,
+      380,
+      179,
+      524,
+      376,
+      430,
+      197,
+      321,
+      437,
+      345,
+      452,
+      138,
+      398,
+      473,
+      361,
+      394,
+      185,
+      501
+     ],
+     "rating": 71.2,
+     "slope": 131,
+     "rating_ladies": 77.2,
+     "slope_ladies": 136
+    },
+    {
+     "name": "Combo",
+     "yards_total": 6342,
+     "yards": [
+      425,
+      366,
+      160,
+      524,
+      376,
+      403,
+      180,
+      321,
+      420,
+      345,
+      433,
+      138,
+      398,
+      473,
+      334,
+      379,
+      166,
+      501
+     ],
+     "rating": null,
+     "slope": null
+    },
+    {
+     "name": "Regular (White)",
+     "yards_total": 6162,
+     "yards": [
+      412,
+      366,
+      160,
+      504,
+      350,
+      403,
+      180,
+      302,
+      420,
+      319,
+      433,
+      122,
+      375,
+      459,
+      334,
+      379,
+      166,
+      478
+     ],
+     "rating": 69.8,
+     "slope": 122,
+     "rating_ladies": 74.8,
+     "slope_ladies": 134
+    },
+    {
+     "name": "Regular/Forward",
+     "yards_total": 5844,
+     "yards": [
+      358,
+      366,
+      160,
+      473,
+      323,
+      373,
+      180,
+      302,
+      391,
+      319,
+      388,
+      122,
+      351,
+      459,
+      334,
+      333,
+      166,
+      446
+     ],
+     "rating": null,
+     "slope": null
+    },
+    {
+     "name": "Forward (Red)",
+     "yards_total": 5452,
+     "yards": [
+      358,
+      296,
+      129,
+      473,
+      323,
+      373,
+      151,
+      263,
+      391,
+      280,
+      388,
+      100,
+      351,
+      399,
+      257,
+      333,
+      141,
+      446
+     ],
+     "rating": 66.9,
+     "slope": 111,
+     "rating_ladies": 71.3,
+     "slope_ladies": 125
+    }
+   ],
+   "source": "https://www.golfpass.com/courses/26632-redwoods-golf-course/scorecard-and-layout",
+   "source_type": "listing",
+   "confirmed": true,
+   "notes": "Official card is images only; GolfPass data matches the club's par 71 / 6,516 yds, and Hole19 matches every par and men's handicap. Ladies' index from GolfPass only.",
+   "booking": {
+    "system": "Club Prophet for play up to Dec 27 2026, Chronogolf from Dec 28 2026",
+    "page": "https://www.redwoods-golf.com/online-booking-2",
+    "page_chronogolf": "https://www.chronogolf.com/club/redwoods-golf-course",
+    "window": "10 days ahead",
+    "account": "Not stated",
+    "phone": "604-882-5132"
+   }
+  },
+  {
+   "course": "Kings Links by the Sea",
+   "area": "Delta",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 4,
+     "handicap": 6,
+     "handicap_ladies": 7
+    },
+    {
+     "hole": 2,
+     "par": 5,
+     "handicap": 10,
+     "handicap_ladies": 1
+    },
+    {
+     "hole": 3,
+     "par": 4,
+     "handicap": 2,
+     "handicap_ladies": 9
+    },
+    {
+     "hole": 4,
+     "par": 3,
+     "handicap": 8,
+     "handicap_ladies": 15
+    },
+    {
+     "hole": 5,
+     "par": 4,
+     "handicap": 16,
+     "handicap_ladies": 11
+    },
+    {
+     "hole": 6,
+     "par": 3,
+     "handicap": 12,
+     "handicap_ladies": 17
+    },
+    {
+     "hole": 7,
+     "par": 5,
+     "handicap": 18,
+     "handicap_ladies": 3
+    },
+    {
+     "hole": 8,
+     "par": 4,
+     "handicap": 14,
+     "handicap_ladies": 13
+    },
+    {
+     "hole": 9,
+     "par": 4,
+     "handicap": 4,
+     "handicap_ladies": 5
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "handicap": 9,
+     "handicap_ladies": 14
+    },
+    {
+     "hole": 11,
+     "par": 5,
+     "handicap": 15,
+     "handicap_ladies": 2
+    },
+    {
+     "hole": 12,
+     "par": 4,
+     "handicap": 7,
+     "handicap_ladies": 12
+    },
+    {
+     "hole": 13,
+     "par": 3,
+     "handicap": 17,
+     "handicap_ladies": 18
+    },
+    {
+     "hole": 14,
+     "par": 5,
+     "handicap": 13,
+     "handicap_ladies": 4
+    },
+    {
+     "hole": 15,
+     "par": 3,
+     "handicap": 11,
+     "handicap_ladies": 16
+    },
+    {
+     "hole": 16,
+     "par": 4,
+     "handicap": 1,
+     "handicap_ladies": 8
+    },
+    {
+     "hole": 17,
+     "par": 4,
+     "handicap": 3,
+     "handicap_ladies": 10
+    },
+    {
+     "hole": 18,
+     "par": 4,
+     "handicap": 5,
+     "handicap_ladies": 6
+    }
+   ],
+   "total_par": 72,
+   "tees": [
+    {
+     "name": "Black",
+     "yards_total": 6865,
+     "yards": [
+      406,
+      562,
+      385,
+      209,
+      368,
+      188,
+      511,
+      395,
+      398,
+      390,
+      532,
+      378,
+      155,
+      540,
+      185,
+      463,
+      371,
+      429
+     ],
+     "rating": 73.5,
+     "slope": 136
+    },
+    {
+     "name": "Blue",
+     "yards_total": 6448,
+     "yards": [
+      375,
+      544,
+      365,
+      188,
+      348,
+      169,
+      490,
+      328,
+      369,
+      374,
+      515,
+      360,
+      131,
+      523,
+      162,
+      446,
+      350,
+      411
+     ],
+     "rating": 71.7,
+     "slope": 129
+    },
+    {
+     "name": "White",
+     "yards_total": 5988,
+     "yards": [
+      341,
+      516,
+      343,
+      165,
+      316,
+      132,
+      472,
+      308,
+      343,
+      355,
+      495,
+      330,
+      116,
+      502,
+      127,
+      421,
+      327,
+      379
+     ],
+     "rating": 69.6,
+     "slope": 119,
+     "rating_ladies": 75.1,
+     "slope_ladies": 131
+    },
+    {
+     "name": "Green",
+     "yards_total": 5377,
+     "yards": [
+      332,
+      470,
+      290,
+      138,
+      252,
+      120,
+      443,
+      272,
+      318,
+      337,
+      461,
+      281,
+      97,
+      482,
+      80,
+      399,
+      268,
+      337
+     ],
+     "rating": 67.1,
+     "slope": 108,
+     "rating_ladies": 71.6,
+     "slope_ladies": 126
+    }
+   ],
+   "source": "https://www.kingslinks.ca/?page_id=41",
+   "source_type": "official",
+   "confirmed": true,
+   "notes": "Par, both handicap rows and yards from the club's Course Tour page; match GolfPass exactly. Tee names and ratings from GolfPass.",
+   "booking": {
+    "system": "Club Prophet",
+    "page": "https://w.cps.golf/KingsLinksV3",
+    "window": "7 days ahead at 8 am (2024 guide, not on club site)",
+    "account": "Not stated",
+    "phone": "604-952-0999"
+   }
+  },
+  {
+   "course": "Tsawwassen Springs",
+   "area": "Delta",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 4,
+     "handicap": 15,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 2,
+     "par": 3,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 3,
+     "par": 4,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 4,
+     "par": 3,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 5,
+     "par": 5,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 6,
+     "par": 4,
+     "handicap": 11,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 7,
+     "par": 4,
+     "handicap": 13,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 8,
+     "par": 5,
+     "handicap": null,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 9,
+     "par": 3,
+     "handicap": 17,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "handicap": 18,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 11,
+     "par": 4,
+     "handicap": 16,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 12,
+     "par": 4,
+     "handicap": 6,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 13,
+     "par": 3,
+     "handicap": 8,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 14,
+     "par": 4,
+     "handicap": 2,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 15,
+     "par": 3,
+     "handicap": 10,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 16,
+     "par": 5,
+     "handicap": 12,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 17,
+     "par": 3,
+     "handicap": 4,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 18,
+     "par": 5,
+     "handicap": 14,
+     "handicap_ladies": null
+    }
+   ],
+   "total_par": 70,
+   "tees": [
+    {
+     "name": "Black",
+     "yards_total": 5439,
+     "yards": [
+      310,
+      226,
+      339,
+      164,
+      475,
+      320,
+      271,
+      492,
+      127,
+      288,
+      301,
+      298,
+      157,
+      334,
+      142,
+      484,
+      227,
+      484
+     ],
+     "rating": 66.6,
+     "slope": 110,
+     "rating_ladies": 71.0,
+     "slope_ladies": 129
+    },
+    {
+     "name": "Blue",
+     "yards_total": 5097,
+     "yards": [
+      294,
+      180,
+      331,
+      156,
+      455,
+      314,
+      262,
+      471,
+      114,
+      271,
+      293,
+      273,
+      148,
+      311,
+      125,
+      455,
+      193,
+      451
+     ],
+     "rating": 65.1,
+     "slope": 109,
+     "rating_ladies": 69.2,
+     "slope_ladies": 124
+    },
+    {
+     "name": "White",
+     "yards_total": 4781,
+     "yards": [
+      277,
+      146,
+      323,
+      148,
+      445,
+      295,
+      254,
+      441,
+      105,
+      260,
+      285,
+      256,
+      128,
+      285,
+      113,
+      436,
+      179,
+      405
+     ],
+     "rating": 64.0,
+     "slope": 99,
+     "rating_ladies": 67.4,
+     "slope_ladies": 115
+    },
+    {
+     "name": "Gold",
+     "yards_total": 4010,
+     "yards": [
+      225,
+      123,
+      261,
+      127,
+      377,
+      243,
+      219,
+      410,
+      96,
+      218,
+      223,
+      226,
+      109,
+      213,
+      90,
+      385,
+      144,
+      321
+     ],
+     "rating": 61.1,
+     "slope": 97,
+     "rating_ladies": 63.0,
+     "slope_ladies": 102
+    }
+   ],
+   "source": "https://www.tsawwassensprings.ca/wp-content/uploads/2024/06/TWS-Golf-Score-Card-7.5x5.5-PRESS.pdf",
+   "source_type": "official",
+   "confirmed": false,
+   "notes": "Pars and yards confirmed (official 2024 card matches GolfPass). Handicaps on holes 2,3,4,5,8 conflict between the official PDF text and GolfPass, left null; ladies' index not confirmed. Official PDF reading for holes 1-9: 15,3,7,9,1,11,13,5,17; GolfPass: 15,1,3,7,5,11,13,9,17.",
+   "booking": {
+    "system": "Chronogolf",
+    "page": "https://www.chronogolf.com/club/tsawwassen-springs-golf",
+    "window": "7 days ahead (2024 guide, not on club site)",
+    "account": "Not stated",
+    "official_site": "https://www.tsawwassensprings.ca/"
+   }
+  },
+  {
+   "course": "Greenacres Golf Course",
+   "area": "Richmond",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 4,
+     "handicap": 18,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 2,
+     "par": 4,
+     "handicap": 6,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 3,
+     "par": 4,
+     "handicap": 4,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 4,
+     "par": 3,
+     "handicap": 8,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 5,
+     "par": 4,
+     "handicap": 12,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 6,
+     "par": 5,
+     "handicap": 2,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 7,
+     "par": 3,
+     "handicap": 14,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 8,
+     "par": 4,
+     "handicap": 16,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 9,
+     "par": 4,
+     "handicap": 10,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "handicap": 5,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 11,
+     "par": 5,
+     "handicap": 7,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 12,
+     "par": 4,
+     "handicap": 1,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 13,
+     "par": 4,
+     "handicap": 3,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 14,
+     "par": 4,
+     "handicap": 9,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 15,
+     "par": 3,
+     "handicap": 17,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 16,
+     "par": 4,
+     "handicap": 13,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 17,
+     "par": 3,
+     "handicap": 11,
+     "handicap_ladies": null
+    },
+    {
+     "hole": 18,
+     "par": 5,
+     "handicap": 15,
+     "handicap_ladies": null
+    }
+   ],
+   "total_par": 71,
+   "tees": [
+    {
+     "name": "White",
+     "yards_total": 6022,
+     "yards": [
+      293,
+      377,
+      400,
+      190,
+      330,
+      448,
+      168,
+      298,
+      338,
+      383,
+      521,
+      426,
+      403,
+      385,
+      122,
+      360,
+      167,
+      413
+     ],
+     "rating": null,
+     "slope": null
+    },
+    {
+     "name": "Green",
+     "yards_total": 5787,
+     "yards": [
+      293,
+      358,
+      359,
+      153,
+      330,
+      418,
+      168,
+      298,
+      338,
+      383,
+      465,
+      406,
+      403,
+      385,
+      122,
+      360,
+      160,
+      388
+     ],
+     "rating": null,
+     "slope": null
+    },
+    {
+     "name": "Gold",
+     "yards_total": 5210,
+     "yards": [
+      280,
+      303,
+      304,
+      153,
+      287,
+      358,
+      158,
+      253,
+      278,
+      313,
+      441,
+      406,
+      403,
+      335,
+      105,
+      306,
+      146,
+      381
+     ],
+     "rating": null,
+     "slope": null
+    }
+   ],
+   "source": "https://www.golfpass.com/courses/26784-greenacres-golf-course/scorecard-and-layout",
+   "source_type": "listing",
+   "confirmed": false,
+   "notes": "Official card (greenacresgolfcourse.com/scorecard) is an image only. Par and handicap row from GolfPass, matched by 18birdies; Hole19 shows a different card (par 69). Ratings disagree between listings, left null. Confirm from the printed card.",
+   "booking": {
+    "system": "GolfNow / TeeItUp",
+    "page": "https://www.greenacresgolfcourse.com/tee-times/",
+    "window": "7 days ahead online, 5 by phone (Tourism Richmond)",
+    "account": "Not stated",
+    "phone": "604-273-1121"
+   }
+  },
+  {
+   "course": "Mayfair Lakes Golf & Country Club",
+   "area": "Richmond",
+   "holes": [
+    {
+     "hole": 1,
+     "par": 4,
+     "handicap": 7,
+     "handicap_ladies": 3
+    },
+    {
+     "hole": 2,
+     "par": 4,
+     "handicap": 15,
+     "handicap_ladies": 13
+    },
+    {
+     "hole": 3,
+     "par": 4,
+     "handicap": 3,
+     "handicap_ladies": 9
+    },
+    {
+     "hole": 4,
+     "par": 3,
+     "handicap": 11,
+     "handicap_ladies": 15
+    },
+    {
+     "hole": 5,
+     "par": 5,
+     "handicap": 13,
+     "handicap_ladies": 7
+    },
+    {
+     "hole": 6,
+     "par": 4,
+     "handicap": 5,
+     "handicap_ladies": 1
+    },
+    {
+     "hole": 7,
+     "par": 4,
+     "handicap": 1,
+     "handicap_ladies": 5
+    },
+    {
+     "hole": 8,
+     "par": 3,
+     "handicap": 17,
+     "handicap_ladies": 17
+    },
+    {
+     "hole": 9,
+     "par": 4,
+     "handicap": 9,
+     "handicap_ladies": 11
+    },
+    {
+     "hole": 10,
+     "par": 4,
+     "handicap": 16,
+     "handicap_ladies": 6
+    },
+    {
+     "hole": 11,
+     "par": 5,
+     "handicap": 18,
+     "handicap_ladies": 14
+    },
+    {
+     "hole": 12,
+     "par": 3,
+     "handicap": 6,
+     "handicap_ladies": 18
+    },
+    {
+     "hole": 13,
+     "par": 4,
+     "handicap": 8,
+     "handicap_ladies": 8
+    },
+    {
+     "hole": 14,
+     "par": 4,
+     "handicap": 2,
+     "handicap_ladies": 2
+    },
+    {
+     "hole": 15,
+     "par": 3,
+     "handicap": 10,
+     "handicap_ladies": 16
+    },
+    {
+     "hole": 16,
+     "par": 4,
+     "handicap": 14,
+     "handicap_ladies": 12
+    },
+    {
+     "hole": 17,
+     "par": 4,
+     "handicap": 4,
+     "handicap_ladies": 4
+    },
+    {
+     "hole": 18,
+     "par": 5,
+     "handicap": 12,
+     "handicap_ladies": 10
+    }
+   ],
+   "total_par": 71,
+   "tees": [
+    {
+     "name": "Red",
+     "yards_total": 6608,
+     "yards": [
+      418,
+      325,
+      391,
+      201,
+      525,
+      384,
+      404,
+      166,
+      404,
+      345,
+      518,
+      182,
+      419,
+      433,
+      203,
+      360,
+      407,
+      523
+     ],
+     "rating": 71.7,
+     "slope": 126
+    },
+    {
+     "name": "Gold",
+     "yards_total": 6225,
+     "yards": [
+      394,
+      306,
+      371,
+      183,
+      503,
+      361,
+      387,
+      135,
+      380,
+      328,
+      497,
+      163,
+      395,
+      411,
+      186,
+      343,
+      387,
+      495
+     ],
+     "rating": 70.8,
+     "slope": 122,
+     "rating_ladies": 76.5,
+     "slope_ladies": 130
+    },
+    {
+     "name": "White",
+     "yards_total": 5673,
+     "yards": [
+      374,
+      273,
+      347,
+      144,
+      474,
+      342,
+      361,
+      114,
+      325,
+      301,
+      434,
+      120,
+      367,
+      394,
+      151,
+      329,
+      352,
+      471
+     ],
+     "rating": 67.6,
+     "slope": 117,
+     "rating_ladies": 73.6,
+     "slope_ladies": 127
+    },
+    {
+     "name": "Blue",
+     "yards_total": 5277,
+     "yards": [
+      362,
+      256,
+      312,
+      115,
+      453,
+      320,
+      337,
+      108,
+      303,
+      281,
+      408,
+      102,
+      347,
+      374,
+      134,
+      300,
+      333,
+      432
+     ],
+     "rating": 65.9,
+     "slope": 109,
+     "rating_ladies": 71.3,
+     "slope_ladies": 121
+    },
+    {
+     "name": "Quik (Orange)",
+     "yards_total": 3518,
+     "yards": [
+      250,
+      150,
+      197,
+      115,
+      296,
+      222,
+      194,
+      108,
+      210,
+      200,
+      271,
+      102,
+      212,
+      201,
+      134,
+      168,
+      214,
+      274
+     ],
+     "rating": null,
+     "slope": null
+    }
+   ],
+   "source": "https://www.mayfairlakes.com/golf_course/hole_by_hole",
+   "source_type": "official",
+   "confirmed": true,
+   "notes": "Full card from GolfPass, spot-checked against the club's hole-by-hole pages; Hole19 men's index matches all 18 holes. Ratings from GolfPass.",
+   "booking": {
+    "system": "Total e Integrated (GolfBC)",
+    "page": "https://mayfairlakes.totaleintegrated.com/Book-a-Tee-Time",
+    "window": "8 days ahead (10 for members)",
+    "account": "Not stated"
+   }
+  }
+ ]
+}

@@ -8,6 +8,10 @@ const MODEL = '@cf/openai/whisper-large-v3-turbo';
 const MAX_BYTES = 4000000; // about 2 minutes of audio; a hole takes a few seconds
 const VISION = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/google/gemma-3-12b-it'];
 const MAX_IMAGE = 3000000; // the app sends a 1600 px JPEG
+// Preview 21: the app's spoken questions in a natural Mexican male voice (Deepgram Aura-2, Mexican Spanish).
+// About 2.7 Neurons a character: a guided setup and a round's questions come to roughly 1,500 characters.
+const VOICE = '@cf/deepgram/aura-2-es';
+const SPEAKERS = ['javier', 'sirio', 'luciano', 'valerio', 'estrella', 'olivia'];
 const SCAN_PROMPT = 'This photo is a golf course scorecard. Read the PAR row and the HANDICAP row ' +
   '(also called HCP, HDCP, Stroke Index, S.I., or Ventaja) for holes 1 to 18. If there are several handicap rows, use the men\'s. ' +
   'Answer with JSON only, no other words: {"holes":[{"hole":1,"par":4,"hcp":7}]} with one entry per hole. ' +
@@ -40,12 +44,28 @@ export default {
     const origin = request.headers.get('Origin') || '';
     const cors = {
       'Access-Control-Allow-Origin': APP,
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Vary': 'Origin',
     };
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (origin !== APP) return new Response('This address only answers the golf app.', { status: 403, headers: cors });
+    const path = new URL(request.url).pathname;
+    if (path === '/say') {
+      if (request.method === 'GET') return new Response(null, { status: 204, headers: cors }); // the app asks whether the voice is here
+      if (request.method !== 'POST') return new Response('Send text with POST.', { status: 405, headers: cors });
+      let body = {};
+      try { body = await request.json(); } catch (e) {}
+      const text = String(body.text || '').slice(0, 300).trim();
+      const speaker = SPEAKERS.includes(body.speaker) ? body.speaker : 'javier';
+      if (!text) return Response.json({ error: 'text' }, { status: 400, headers: cors });
+      try {
+        const audio = await env.AI.run(VOICE, { text, speaker, encoding: 'mp3' });
+        return new Response(audio, { headers: { ...cors, 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } });
+      } catch (e) {
+        return Response.json({ error: String((e && e.message) || e).slice(0, 200) }, { status: 502, headers: cors });
+      }
+    }
     if (request.method !== 'POST') return new Response('Send audio with POST.', { status: 405, headers: cors });
     if (new URL(request.url).pathname === '/scan') return scan(request, env, cors);
     const audio = new Uint8Array(await request.arrayBuffer());

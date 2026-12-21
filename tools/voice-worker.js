@@ -11,7 +11,8 @@ const MAX_IMAGE = 3000000; // the app sends a 1600 px JPEG
 // Preview 21: the app's spoken questions in a natural Mexican male voice (Deepgram Aura-2, Mexican Spanish).
 // About 2.7 Neurons a character: a guided setup and a round's questions come to roughly 1,500 characters.
 const VOICE = '@cf/deepgram/aura-2-es';
-const SPEAKERS = ['javier', 'sirio', 'luciano', 'valerio', 'estrella', 'olivia'];
+// Every Spanish voice Workers AI offers for aura-2-es. Aquila (Latin American, male) is the one Caddy Juan asks for.
+const SPEAKERS = ['aquila', 'javier', 'sirio', 'nestor', 'alvaro', 'selena', 'estrella', 'celeste', 'carina', 'diana'];
 const SCAN_PROMPT = 'This photo is a golf course scorecard. Read the PAR row and the HANDICAP row ' +
   '(also called HCP, HDCP, Stroke Index, S.I., or Ventaja) for holes 1 to 18. If there are several handicap rows, use the men\'s. ' +
   'Answer with JSON only, no other words: {"holes":[{"hole":1,"par":4,"hcp":7}]} with one entry per hole. ' +

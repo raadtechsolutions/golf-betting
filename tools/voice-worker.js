@@ -13,6 +13,9 @@ const MAX_IMAGE = 3000000; // the app sends a 1600 px JPEG
 const VOICE = '@cf/deepgram/aura-2-es';
 // Every Spanish voice Workers AI offers for aura-2-es. Aquila (Latin American, male) is the one Caddy Juan asks for.
 const SPEAKERS = ['aquila', 'javier', 'sirio', 'nestor', 'alvaro', 'selena', 'estrella', 'celeste', 'carina', 'diana'];
+// English voices (no accent) read by the English model: Orion can be picked in the app to compare.
+const VOICE_EN = '@cf/deepgram/aura-2-en';
+const SPEAKERS_EN = ['orion', 'apollo', 'arcas'];
 const SCAN_PROMPT = 'This photo is a golf course scorecard. Read the PAR row and the HANDICAP row ' +
   '(also called HCP, HDCP, Stroke Index, S.I., or Ventaja) for holes 1 to 18. If there are several handicap rows, use the men\'s. ' +
   'Answer with JSON only, no other words: {"holes":[{"hole":1,"par":4,"hcp":7}]} with one entry per hole. ' +
@@ -58,10 +61,11 @@ export default {
       let body = {};
       try { body = await request.json(); } catch (e) {}
       const text = String(body.text || '').slice(0, 300).trim();
-      const speaker = SPEAKERS.includes(body.speaker) ? body.speaker : 'javier';
+      const en = SPEAKERS_EN.includes(body.speaker);
+      const speaker = en || SPEAKERS.includes(body.speaker) ? body.speaker : 'javier';
       if (!text) return Response.json({ error: 'text' }, { status: 400, headers: cors });
       try {
-        const audio = await env.AI.run(VOICE, { text, speaker, encoding: 'mp3' });
+        const audio = await env.AI.run(en ? VOICE_EN : VOICE, { text, speaker, encoding: 'mp3' });
         return new Response(audio, { headers: { ...cors, 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } });
       } catch (e) {
         return Response.json({ error: String((e && e.message) || e).slice(0, 200) }, { status: 502, headers: cors });

@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PREVIEW · betCaddy — Robin · Medal · Closest to the Pin</title>
-<meta name="apple-mobile-web-app-title" content="betCaddy">
-<meta name="application-name" content="betCaddy">
+<title>PREVIEW · Caddy Juan — Robin · Medal · Closest to the Pin</title>
+<meta name="apple-mobile-web-app-title" content="Caddy Juan">
+<meta name="application-name" content="Caddy Juan">
 <meta name="theme-color" content="#04101A">
 <link rel="apple-touch-icon" href="robet-icon-180.png">
 <style>
@@ -331,6 +331,8 @@
   body.smart .hint:not(.keep), body.smart .type-tip, body.smart .vp-heard, body.smart .live-heard, body.smart .vp-who,
   body.smart .footer-note, body.smart .mic-log, body.smart #setupHcp, body.smart #setupCount, body.smart .drop span { display:none !important; }
   body.smart .voice-btn { min-height:64px; border-radius:999px; }
+  .ask-strokes { font-size:12px; letter-spacing:.04em; color:var(--green-700); margin-bottom:4px; }
+  .sum-card p { margin:2px 0; font-size:14px; } .sum-card p.win { color:var(--green-700); font-weight:600; } .sum-card p.seg { font-weight:600; } .sum-card p.owe { font-weight:600; }
   .ask-card { margin:10px 0 4px; padding:12px 14px; border:1px solid var(--green-700); border-radius:14px; background:rgba(51,225,255,.08); box-shadow:var(--glow); animation:askIn .25s ease-out; }
   .ask-who { font:700 26px var(--hud); letter-spacing:2px; color:#fff; text-transform:uppercase; }
   .ask-what { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; }
@@ -357,7 +359,7 @@
   .guide-card .ask-who { font-size:24px; text-transform:none; letter-spacing:1px; line-height:1.2; margin:6px 0 12px; }
   .guide-dots { display:flex; gap:6px; } .guide-dots i { flex:1; height:4px; border-radius:2px; background:var(--line); }
   .guide-dots i.done { background:var(--green-800); } .guide-dots i.cur { background:var(--green-700); box-shadow:var(--glow); }
-  /* ===== PREVIEW 22: betCaddy wordmark ===== */
+  /* ===== PREVIEW 24: Caddy Juan wordmark (was betCaddy) ===== */
   header .hud-title h1 { text-transform:none; letter-spacing:1.5px; font-size:24px; }
   .wm-bet { color:var(--green-700); font-weight:600; text-shadow:0 0 10px rgba(51,225,255,.6); }
   /* ===== PREVIEW 23: which voice speaks ===== */
@@ -369,7 +371,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 23 of v17.4 (Preview 22 + a male voice first, and the voice in use shown) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 24 of v17.4 (Caddy Juan: asks each player, strokes per hole, standings after every hole, who owes whom) · not the group's app yet</div>
 <header class="hud-head">
   <svg class="hud-mark" viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="32" cy="32" r="29" fill="none" stroke="#1C4A5E" stroke-width="2"/>
@@ -379,7 +381,7 @@
     <path d="M29.5 42V20l10 4.2-10 4.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="29.5" cy="43" r="2.4" fill="#33E1FF"/>
   </svg>
-  <div class="hud-title"><h1 aria-label="betCaddy"><span class="wm-bet">bet</span>Caddy</h1><p>Javier · your caddy</p></div>
+  <div class="hud-title"><h1 aria-label="Caddy Juan">Caddy <span class="wm-bet">Juan</span></h1><p>your caddy · tu caddie</p></div>
   <button class="say-btn" id="sayBtn" type="button" onclick="sayToggle()" aria-pressed="true" aria-label="Spoken questions on"><svg viewBox="0 0 24 24" fill="none" stroke="#33E1FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg></button>
 </header>
 <main>
@@ -1170,7 +1172,7 @@ function startLive(){
   }
   state.players.forEach(p=>{state.scores[p.id]=state.holes.map(()=>({strokes:null,putts:null,dots:0,fir:false,gir:false}));});
   state.ctpWinners={};state.flags={};
-  state.live={hole:0,startedAt:Date.now()};
+  state.live={hole:0,startedAt:Date.now()};holeSaid={};
   loadedId=null;
   document.getElementById('importStatus').innerHTML='';
   if(!(document.getElementById('roundName').value||'').trim())document.getElementById('roundName').value=defaultRoundName();
@@ -1397,7 +1399,7 @@ function renderLive(){
     const n=state.players.length;
     top.innerHTML=setupHtml()+`<p class="hint">Who's playing? Names and handicaps here (Robin pairs rotate inside each foursome: players 1–4, 5–8…; the pairings can be changed below). Pick the games in Round setup, then enter each hole as you play — tap a player, set score, putts, tee shot and green, Enter. The money updates after every hole.</p>`;
     renderLiveEditor(true);
-    rest.innerHTML=`<div class="bar" style="margin-top:10px"><button id="startBtn" onclick="startLive()">▶ ${VOICE_SMART?'Start round':'Start round ('+n+' player'+(n>1?'s':'')+')'}</button></div>`;
+    rest.innerHTML=`<div class="bar" style="margin-top:10px"><button id="startBtn" onclick="startLive();caddyStart()">▶ ${VOICE_SMART?'Start round':'Start round ('+n+' player'+(n>1?'s':'')+')'}</button></div>`;
     setupPaint();
     return;
   }
@@ -1449,7 +1451,7 @@ function renderLive(){
   const minName=state.players.reduce((a,b)=>((b.handicap||0)<(a.handicap||0)?b:a),state.players[0]);
   if(overDots.length)html+=`<p class="hint keep" style="margin:8px 0 0"><span class="pill warn">⚠ Too many dots: ${overDots.join(', ')} — dots are played off ${esc(minName.name)}'s handicap (${minName.handicap||0}), so each player gets handicap − ${minName.handicap||0} for the round. Check the • on the holes already entered.</span></p>`;
   html+=`<div class="holedots">${state.holes.map((x,i)=>`<span class="${holeComplete(i)?'done':''} ${i===hi?'cur':''}" onclick="liveGo(${i})" title="Hole ${x.number}">${x.number}</span>`).join('')}</div>`;
-  html+=`<div class="bar">${hi<nH-1?`<button onclick="liveGo(${hi+1})" ${missingS.length?'class="ghost"':''}>Next hole ›</button>`:`<button onclick="endLive()">✓ Finish round</button>`}<button class="ghost small" onclick="endLive()">${hi<nH-1?'End round early':'Finish'}</button></div>`;
+  html+=`<div class="bar">${hi<nH-1?`<button onclick="liveGo(${hi+1});caddyStart()" ${missingS.length?'class="ghost"':''}>Next hole ›</button>`:`<button onclick="endLive()">✓ Finish round</button>`}<button class="ghost small" onclick="endLive()">${hi<nH-1?'End round early':'Finish'}</button></div>`;
   // standings through the last hole played
   const played=playedHoleCount();
   html+='<div class="live-stand">';
@@ -1959,6 +1961,7 @@ function voiceSync(){ // called on every live render: listening and the panel be
   if(!state.live)voiceNote=null;}
 function voiceTap(){sayUnlock();
   if(!voiceSR()||!isLive())return;
+  if(!voiceSes&&caddyStart())return; // PREVIEW 24: on an empty hole Juan asks each player in turn
   if(voiceSes&&voiceSes.cloud){const s=voiceSes;if(!s.stopping)s.rec.stop();return;}
   if(voiceSes){const s=voiceSes; // a second tap stops listening and uses what was heard so far
     if(s.stopping)return;s.stopping=true;try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),VOICE_STOP_MS);voicePaint();return;}
@@ -2146,7 +2149,9 @@ function say(text,then){ // speaks a short line; then() runs only after a real v
 // PREVIEW 21: a natural Mexican male voice (Deepgram Aura-2 "Javier", Mexican Spanish, also speaks English)
 // read by the golf app's own Cloudflare Worker at /say. It is used only when the Worker answers that it
 // has it (GET /say -> 204); otherwise, or when it fails, the phone's own voice speaks as before.
-let SAY_CLOUD=null,SAY_CLOUD_FAILS=0,sayAudio=null;const SAY_SPEAKER='javier';
+// PREVIEW 24: Rod found Javier too strongly Mexican. "Aquila" is Deepgram's Latin American (neutral) male voice,
+// which also says English golf words and names well. A Worker that does not know it yet answers with Javier.
+let SAY_CLOUD=null,SAY_CLOUD_FAILS=0,sayAudio=null;const SAY_SPEAKER='aquila';
 const SAY_SILENT='data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e3t7e3t7e3t7/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCowAAAAAAAAMpso+sIAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
 function sayCloudOn(){
   if(SAY_CLOUD!==null||!CLOUD_STT_URL||typeof window.fetch!=='function'||typeof window.Audio!=='function'){if(SAY_CLOUD===null&&(!CLOUD_STT_URL||typeof window.fetch!=='function'||typeof window.Audio!=='function'))SAY_CLOUD=false;return Promise.resolve(!!SAY_CLOUD);}
@@ -2154,14 +2159,20 @@ function sayCloudOn(){
 function sayUnlock(){ // called on a tap: lets the phone play the voice later without another tap
   try{if(typeof window.Audio!=='function')return;if(!sayAudio)sayAudio=new window.Audio();if(sayAudio.dataset&&sayAudio.dataset.ok)return;
     sayAudio.src=SAY_SILENT;const p=sayAudio.play();if(p&&p.then)p.then(()=>{if(sayAudio.dataset)sayAudio.dataset.ok='1';}).catch(()=>{});}catch(e){}}
+// PREVIEW 24: the Worker reads at most 300 characters, so a long summary is read in sentences, one after another
+function sayChunks(t){const out=[];let cur='';String(t).split(/(?<=[.?!])\s+/).forEach(x=>{if(!x)return;if(cur&&(cur+' '+x).length>280){out.push(cur);cur=x;}else cur=cur?cur+' '+x:x;});if(cur)out.push(cur);return out.map(x=>x.slice(0,300));}
+function sayFetch(t){return window.fetch(CLOUD_STT_URL.replace(/\/$/,'')+'/say',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,speaker:SAY_SPEAKER})})
+  .then(r=>{if(!r.ok||!/audio/.test(r.headers.get('Content-Type')||''))throw new Error('say');return r.blob();});}
 async function sayCloud(text,then){
-  const r=await window.fetch(CLOUD_STT_URL.replace(/\/$/,'')+'/say',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:String(text).slice(0,300),speaker:SAY_SPEAKER})});
-  if(!r.ok||!/audio/.test(r.headers.get('Content-Type')||''))throw new Error('say');
-  const url=URL.createObjectURL(await r.blob());
-  if(!sayAudio)sayAudio=new window.Audio();
-  try{sayAudio.pause();}catch(e){}
-  sayAudio.onended=()=>{URL.revokeObjectURL(url);if(then&&!sayMuted)setTimeout(then,250);};
-  sayAudio.src=url;await sayAudio.play();}
+  const parts=sayChunks(text),blobs=parts.map(sayFetch); // all pieces are asked for at once, so there is no gap between them
+  blobs.forEach(b=>b.catch(()=>{}));
+  const my=sayCloudRun=(sayCloudRun||0)+1;
+  for(let i=0;i<blobs.length;i++){const url=URL.createObjectURL(await blobs[i]);if(my!==sayCloudRun||sayMuted){URL.revokeObjectURL(url);return;}
+    if(!sayAudio)sayAudio=new window.Audio();
+    try{sayAudio.pause();}catch(e){}
+    await new Promise((res,rej)=>{sayAudio.onended=()=>{URL.revokeObjectURL(url);res();};sayAudio.src=url;const pl=sayAudio.play();if(pl&&pl.catch)pl.catch(rej);});}
+  if(my===sayCloudRun&&then&&!sayMuted)setTimeout(then,250);}
+let sayCloudRun=0;
 function sayDevice(text,then){
   const ss=window.speechSynthesis;
   if(!ss||typeof window.SpeechSynthesisUtterance==='undefined')return;
@@ -2187,13 +2198,61 @@ function sayVoice(){const ss=window.speechSynthesis;let vs=[];try{vs=ss.getVoice
 function sayIsMale(v){const n=String(v&&v.name||'').toLowerCase();return SAY_MALE.some(x=>n.includes(x))||/\bmale\b|hombre|masculin/.test(n);}
 function sayIsFemale(v){const n=String(v&&v.name||'').toLowerCase();return SAY_FEMALE.some(x=>n.includes(x))||/female|mujer|femenin/.test(n);}
 // PREVIEW 23: which voice speaks, shown small in setup, with a button to hear it
-function sayVoiceInfo(){if(SAY_CLOUD)return {name:'Javier (natural)',male:true,good:true};
+function sayVoiceInfo(){if(SAY_CLOUD)return {name:'Juan (natural)',male:true,good:true};
   const v=window.speechSynthesis&&sayVoice();if(!v)return {name:smartEs()?'voz del teléfono':'phone default',male:false,good:false};
   return {name:String(v.name).replace(/\s*\(.*?\)\s*/g,' ').trim()+(/enhanced|premium|mejorad/i.test(v.name)?' Enhanced':'')+' · '+v.lang,male:sayIsMale(v),good:/enhanced|premium|mejorad|neural|natural/i.test(v.name)};}
 function sayLineHtml(){if(sayMuted||(!window.speechSynthesis&&!SAY_CLOUD))return '';const i=sayVoiceInfo(),es=smartEs();
   const tip=!i.male||!i.good?`<span class="voice-tip">${es?'Para una voz masculina natural: Ajustes › Accesibilidad › Contenido leído › Voces › Español › Juan (Mejorada).':'For a natural male voice: iPhone Settings › Accessibility › Spoken Content › Voices › Spanish › Juan (Enhanced).'}</span>`:'';
-  return `<p class="voice-line" id="voiceLine">${es?'Voz':'Voice'}: <b>${esc(i.name)}</b> <button class="ghost" id="voiceTest" onclick="sayUnlock();say(smartEs()?'Hola, soy Javier, tu caddie.':'Hi, I’m Javier, your caddy.')">${es?'Probar':'Test'}</button>${tip}</p>`;}
+  return `<p class="voice-line" id="voiceLine">${es?'Voz':'Voice'}: <b>${esc(i.name)}</b> <button class="ghost" id="voiceTest" onclick="sayUnlock();say(smartEs()?'Hola, soy Juan, tu caddie.':'Hi, I’m Juan, your caddy.')">${es?'Probar':'Test'}</button>${tip}</p>`;}
 try{if(window.speechSynthesis&&window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener('voiceschanged',()=>{try{setupPaint();}catch(e){}});window.speechSynthesis&&window.speechSynthesis.getVoices();}catch(e){}
+/* ---- PREVIEW 24: Caddy Juan runs each hole: strokes, a question per player, standings, who owes whom ---- */
+let holeSaid={}; // hole index -> what was last said about it, so an unchanged hole is not read again
+function caddyStart(){ // asks the first player on an empty hole; false when there is nothing to ask
+  if(!VOICE_SMART||!isLive()||sayMuted)return false;sayUnlock();
+  const hi=state.live.hole;if(voiceAsk||state.players.some(p=>state.scores[p.id][hi].strokes!=null))return false;
+  voiceSkip[hi]=[];smartNext(hi,null,true);return !!voiceAsk;}
+function holeStrokes(hi){return state.players.map(p=>({p,n:dotsByRule(p.id,hi)||0})).filter(x=>x.n>0);}
+function strokeLine(hi){const h=state.holes[hi],es=smartEs();if(!h||!h.hcp)return '';const g=holeStrokes(hi);
+  return g.length?(es?'Golpe: ':'Stroke: ')+g.map(x=>x.p.name+' '+'•'.repeat(x.n)).join(' · '):(es?'Sin golpes en este hoyo':'No strokes on this hole');}
+function holeIntro(hi){const h=state.holes[hi],es=smartEs();
+  let t=(es?'Hoyo ':'Hole ')+h.number+', par '+h.par+'. ';
+  if(!h.hcp)return t+(es?'No tengo el hándicap de este hoyo. ':'I don’t have this hole’s handicap. ');
+  const g=holeStrokes(hi);
+  if(!g.length)return t+(es?'Nadie recibe golpe. ':'No strokes here. ');
+  const names=g.map(x=>x.p.name+(x.n>1?(es?' (dos)':' (two)'):''));
+  return t+(es?(g.length>1?'Reciben golpe ':'Recibe golpe ')+smartList(names,es):(g.length>1?'Strokes for ':'Stroke for ')+smartList(names,es))+'. ';}
+function caddyNum(v){v=Math.abs(round2(v));return Number.isInteger(v)?String(v):v.toFixed(2);}
+function caddyTotals(noMedal){const G=getGames(),r=computeAll(buildRound()),t={};
+  state.players.forEach(p=>{t[p.id]=round2((G.robin?(r.robinPay.net[p.id]||0):0)+(G.medal&&!noMedal?(r.medal.net[p.id]||0):0)+(G.ctp?(r.ctp.net[p.id]||0):0));});
+  return {t,r};}
+// Medal is only paid at the end. Mid-round, the leader is found with each handicap shared over the holes played.
+function medalLeader(){let best=null;state.players.forEach(p=>{let g=0,par=0,n=0;(state.scores[p.id]||[]).forEach((x,i)=>{if(x&&x.strokes!=null){g+=x.strokes;par+=state.holes[i].par;n++;}});
+  if(!n)return;const v=g-par-(p.handicap||0)*n/state.holes.length;if(!best||v<best.v-1e-9)best={p,v,tie:false};else if(Math.abs(v-best.v)<1e-9)best.tie=true;});return best;}
+function robinHolePts(hi){ // Robin points won on one hole: points with the hole minus points without it
+  const R=buildRound(),all=computeRobin(R).points,sc={};
+  Object.keys(R.scores).forEach(k=>{sc[k]=R.scores[k].map((x,i)=>i===hi?null:x);});
+  const wo=computeRobin({...R,scores:sc}).points,d={};state.players.forEach(p=>{d[p.id]=(all[p.id]||0)-(wo[p.id]||0);});return d;}
+function holeReport(hi){const es=smartEs(),G=getGames(),h=state.holes[hi],nH=state.holes.length,lines=[],spk=[];
+  const add=(t,k,say)=>{lines.push({t,k});if(say!==false)spk.push(t.replace(/^[^\p{L}\p{N}]+/u,''));};
+  const g=holeStrokes(hi);if(h.hcp&&g.length)add(strokeLine(hi)+'.','',false);
+  if(G.robin){const d=robinHolePts(hi),win=state.players.filter(p=>d[p.id]>0);
+    if(win.length){const n=d[win[0].id];add((es?(n===1?'Punto':n+' puntos')+' para ':(n===1?'Point':n+' points')+' for ')+smartList(win.map(p=>p.name),es)+'.','win');}
+    else add(es?'Sin puntos de Robin.':'No Robin points.','');}
+  if(G.robin||G.medal||G.ctp){const end=hi===nH-1,{t,r}=caddyTotals(!end);
+    const seg=G.robin&&state.segments?state.segments.findIndex(sg=>sg.holes.length&&sg.holes[sg.holes.length-1]===hi):-1;
+    if(seg>=0&&r.robin.detail[seg]){const sg=state.segments[seg],first=state.holes[sg.holes[0]].number;
+      const pr=r.robin.detail[seg].pairs.map(x=>x.pair.map(pname).join(es?' y ':' & ')+' '+(x.points>0?'+':'')+x.points);
+      add((es?'Hoyos '+first+' a '+h.number+': ':'Holes '+first+' to '+h.number+': ')+pr.join(', ')+'.','seg');
+      const ml=G.medal&&!end?medalLeader():null;
+      if(ml&&!ml.tie)add(es?'En medal va primero '+ml.p.name+'.':ml.p.name+' leads the medal.','');}
+    if(hi===nH-1){const tr=settleTransfers(t);
+      add(es?'Ronda terminada.':'Round over.','seg');
+      if(!tr.length)add(es?'Nadie le debe a nadie.':'Nobody owes anybody.','owe');
+      tr.forEach(x=>add(es?pname(x.from)+' le paga '+caddyNum(x.amount)+' dólares a '+pname(x.to)+'.':pname(x.from)+' pays '+pname(x.to)+' '+caddyNum(x.amount)+' dollars.','owe'));}
+    else{const st=[...state.players].sort((a,b)=>t[b.id]-t[a.id]).map(p=>{const v=t[p.id];
+        return p.name+' '+(v>0?(es?'más ':'up ')+caddyNum(v):v<0?(es?'menos ':'down ')+caddyNum(v):(es?'en cero':'even'));});
+      add((es?'Van'+(G.medal?' (sin medal)':'')+': ':'Standings'+(G.medal?' (before the medal)':'')+': ')+st.join(', ')+'.','');}}
+  return {lines,speech:spk.join(' ')};}
 function smartList(a,es){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+(es?' y ':' and ')+a[a.length-1];}
 // the fields the games being played count on this hole
 function smartWants(hi){const G=getGames(),R=getRobinVars(),f=['strokes'];
@@ -2246,7 +2305,7 @@ function smartHeard(text){
     voiceNote={hi,kind:'warn',text:smartEs()?'No entendí. Otra vez.':'Didn’t catch that. Try again.'};voicePaint();say(voiceNote.text);return;}
   if(!scoring){voiceNote={hi,kind:'ok',text:'✓ Par '+par+(state.holes[hi].hcp?' · HCP '+state.holes[hi].hcp:'')};voicePaint();return;}
   smartNext(hi,ask);}
-function smartNext(hi,prev){ // the next thing missing on this hole, in round order
+function smartNext(hi,prev,intro){ // the next thing missing on this hole, in round order
   const skip=voiceSkip[hi]||[];
   const p=state.players.find(p=>!skip.includes(p.id)&&smartMissing(p.id,hi).length);
   if(!p){voiceAsk=null;smartDone(hi);return;}
@@ -2254,14 +2313,19 @@ function smartNext(hi,prev){ // the next thing missing on this hole, in round or
   let tries=0;
   if(prev&&prev.pid===p.id){tries=prev.tries+1;
     if(tries>=2&&fields.join()===prev.fields.join()){voiceSkip[hi]=skip.concat(p.id);smartNext(hi,null);return;}}
-  voiceAsk={hi,kind:'player',pid:p.id,fields,tries};
+  voiceAsk={hi,kind:'player',pid:p.id,fields,tries,intro:intro?holeIntro(hi):''};
   renderLive();smartAskNow();
   const row=document.querySelector('.prow[data-pid="'+p.id+'"]');if(row&&row.scrollIntoView)row.scrollIntoView({behavior:'smooth',block:'center'});}
 function smartQuestion(){const a=voiceAsk,es=smartEs();if(!a)return '';
   if(a.kind==='par')return es?'¿De qué par es este hoyo?':'What par is this hole?';
   const nm=pname(a.pid),w=a.fields.map(f=>SMART_FIELDS[f][es?1:0]);
-  return (a.tries?(es?'Otra vez. ':'Once more. '):'')+nm+', '+smartList(w,es)+'?';}
-function smartAskNow(){voicePaint();say(smartQuestion(),()=>{if(voiceAsk&&isLive()&&!voiceSes&&voiceSR()){voiceListen();if(voiceSes)voiceSes.auto=true;}});}
+  const pre=(a.intro&&!a.tries?a.intro:'')+(a.tries?(es?'Otra vez. ':'Once more. '):'');
+  if(a.fields.includes('strokes')){ // PREVIEW 24: Juan asks each player for the score in turn, then the rest
+    const rest=a.fields.filter(f=>f!=='strokes').map(f=>SMART_FIELDS[f][es?1:0]);
+    const r=rest.length?' '+(es?'¿':'')+smartList(rest,es).replace(/^./,c=>c.toUpperCase())+'?':'';
+    return pre+nm+(es?', ¿cuánto hiciste?':', what did you score?')+r;}
+  return pre+nm+', '+smartList(w,es)+'?';}
+function smartAskNow(){voicePaint();const q=smartQuestion();if(voiceAsk)voiceAsk.intro='';say(q,()=>{if(voiceAsk&&isLive()&&!voiceSes&&voiceSR()){voiceListen();if(voiceSes)voiceSes.auto=true;}});}
 function smartSkip(){const a=voiceAsk;if(!a)return;const hi=a.hi;
   if(a.kind==='par'){voiceAsk=null;voiceNote=null;renderLive();return;}
   voiceSkip[hi]=(voiceSkip[hi]||[]).concat(a.pid);smartNext(hi,null);}
@@ -2269,13 +2333,19 @@ function smartAnswerPar(n){const a=voiceAsk;if(!a||a.kind!=='par')return;if(voic
 function smartDone(hi){voiceAsk=null;
   const all=state.players.every(p=>state.scores[p.id][hi].strokes!=null);
   voiceNote={hi,kind:'ok',text:all?'✓ '+(smartEs()?'Hoyo ':'Hole ')+state.holes[hi].number+(smartEs()?' guardado':' saved'):'✓ '+(smartEs()?'Guardado':'Saved')};
-  renderLive();say(voiceNote.text.replace('✓ ',''));}
-function askCardHtml(){const a=voiceAsk;if(!VOICE_SMART||!a||!state.live||a.hi!==state.live.hole)return '';
+  let speak=voiceNote.text.replace('✓ ','');
+  if(all){const rep=holeReport(hi);voiceNote.sum=rep.lines;const key=hi+':'+rep.speech;
+    if(holeSaid[hi]!==key){holeSaid[hi]=key;speak+='. '+rep.speech;}}
+  renderLive();say(speak);}
+function askCardHtml(){const a=voiceAsk;
+  if(VOICE_SMART&&!a&&state.live&&voiceNote&&voiceNote.sum&&voiceNote.hi===state.live.hole) // PREVIEW 24: the hole's summary
+    return `<div class="ask-card sum-card" id="sumCard">${voiceNote.sum.map(l=>`<p class="${l.k||''}">${esc(l.t)}</p>`).join('')}</div>`;
+  if(!VOICE_SMART||!a||!state.live||a.hi!==state.live.hole)return '';
   if(a.kind==='par')return `<div class="ask-card" id="askCard"><div class="ask-who">PAR?</div>
     <div class="ask-pars">${[3,4,5].map(n=>`<button onclick="smartAnswerPar(${n})">${n}</button>`).join('')}</div>
     <div class="ask-btns"><button class="ghost" onclick="smartSkip()">${smartEs()?'Cancelar':'Cancel'}</button></div></div>`;
-  const es=smartEs();
-  return `<div class="ask-card" id="askCard"><div class="ask-who">${esc(pname(a.pid))}</div>
+  const es=smartEs(),sl=strokeLine(a.hi);
+  return `<div class="ask-card" id="askCard">${sl?`<div class="ask-strokes">${esc(sl)}</div>`:''}<div class="ask-who">${esc(pname(a.pid))}</div>
     <div class="ask-what">${a.fields.map(f=>`<span>${SMART_FIELDS[f][es?1:0]}</span>`).join('')}</div>
     <div class="ask-btns"><button class="ghost" id="askTap" onclick="openSheet('${a.pid}')">${es?'Tocar':'Tap it in'}</button><button class="ghost" id="askSkip" onclick="smartSkip()">${es?'Saltar':'Skip'}</button></div></div>`;}
 function smartRecheck(){ // a tap on the sheet can fill what was asked: move on to the next gap
@@ -2433,7 +2503,7 @@ function guideSkipWord(t){return /^\s*(skip|next|none|no|nothing|other|another|p
 function guideBets(){const g=getGames(),a=[];if(g.robin)a.push('robin');if(g.medal)a.push('medal');if(g.ctp)a.push('ctp');return a;}
 function guideQuestion(){const g=guide,es=smartEs();if(!g)return '';
   const again=g.tries?(es?'Otra vez. ':'Once more. '):'';
-  if(g.step==='count')return (g.intro&&!g.tries?(es?'Hola, soy Javier, tu caddie. ':'Hi, I’m Javier, your caddy. '):again)+(es?'¿Cuántos jugadores?':'How many players?'); // PREVIEW 22: Javier introduces himself once
+  if(g.step==='count')return (g.intro&&!g.tries?(es?'Hola, soy Juan, tu caddie. ':'Hi, I’m Juan, your caddy. '):again)+(es?'¿Cuántos jugadores?':'How many players?'); // PREVIEW 24: Juan introduces himself once
   if(g.step==='names'){const have=setupNamed().length;return again+(have&&g.more?(es?'Faltan '+(g.n-have)+'. ¿Quién más?':(g.n-have)+' more. Who else?'):(es?'Di los nombres.':'Say the names.'));}
   if(g.step==='hcp')return again+(es?'Hándicaps, en el mismo orden, o nombre y hándicap.':'Handicaps, in the same order, or name and handicap.');
   if(g.step==='hcp1'){const p=state.players.find(x=>x.id===g.pid);return again+(es?'¿Hándicap de '+(p?p.name:'')+'?':(p?p.name:'')+'’s handicap?');}
@@ -2499,7 +2569,7 @@ function guideCardHtml(){const g=guide;if(!g)return '';const es=smartEs();
   const dots=order.slice(0,6).map((s,i)=>`<i class="${i<at?'done':i===at?'cur':''}"></i>`).join('');
   return `<div class="ask-card guide-card" id="guideCard"><div class="guide-dots" aria-hidden="true">${dots}</div>
     <div class="ask-who" id="guideQ">${esc(guideQuestion())}</div>
-    <div class="ask-btns">${g.step==='done'?`<button id="guideStartBtn" onclick="guide=null;setupAsk=null;startLive()">▶ ${es?'Empezar':'Start round'}</button>`:`<button class="ghost" id="guideSkip" onclick="guideAnswer('skip')">${es?'Saltar':'Skip'}</button>`}<button class="ghost" id="guideStop" onclick="guideStop()">${es?'Salir':'Exit'}</button></div></div>`;}
+    <div class="ask-btns">${g.step==='done'?`<button id="guideStartBtn" onclick="guide=null;setupAsk=null;startLive();caddyStart()">▶ ${es?'Empezar':'Start round'}</button>`:`<button class="ghost" id="guideSkip" onclick="guideAnswer('skip')">${es?'Saltar':'Skip'}</button>`}<button class="ghost" id="guideStop" onclick="guideStop()">${es?'Salir':'Exit'}</button></div></div>`;}
 
 /* ---- PREVIEW: say the players before the round starts (same rules as voice-test.html) ---- */
 const SETUP_SKIP=new Set(['players','player','jugadores','jugador','people','personas','guys','golfers','are','is','its','it','the','names','name','nombres','nombre','son','somos','we','have','tenemos','and','y','e','with','con','of','de','today','hoy','set','up','round','ronda','for','para','playing','play','juegan','jugamos','juega','they','es','el','la','los','las','a','an','our','nuestros','nuestras','there','hay','be','will','van','jugar','ok','okay','so','then','pues','este','um','uh',

@@ -333,6 +333,7 @@
   body.smart .voice-btn { min-height:64px; border-radius:999px; }
   .ask-strokes { font-size:12px; letter-spacing:.04em; color:var(--green-700); margin-bottom:4px; }
   .sum-card p { margin:2px 0; font-size:14px; } .sum-card p.win { color:var(--green-700); font-weight:600; } .sum-card p.seg { font-weight:600; } .sum-card p.owe { font-weight:600; }
+  .guide-nv button { flex:1; } .guide-course select { width:100%; margin:8px 0 2px; }
   .ask-card { margin:10px 0 4px; padding:12px 14px; border:1px solid var(--green-700); border-radius:14px; background:rgba(51,225,255,.08); box-shadow:var(--glow); animation:askIn .25s ease-out; }
   .ask-who { font:700 26px var(--hud); letter-spacing:2px; color:#fff; text-transform:uppercase; }
   .ask-what { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; }
@@ -371,7 +372,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 24 of v17.4 (Caddy Juan: asks each player, strokes per hole, standings after every hole, who owes whom) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 25 of v17.4 (Preview 24 + choosing Northview Ridge never gets stuck, course buttons, hole handicaps by voice) · not the group's app yet</div>
 <header class="hud-head">
   <svg class="hud-mark" viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="32" cy="32" r="29" fill="none" stroke="#1C4A5E" stroke-width="2"/>
@@ -2216,11 +2217,13 @@ function strokeLine(hi){const h=state.holes[hi],es=smartEs();if(!h||!h.hcp)retur
   return g.length?(es?'Golpe: ':'Stroke: ')+g.map(x=>x.p.name+' '+'•'.repeat(x.n)).join(' · '):(es?'Sin golpes en este hoyo':'No strokes on this hole');}
 function holeIntro(hi){const h=state.holes[hi],es=smartEs();
   let t=(es?'Hoyo ':'Hole ')+h.number+', par '+h.par+'. ';
-  if(!h.hcp)return t+(es?'No tengo el hándicap de este hoyo. ':'I don’t have this hole’s handicap. ');
+  if(!h.hcp)return t+(es?'No tengo el hándicap de este hoyo: dímelo, por ejemplo hándicap 7. ':'I don’t have this hole’s handicap: say it, for example handicap 7. ');
+  return t+holeStrokeWords(hi);}
+function holeStrokeWords(hi){const es=smartEs();
   const g=holeStrokes(hi);
-  if(!g.length)return t+(es?'Nadie recibe golpe. ':'No strokes here. ');
+  if(!g.length)return es?'Nadie recibe golpe. ':'No strokes here. ';
   const names=g.map(x=>x.p.name+(x.n>1?(es?' (dos)':' (two)'):''));
-  return t+(es?(g.length>1?'Reciben golpe ':'Recibe golpe ')+smartList(names,es):(g.length>1?'Strokes for ':'Stroke for ')+smartList(names,es))+'. ';}
+  return (es?(g.length>1?'Reciben golpe ':'Recibe golpe ')+smartList(names,es):(g.length>1?'Strokes for ':'Stroke for ')+smartList(names,es))+'. ';}
 function caddyNum(v){v=Math.abs(round2(v));return Number.isInteger(v)?String(v):v.toFixed(2);}
 function caddyTotals(noMedal){const G=getGames(),r=computeAll(buildRound()),t={};
   state.players.forEach(p=>{t[p.id]=round2((G.robin?(r.robinPay.net[p.id]||0):0)+(G.medal&&!noMedal?(r.medal.net[p.id]||0):0)+(G.ctp?(r.ctp.net[p.id]||0):0));});
@@ -2282,7 +2285,8 @@ function smartHeard(text){
   if(res.relUsed&&res.holePar==null&&!state.holes[hi].parSet){ // birdie, bogey… need the hole's par first
     voiceAsk={hi,kind:'par',held:t,tries:0};renderLive();smartAskNow();return;}
   if(res.holePar!=null)smartSetPar(hi,res.holePar);
-  if(res.holeHcp!=null)state.holes[hi].hcp=res.holeHcp;
+  let newHcp=false;if(res.holeHcp!=null){newHcp=state.holes[hi].hcp!==res.holeHcp;state.holes[hi].hcp=res.holeHcp;state.holes[hi].scanBad=!state.holes[hi].par||undefined;}
+  if(newHcp)state.players.forEach(p=>{const s=state.scores[p.id][hi];if(s.strokes!=null&&!(res.scores[p.id]&&res.scores[p.id].dots!=null)){const r=dotsByRule(p.id,hi);if(r!=null)s.dots=r;}}); // PREVIEW 25: a handicap said later still gives the strokes
   const par=state.holes[hi].par,heard=state.players.filter(p=>res.scores[p.id]);
   heard.forEach(p=>{const h=res.scores[p.id],s=state.scores[p.id][hi];
     if(s.strokes==null&&!s.vx){s.putts=null;s.fir=null;s.gir=null;s.vx=1;} // a hole entered by voice starts empty: nothing is a made-up miss
@@ -2301,6 +2305,8 @@ function smartHeard(text){
       open.forEach((f,i)=>{const w=yn[Math.min(i,yn.length-1)];s[f]=SMART_YES.includes(w);});}
   const scoring=heard.some(p=>res.scores[p.id].strokes!=null)||!!ask||state.players.some(p=>state.scores[p.id][hi].strokes!=null);
   renderResults();renderScorecard();renderCtp();saveLive();
+  if(ask&&newHcp&&!heard.some(p=>res.scores[p.id].strokes!=null)){ // only the hole's handicap: say the strokes, ask the same player again
+    renderResults();renderScorecard();saveLive();ask.intro=(smartEs()?'Hándicap ':'Handicap ')+res.holeHcp+'. '+holeStrokeWords(hi);voiceAsk=ask;renderLive();smartAskNow();return;}
   if(!heard.length&&!ask&&res.holePar==null&&res.holeHcp==null){
     voiceNote={hi,kind:'warn',text:smartEs()?'No entendí. Otra vez.':'Didn’t catch that. Try again.'};voicePaint();say(voiceNote.text);return;}
   if(!scoring){voiceNote={hi,kind:'ok',text:'✓ Par '+par+(state.holes[hi].hcp?' · HCP '+state.holes[hi].hcp:'')};voicePaint();return;}
@@ -2466,10 +2472,16 @@ function scanGridHtml(){if(!scanGrid)return '';
    public scorecards (Dec 2026). null = not confirmed: never guessed, the app asks or the card scan fills it. ---- */
 const COURSES=[{"n":"McCleery","a":"Vancouver","k":["mccleery","mc cleery","mcleery","mccleary","mcclery"],"p":[5,4,3,4,3,4,3,4,5,4,5,4,3,5,4,3,4,4],"h":[5,15,3,9,11,1,17,13,7,2,8,10,14,4,12,16,6,18],"c":true},{"n":"Langara","a":"Vancouver","k":["langara"],"p":[4,3,5,4,4,4,4,3,4,4,5,3,4,3,4,5,4,4],"h":[15,11,7,3,5,9,1,17,13,12,2,8,16,18,6,4,10,14],"c":true},{"n":"Fraserview","a":"Vancouver","k":["fraserview","fraser view"],"p":[4,5,3,5,4,4,3,4,4,4,4,5,3,4,4,3,4,5],"h":[12,16,18,2,10,8,4,14,6,1,7,11,15,3,13,17,5,9],"c":true},{"n":"Riverway","a":"Burnaby","k":["riverway","river way"],"p":[4,4,5,4,5,3,4,3,4,4,3,4,5,4,3,4,4,5],"h":[11,7,9,3,17,13,1,15,5,14,18,4,12,10,16,2,6,8],"c":true},{"n":"Burnaby Mountain","a":"Burnaby","k":["burnaby mountain"],"p":[5,4,5,3,4,3,4,4,4,4,4,4,3,4,3,5,4,4],"h":[9,7,3,17,5,15,11,1,13,6,8,14,18,2,16,4,12,10],"c":true},{"n":"University","a":"Vancouver (UBC)","k":["university golf","university","ubc"],"p":[4,3,4,5,4,3,4,5,4,5,4,3,4,5,4,3,4,4],"h":[5,11,1,null,3,null,null,15,null,14,4,18,2,16,null,null,null,6],"c":false},{"n":"Northlands","a":"North Vancouver","k":["northlands","north lands"],"p":[4,4,3,5,4,4,4,3,4,4,4,3,4,3,5,3,5,5],"h":[7,15,17,1,3,11,5,13,9,10,6,12,16,14,2,18,8,4],"c":true},{"n":"Northview Ridge","a":"Surrey","k":["northview ridge","north view ridge","ridge course"],"p":[4,4,4,5,3,4,5,4,3,4,3,5,4,4,4,3,4,5],"h":[null,3,1,null,17,13,null,null,null,null,null,null,null,null,null,null,null,null],"c":false},{"n":"Northview Canal","a":"Surrey","k":["northview canal","north view canal","canal course"],"p":[5,4,3,4,4,3,4,5,4,4,4,5,4,3,4,4,3,5],"h":[9,17,7,11,13,15,5,3,1,6,16,18,12,14,4,10,2,8],"c":true},{"n":"Redwoods","a":"Langley","k":["redwoods","red woods"],"p":[4,4,3,5,4,4,3,4,4,4,4,3,4,5,4,4,3,5],"h":[13,9,17,5,7,3,11,15,1,14,2,18,4,10,12,6,16,8],"c":true},{"n":"Kings Links by the Sea","a":"Delta","k":["kings links","king links","king's links"],"p":[4,5,4,3,4,3,5,4,4,4,5,4,3,5,3,4,4,4],"h":[6,10,2,8,16,12,18,14,4,9,15,7,17,13,11,1,3,5],"c":true},{"n":"Tsawwassen Springs","a":"Delta","k":["tsawwassen springs","tsawwassen"],"p":[4,3,4,3,5,4,4,5,3,4,4,4,3,4,3,5,3,5],"h":[15,null,null,null,null,11,13,null,17,18,16,6,8,2,10,12,4,14],"c":false},{"n":"Greenacres","a":"Richmond","k":["greenacres","green acres"],"p":[4,4,4,3,4,5,3,4,4,4,5,4,4,4,3,4,3,5],"h":[18,6,4,8,12,2,14,16,10,5,7,1,3,9,17,13,11,15],"c":false},{"n":"Mayfair Lakes","a":"Richmond","k":["mayfair lakes","mayfair"],"p":[4,4,4,3,5,4,4,3,4,4,5,3,4,4,3,4,4,5],"h":[7,15,3,11,13,5,1,17,9,16,18,6,8,2,10,14,4,12],"c":true}];
 let courseNote=null;
+// PREVIEW 25: "Ridge" or "Canal" heard loosely (a recognizer often writes "bridge", "rich", "kennel", "channel"), or first / second
+function northviewPick(text){const w=voiceWords(String(text||'')).map(voiceNorm);
+  const R=['ridge','ridges','bridge','fridge','rich','riche','rid','rige','rage','reach','rich','first','one','uno','una','primero','primera','1'],
+        C=['canal','canals','canales','kennel','channel','cannal','carnal','kanal','canel','second','two','dos','segundo','segunda','2'];
+  const r=w.some(x=>R.includes(x)),c=w.some(x=>C.includes(x));
+  if(r===c)return -1;return COURSES.findIndex(x=>x.n===(r?'Northview Ridge':'Northview Canal'));}
 function courseFind(text){ // the course named in what was said: {i} for one course, {many:[…]} when "Northview" fits two
   const t=' '+voiceWords(String(text||'')).map(voiceNorm).join(' ')+' ';const hits=[];
   COURSES.forEach((c,i)=>{const k=c.k.find(a=>t.includes(' '+voiceWords(a).map(voiceNorm).join(' ')+' '));if(k)hits.push({i,len:k.length,k});});
-  if(!hits.length){if(/ north ?view /.test(t))return {many:COURSES.map((c,i)=>i).filter(i=>/^Northview/.test(COURSES[i].n)),k:'northview'};return null;}
+  if(!hits.length){if(/ north ?(view|vue|few|fue) /.test(t)){const k=northviewPick(t);if(k>=0)return {i:k,k:'northview'};}if(/ north ?(view|vue|few|fue) /.test(t))return {many:COURSES.map((c,i)=>i).filter(i=>/^Northview/.test(COURSES[i].n)),k:'northview'};return null;}
   hits.sort((a,b)=>b.len-a.len);return {i:hits[0].i,k:hits[0].k};}
 function courseApply(i){ // fills par and hole handicap of every hole; a gap stays empty and is listed
   const c=COURSES[i];if(!c)return null;const gaps=[];
@@ -2481,6 +2493,7 @@ function courseApply(i){ // fills par and hole handicap of every hole; a gap sta
   const rn=document.getElementById('roundName');if(rn&&!rn.value.trim())rn.value=c.n;
   refresh(['scorecard','results']);return state.course;}
 function courseLine(){const c=state.course;if(!c)return '';const es=smartEs();
+  if(c.gaps.length>4)return (es?'Faltan '+c.gaps.length+' hándicaps de hoyo. Escanea la tarjeta, o dime el hándicap en cada hoyo.':c.gaps.length+' hole handicaps are missing. Scan the card, or tell me each hole’s handicap as you play.'); // PREVIEW 25
   if(c.gaps.length)return (es?'Faltan hándicaps en hoyos ':'Hole handicaps missing on ')+smartList(c.gaps.map(String),es)+(es?'. Escanea la tarjeta o díctalos.':'. Scan the card or say them.');
   return c.checked?'':(es?'Hándicaps de listas públicas: revísalos con la tarjeta.':'Handicaps come from public listings: check them against the card.');}
 function pickCourse(v){if(v===''){return;}const c=courseApply(parseInt(v,10));if(!c)return;
@@ -2548,10 +2561,12 @@ function guideAnswer(text){const g=guide,t=String(text||'');
     if(guideSkipWord(t)&&p){p.hcpMissing=false;return guideNextHcp();}
     g.tries++;return guideAsk();}
   if(g.step==='course'||g.step==='course2'){
-    if(g.step==='course2'){const i=COURSES.findIndex(c=>/ridge/i.test(t)?c.n==='Northview Ridge':(/canal/i.test(t)?c.n==='Northview Canal':false));
-      if(i>=0){courseApply(i);return guideGo('games');}g.tries++;return guideAsk();}
+    if(g.step==='course2'){const i=northviewPick(t);
+      if(i>=0)return guideCourse(i);
+      if(guideSkipWord(t)||g.tries>=1)return guideGo('games'); // PREVIEW 25: never asks a third time; the course can still be picked from the list
+      g.tries++;return guideAsk();}
     const cf=courseFind(t);
-    if(cf&&cf.i!=null){courseApply(cf.i);const l=courseLine();courseNote={kind:state.course.gaps.length||!state.course.checked?'warn':'ok',text:'✓ '+state.course.name+(l?'. '+l:'')};return guideGo('games');}
+    if(cf&&cf.i!=null)return guideCourse(cf.i);
     if(cf&&cf.many)return guideGo('course2');
     if(guideSkipWord(t)||g.tries>=1)return guideGo('games');
     g.tries++;return guideAsk();}
@@ -2564,11 +2579,13 @@ function guideAnswer(text){const g=guide,t=String(text||'');
     const v=guideNum(t,1000);if(v==null||v<=0){g.tries++;if(g.tries>=2)return guideNextBet(g.bet);return guideAsk();}
     document.getElementById(g.bet==='robin'?'betRobin':g.bet==='medal'?'betMedal':'betCtp').value=v;renderResults();return guideNextBet(g.bet);}
   if(g.step==='done'){if(/\b(start|empez|empieza|vamos|go|yes|si|sí|ok)\b/i.test(t)){guide=null;setupAsk=null;startLive();return;}return guideAsk();}}
+function guideCourse(i){courseApply(i);const l=courseLine();courseNote={kind:state.course.gaps.length||!state.course.checked?'warn':'ok',text:'✓ '+state.course.name+(l?'. '+l:'')};return guideGo('games');}
+function guideCourseTap(i){if(!guide||(guide.step!=='course'&&guide.step!=='course2'))return;if(setupSes)setupEnd(setupSes,true);sayUnlock();guideCourse(i);}
 function guideCardHtml(){const g=guide;if(!g)return '';const es=smartEs();
   const order=['count','names','hcp','course','games','bet','done'],k=g.step==='hcp1'?'hcp':g.step==='course2'?'course':g.step,at=order.indexOf(k);
   const dots=order.slice(0,6).map((s,i)=>`<i class="${i<at?'done':i===at?'cur':''}"></i>`).join('');
   return `<div class="ask-card guide-card" id="guideCard"><div class="guide-dots" aria-hidden="true">${dots}</div>
-    <div class="ask-who" id="guideQ">${esc(guideQuestion())}</div>
+    <div class="ask-who" id="guideQ">${esc(guideQuestion())}</div>${g.step==='course2'?`<div class="ask-pars guide-nv">${['Northview Ridge','Northview Canal'].map(n=>`<button id="nv${n.split(' ')[1]}" onclick="guideCourseTap(${COURSES.findIndex(c=>c.n===n)})">${n.split(' ')[1]}</button>`).join('')}</div>`:g.step==='course'?`<div class="guide-course">${courseSelHtml().replace('id="courseSel"','id="guideCourseSel"').replace('onchange="pickCourse(this.value)"','onchange="if(this.value!==\'\')guideCourseTap(parseInt(this.value,10))"')}</div>`:''}
     <div class="ask-btns">${g.step==='done'?`<button id="guideStartBtn" onclick="guide=null;setupAsk=null;startLive();caddyStart()">▶ ${es?'Empezar':'Start round'}</button>`:`<button class="ghost" id="guideSkip" onclick="guideAnswer('skip')">${es?'Saltar':'Skip'}</button>`}<button class="ghost" id="guideStop" onclick="guideStop()">${es?'Salir':'Exit'}</button></div></div>`;}
 
 /* ---- PREVIEW: say the players before the round starts (same rules as voice-test.html) ---- */

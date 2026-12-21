@@ -372,7 +372,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 26 of v17.4 (Preview 25 + Robin pairings by voice on holes 1, 7 and 13, and a choice of voice for Juan) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 27 of v17.4 (Preview 26 + clearer English from Juan, and his voice at full volume every time) · not the group's app yet</div>
 <header class="hud-head">
   <svg class="hud-mark" viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="32" cy="32" r="29" fill="none" stroke="#1C4A5E" stroke-width="2"/>
@@ -1770,7 +1770,7 @@ function parseVoiceScores(text,players,par){
 // panel saves by itself only when every player heard has strokes and no word was left over.
 const VOICE_LANG_KEY='gbVoiceLang'; // 'en-US' or 'es-MX'. A key of its own: gbRounds, gbLive and gbTab are not touched
 let VOICE_SAVE_MS=4000;             // countdown before a clean hole saves by itself (the checks shorten it)
-let VOICE_FINAL_MS=700,VOICE_QUIET_MS=10000,VOICE_IDLE_MS=5000,VOICE_RETRY_MS=400,VOICE_NOAUDIO_MS=5000,VOICE_STOP_MS=600,VOICE_PAUSE_MS=2000,VOICE_MAX_MS=30000;
+let VOICE_SHORT_PAUSE_MS=900,VOICE_SHORT_STOP_MS=500,VOICE_FINAL_MS=700,VOICE_QUIET_MS=10000,VOICE_IDLE_MS=5000,VOICE_RETRY_MS=400,VOICE_NOAUDIO_MS=5000,VOICE_STOP_MS=600,VOICE_PAUSE_MS=2000,VOICE_MAX_MS=30000;
 // PREVIEW: listening keeps going through the short pauses between players and ends 2 s after the last words
 function voiceJoin(e){const seg=[];for(let i=0;i<e.results.length;i++){const t=String(e.results[i][0].transcript||'').trim();if(!t)continue;
   if(seg.length&&t.toLowerCase().startsWith(seg[seg.length-1].toLowerCase()))seg[seg.length-1]=t;else seg.push(t);} // some phones repeat the earlier words in each new piece
@@ -1831,7 +1831,7 @@ function cloudStart(s,endFn,paint,prompt){
   const segs=[]; // one entry per piece sent: {text,done,err}
   const AC=window.AudioContext||window.webkitAudioContext;
   try{if(AC){ctx=new AC();if(ctx.resume)ctx.resume();}}catch(e){ctx=null;} // made on the tap itself, so iPhone lets it run
-  const cleanup=()=>{clearInterval(timer);timer=null;try{if(stream)stream.getTracks().forEach(t=>t.stop());}catch(e){}stream=null;try{if(ctx&&ctx.close)ctx.close();}catch(e){}ctx=null;};
+  const cleanup=()=>{micOff();clearInterval(timer);timer=null;try{if(stream)stream.getTracks().forEach(t=>t.stop());}catch(e){}stream=null;try{if(ctx&&ctx.close)ctx.close();}catch(e){}ctx=null;};
   const joined=()=>{const out=[];for(const g of segs){if(!g.done)break;if(g.text)out.push(g.text);if(g.end)break;}return out.join(' ');};
   const finish=()=>{ // every piece up to the end word (or all of them) has an answer: hand the text over
     if(s.done)return;
@@ -1896,7 +1896,7 @@ function cloudStart(s,endFn,paint,prompt){
           if(heard&&now-lastLoud>VOICE_PAUSE_MS){heard=false;segSound=false;cut(false,'pause');}
           else if((heard||segSound)&&(age>VOICE_SEG_MAX_MS&&!loud||age>VOICE_SEG_MAX_MS*1.6)){heard=false;segSound=false;cut(false,'time');}
           else if(now-lastHeardAt>VOICE_END_QUIET_MS)s.rec.stop();}
-        else if(heard&&now-lastLoud>VOICE_PAUSE_MS)s.rec.stop();
+        else if(heard&&now-lastLoud>(s.short?VOICE_SHORT_PAUSE_MS:VOICE_PAUSE_MS))s.rec.stop();
         else if(alive&&!heard&&now-s.t0>VOICE_QUIET_MS)s.rec.stop();},100);}}catch(e){}
     paint();
   }).catch(e=>{if(s.done)return;micMark(s,'mic refused');s.err=e&&e.name==='NotAllowedError'?'not-allowed':'could not start';cleanup();endFn(s);});
@@ -1972,14 +1972,14 @@ function voiceTap(){sayUnlock();
 // a final result (after a short delay), or a timer, because iPhone Safari does not always send
 // "end". Once closed, its handlers are removed and checked (s.done), so a late event from an old
 // recognizer cannot change the screen.
-function voiceListen(){
+function voiceListen(){audioMode('play-and-record');
   const SR=voiceSR();if(!SR||!isLive())return;
   voiceClose();if(voiceSes)voiceEnd(voiceSes,true);
   const s={hi:state.live.hole,rec:null,text:'',fin:false,err:null,audio:false,done:false,short:VOICE_SMART&&!!voiceAsk}; // PREVIEW 17: an answer ends on a pause, no end word
   if(cloudOn()){voiceSes=s;voiceNote=null;cloudStart(s,voiceEnd,voicePaint,cloudPromptScores);voicePaint();return;}
   s.t0=Date.now();s.log=[];s.nres=0;micFresh();
   const r=new SR();s.rec=r;voiceLastRec=r;micMark(s,'tap');r.lang=voiceLang();r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
-  const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),1500);},ms);
+  const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),s.short?VOICE_SHORT_STOP_MS:1500);},ms); // PREVIEW 27: a short answer ends sooner
   r.onaudiostart=()=>{s.audio=true;micMark(s,'mic on');};r.onsoundstart=()=>{s.audio=true;micMark(s,'sound');};r.onspeechstart=()=>{s.audio=true;micMark(s,'speech');};
   r.onresult=e=>{if(s.done)return;s.nres++;let t='',fin=false;s.audio=true;
     for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)fin=true;}
@@ -1988,7 +1988,7 @@ function voiceListen(){
     if(VOICE_END_MODE&&!s.short){const [ct,end]=voiceEndCut(t,fin); // PREVIEW 12: keeps listening until "record"
       if(end){s.text=ct;s.fin=true;micMark(s,'end word');clearTimeout(s.idle);s.idle=quiet(0);}
       voicePaint();return;}
-    if(t.trim()){s.idle=quiet(VOICE_PAUSE_MS);voicePaint();return;}
+    if(t.trim()){s.idle=quiet(s.short?(fin?250:VOICE_SHORT_PAUSE_MS):VOICE_PAUSE_MS);voicePaint();return;}
     else s.idle=quiet(VOICE_IDLE_MS); // words came, then silence, and the phone never said it was done
     voicePaint();};
   r.onerror=e=>{if(s.done)return;s.err=(e&&e.error)||'error';clearTimeout(s.force);s.force=setTimeout(()=>voiceEnd(s),300);}; // an error ends the session at once, so the button is free again
@@ -2001,7 +2001,7 @@ function voiceListen(){
     r.onend=null;try{r.abort();}catch(_){} // an "end" caused by this abort must not close the session before the retry
     setTimeout(()=>{if(voiceSes!==s||s.done)return;r.onend=()=>voiceEnd(s);try{r.start();micMark(s,'started again');}catch(e2){micMark(s,'refused again');s.err='could not start';voiceEnd(s);}},VOICE_RETRY_MS);}
   voicePaint();}
-function voiceEnd(s,drop){
+function voiceEnd(s,drop){micOff();
   if(!s||s.done)return;s.done=true;if(s.log&&!drop)micDone(s);if(voiceLastRec===s.rec)voiceLastRec=null;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);clearTimeout(s.noaudio);clearTimeout(s.max);
   const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=r.onsoundstart=r.onspeechstart=null;try{r.abort();}catch(e){}}
   if(voiceSes===s)voiceSes=null;
@@ -2143,8 +2143,16 @@ const SMART_FIELDS={strokes:['score','golpes'],putts:['putts','putts'],fir:['fai
 function smartEs(){return voiceLang()==='es-MX';}
 function sayToggle(){sayMuted=!sayMuted;try{localStorage.setItem('gbSayMuted',sayMuted?'1':'0');}catch(e){}if(sayMuted&&window.speechSynthesis)try{speechSynthesis.cancel();}catch(e){}if(sayMuted&&sayAudio)try{sayAudio.pause();}catch(e){}if(!sayMuted)sayUnlock();sayPaint();}
 function sayPaint(){const b=document.getElementById('sayBtn');if(!b)return;b.classList.toggle('off',sayMuted);b.setAttribute('aria-pressed',String(!sayMuted));b.setAttribute('aria-label',sayMuted?'Spoken questions off':'Spoken questions on');}
+// PREVIEW 27: right after the microphone, an iPhone can still be set for a call and play Juan quietly through the earpiece.
+// So the phone is switched back to playback (Safari 17+), and Juan waits until the microphone has been off a moment.
+let micEndAt=0;const SAY_AFTER_MIC_MS=400;
+function audioMode(t){try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t;}catch(e){}}
+function micOff(){micEndAt=Date.now();}
 function say(text,then){ // speaks a short line; then() runs only after a real voice finished, so the microphone never hears it
   if(!VOICE_SMART||sayMuted)return;
+  const wait=Math.max(0,SAY_AFTER_MIC_MS-(Date.now()-micEndAt));
+  if(wait>0){say.pend=[text,then];if(!say.waiting){say.waiting=1;setTimeout(()=>{say.waiting=0;const p=say.pend;say.pend=null;if(p)say(p[0],p[1]);},wait);}return;}
+  audioMode('playback');
   sayCloudOn().then(on=>{if(!on||sayMuted){sayDevice(text,then);return;}
     sayCloud(text,then).catch(()=>{SAY_CLOUD_FAILS++;if(SAY_CLOUD_FAILS>=2)SAY_CLOUD=false;sayDevice(text,then);});});}
 // PREVIEW 21: a natural Mexican male voice (Deepgram Aura-2 "Javier", Mexican Spanish, also speaks English)
@@ -2168,7 +2176,19 @@ function sayUnlock(){ // called on a tap: lets the phone play the voice later wi
     sayAudio.src=SAY_SILENT;const p=sayAudio.play();if(p&&p.then)p.then(()=>{if(sayAudio.dataset)sayAudio.dataset.ok='1';}).catch(()=>{});}catch(e){}}
 // PREVIEW 24: the Worker reads at most 300 characters, so a long summary is read in sentences, one after another
 function sayChunks(t){const out=[];let cur='';String(t).split(/(?<=[.?!])\s+/).forEach(x=>{if(!x)return;if(cur&&(cur+' '+x).length>280){out.push(cur);cur=x;}else cur=cur?cur+' '+x:x;});if(cur)out.push(cur);return out.map(x=>x.slice(0,300));}
-function sayFetch(t){return window.fetch(CLOUD_STT_URL.replace(/\/$/,'')+'/say',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,speaker:SAY_SPEAKER})})
+// PREVIEW 27: Juan's English is read by a Spanish voice, which reads a Spanish-looking word ("once") or a number ("4", "uno")
+// the Spanish way. Before it is sent, numbers become English words and signs become words, so every line sounds English.
+const SAY_EN_ONLY=['orion','apollo','arcas'];
+const SAY_ONES=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],SAY_TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+function sayNumEn(n){n=Math.floor(Math.abs(n));if(n<20)return SAY_ONES[n];if(n<100)return SAY_TENS[Math.floor(n/10)]+(n%10?'-'+SAY_ONES[n%10]:'');
+  if(n<1000)return SAY_ONES[Math.floor(n/100)]+' hundred'+(n%100?' '+sayNumEn(n%100):'');if(n<10000)return sayNumEn(Math.floor(n/1000))+' thousand'+(n%1000?' '+sayNumEn(n%1000):'');return String(n);}
+function sayPrep(t,speaker){let x=String(t).replace(/\s*&\s*/g,' and ');const es=smartEs();
+  x=x.replace(/(^|[\s(:,])([+\-−])(\d)/g,(m,a,sg,d)=>a+(sg==='+'?(es?'más ':'plus '):(es?'menos ':'minus '))+d);
+  if(!es&&!SAY_EN_ONLY.includes(speaker)){
+    x=x.replace(/\bonce more\b/gi,m=>m[0]==='O'?'One more time':'one more time').replace(/\bonce\b/gi,m=>m[0]==='O'?'One time':'one time');
+    x=x.replace(/\d+(?:\.\d+)?/g,m=>{const [a,b]=m.split('.');return sayNumEn(+a)+(b?(+b?' '+(b.length===1?sayNumEn(+b*10):sayNumEn(+b)):''):'');});}
+  return x;}
+function sayFetch(t){return window.fetch(CLOUD_STT_URL.replace(/\/$/,'')+'/say',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:sayPrep(t,SAY_SPEAKER),speaker:SAY_SPEAKER})})
   .then(r=>{if(!r.ok||!/audio/.test(r.headers.get('Content-Type')||''))throw new Error('say');return r.blob();});}
 async function sayCloud(text,then){
   const parts=sayChunks(text),blobs=parts.map(sayFetch); // all pieces are asked for at once, so there is no gap between them
@@ -2176,7 +2196,7 @@ async function sayCloud(text,then){
   const my=sayCloudRun=(sayCloudRun||0)+1;
   for(let i=0;i<blobs.length;i++){const url=URL.createObjectURL(await blobs[i]);if(my!==sayCloudRun||sayMuted){URL.revokeObjectURL(url);return;}
     if(!sayAudio)sayAudio=new window.Audio();
-    try{sayAudio.pause();}catch(e){}
+    try{sayAudio.pause();sayAudio.volume=1;sayAudio.muted=false;}catch(e){}
     await new Promise((res,rej)=>{sayAudio.onended=()=>{URL.revokeObjectURL(url);res();};sayAudio.src=url;const pl=sayAudio.play();if(pl&&pl.catch)pl.catch(rej);});}
   if(my===sayCloudRun&&then&&!sayMuted)setTimeout(then,250);}
 let sayCloudRun=0;
@@ -2184,7 +2204,7 @@ function sayDevice(text,then){
   const ss=window.speechSynthesis;
   if(!ss||typeof window.SpeechSynthesisUtterance==='undefined')return;
   try{ss.cancel();const u=new window.SpeechSynthesisUtterance(text),v=sayVoice();
-    if(v){u.voice=v;u.lang=v.lang;}else u.lang=voiceLang();u.rate=1.0;
+    if(v){u.voice=v;u.lang=v.lang;}else u.lang=voiceLang();u.rate=1.0;u.volume=1;
     u.onend=()=>{if(then)setTimeout(then,250);};ss.speak(u);}catch(e){}}
 // PREVIEW 20: the questions are spoken with a Mexican accent. The phone's own Mexican Spanish voice is
 // used (Paulina or Juan on an iPhone, "Español (México)" on Android or Chrome); with none on the phone,
@@ -2283,6 +2303,7 @@ function robinHolePts(hi){ // Robin points won on one hole: points with the hole
 function holeReport(hi){const es=smartEs(),G=getGames(),h=state.holes[hi],nH=state.holes.length,lines=[],spk=[];
   const add=(t,k,say)=>{lines.push({t,k});if(say!==false)spk.push(t.replace(/^[^\p{L}\p{N}]+/u,''));};
   const g=holeStrokes(hi);if(h.hcp&&g.length)add(strokeLine(hi)+'.','',false);
+  if(!h.hcp)add(es?'Sin hándicap de hoyo: nadie recibe golpe aquí.':'No hole handicap, so no strokes on this hole.',''); // PREVIEW 27: the points always count
   if(G.robin){const d=robinHolePts(hi),win=state.players.filter(p=>d[p.id]>0);
     if(win.length){const n=d[win[0].id];add((es?(n===1?'Punto':n+' puntos')+' para ':(n===1?'Point':n+' points')+' for ')+smartList(win.map(p=>p.name),es)+'.','win');}
     else add(es?'Sin puntos de Robin.':'No Robin points.','');}
@@ -2373,7 +2394,7 @@ function smartQuestion(){const a=voiceAsk,es=smartEs();if(!a)return '';
   if(a.kind==='pairs'){const sg=state.segments[a.si],x=state.holes[sg.holes[0]].number,y=state.holes[sg.holes[sg.holes.length-1]].number;
     return (a.note||'')+(es?'Hoyos '+x+' a '+y+': ¿quién es la primera pareja?':'Holes '+x+' to '+y+': who’s the first pairing?');}
   const nm=pname(a.pid),w=a.fields.map(f=>SMART_FIELDS[f][es?1:0]);
-  const pre=(a.intro&&!a.tries?a.intro:'')+(a.tries?(es?'Otra vez. ':'Once more. '):'');
+  const pre=(a.intro&&!a.tries?a.intro:'')+(a.tries?(es?'Otra vez. ':'One more time. '):'');
   if(a.fields.includes('strokes')){ // PREVIEW 24: Juan asks each player for the score in turn, then the rest
     const rest=a.fields.filter(f=>f!=='strokes').map(f=>SMART_FIELDS[f][es?1:0]);
     const r=rest.length?' '+(es?'¿':'')+smartList(rest,es).replace(/^./,c=>c.toUpperCase())+'?':'';
@@ -2523,7 +2544,7 @@ function scanGridHtml(){if(!scanGrid)return '';
 
 /* ---- PREVIEW 18: the courses the group plays. Par and men's hole handicap per hole, from the courses'
    public scorecards (Dec 2026). null = not confirmed: never guessed, the app asks or the card scan fills it. ---- */
-const COURSES=[{"n":"McCleery","a":"Vancouver","k":["mccleery","mc cleery","mcleery","mccleary","mcclery"],"p":[5,4,3,4,3,4,3,4,5,4,5,4,3,5,4,3,4,4],"h":[5,15,3,9,11,1,17,13,7,2,8,10,14,4,12,16,6,18],"c":true},{"n":"Langara","a":"Vancouver","k":["langara"],"p":[4,3,5,4,4,4,4,3,4,4,5,3,4,3,4,5,4,4],"h":[15,11,7,3,5,9,1,17,13,12,2,8,16,18,6,4,10,14],"c":true},{"n":"Fraserview","a":"Vancouver","k":["fraserview","fraser view"],"p":[4,5,3,5,4,4,3,4,4,4,4,5,3,4,4,3,4,5],"h":[12,16,18,2,10,8,4,14,6,1,7,11,15,3,13,17,5,9],"c":true},{"n":"Riverway","a":"Burnaby","k":["riverway","river way"],"p":[4,4,5,4,5,3,4,3,4,4,3,4,5,4,3,4,4,5],"h":[11,7,9,3,17,13,1,15,5,14,18,4,12,10,16,2,6,8],"c":true},{"n":"Burnaby Mountain","a":"Burnaby","k":["burnaby mountain"],"p":[5,4,5,3,4,3,4,4,4,4,4,4,3,4,3,5,4,4],"h":[9,7,3,17,5,15,11,1,13,6,8,14,18,2,16,4,12,10],"c":true},{"n":"University","a":"Vancouver (UBC)","k":["university golf","university","ubc"],"p":[4,3,4,5,4,3,4,5,4,5,4,3,4,5,4,3,4,4],"h":[5,11,1,null,3,null,null,15,null,14,4,18,2,16,null,null,null,6],"c":false},{"n":"Northlands","a":"North Vancouver","k":["northlands","north lands"],"p":[4,4,3,5,4,4,4,3,4,4,4,3,4,3,5,3,5,5],"h":[7,15,17,1,3,11,5,13,9,10,6,12,16,14,2,18,8,4],"c":true},{"n":"Northview Ridge","a":"Surrey","k":["northview ridge","north view ridge","ridge course"],"p":[4,4,4,5,3,4,5,4,3,4,3,5,4,4,4,3,4,5],"h":[null,3,1,null,17,13,null,null,null,null,null,null,null,null,null,null,null,null],"c":false},{"n":"Northview Canal","a":"Surrey","k":["northview canal","north view canal","canal course"],"p":[5,4,3,4,4,3,4,5,4,4,4,5,4,3,4,4,3,5],"h":[9,17,7,11,13,15,5,3,1,6,16,18,12,14,4,10,2,8],"c":true},{"n":"Redwoods","a":"Langley","k":["redwoods","red woods"],"p":[4,4,3,5,4,4,3,4,4,4,4,3,4,5,4,4,3,5],"h":[13,9,17,5,7,3,11,15,1,14,2,18,4,10,12,6,16,8],"c":true},{"n":"Kings Links by the Sea","a":"Delta","k":["kings links","king links","king's links"],"p":[4,5,4,3,4,3,5,4,4,4,5,4,3,5,3,4,4,4],"h":[6,10,2,8,16,12,18,14,4,9,15,7,17,13,11,1,3,5],"c":true},{"n":"Tsawwassen Springs","a":"Delta","k":["tsawwassen springs","tsawwassen"],"p":[4,3,4,3,5,4,4,5,3,4,4,4,3,4,3,5,3,5],"h":[15,null,null,null,null,11,13,null,17,18,16,6,8,2,10,12,4,14],"c":false},{"n":"Greenacres","a":"Richmond","k":["greenacres","green acres"],"p":[4,4,4,3,4,5,3,4,4,4,5,4,4,4,3,4,3,5],"h":[18,6,4,8,12,2,14,16,10,5,7,1,3,9,17,13,11,15],"c":false},{"n":"Mayfair Lakes","a":"Richmond","k":["mayfair lakes","mayfair"],"p":[4,4,4,3,5,4,4,3,4,4,5,3,4,4,3,4,4,5],"h":[7,15,3,11,13,5,1,17,9,16,18,6,8,2,10,14,4,12],"c":true}];
+const COURSES=[{"n":"McCleery","a":"Vancouver","k":["mccleery","mc cleery","mcleery","mccleary","mcclery"],"p":[5,4,3,4,3,4,3,4,5,4,5,4,3,5,4,3,4,4],"h":[5,15,3,9,11,1,17,13,7,2,8,10,14,4,12,16,6,18],"c":true},{"n":"Langara","a":"Vancouver","k":["langara"],"p":[4,3,5,4,4,4,4,3,4,4,5,3,4,3,4,5,4,4],"h":[15,11,7,3,5,9,1,17,13,12,2,8,16,18,6,4,10,14],"c":true},{"n":"Fraserview","a":"Vancouver","k":["fraserview","fraser view"],"p":[4,5,3,5,4,4,3,4,4,4,4,5,3,4,4,3,4,5],"h":[12,16,18,2,10,8,4,14,6,1,7,11,15,3,13,17,5,9],"c":true},{"n":"Riverway","a":"Burnaby","k":["riverway","river way"],"p":[4,4,5,4,5,3,4,3,4,4,3,4,5,4,3,4,4,5],"h":[11,7,9,3,17,13,1,15,5,14,18,4,12,10,16,2,6,8],"c":true},{"n":"Burnaby Mountain","a":"Burnaby","k":["burnaby mountain"],"p":[5,4,5,3,4,3,4,4,4,4,4,4,3,4,3,5,4,4],"h":[9,7,3,17,5,15,11,1,13,6,8,14,18,2,16,4,12,10],"c":true},{"n":"University","a":"Vancouver (UBC)","k":["university golf","university","ubc"],"p":[4,3,4,5,4,3,4,5,4,5,4,3,4,5,4,3,4,4],"h":[5,11,1,9,3,17,7,15,13,14,4,18,2,16,12,8,10,6],"c":true},{"n":"Northlands","a":"North Vancouver","k":["northlands","north lands"],"p":[4,4,3,5,4,4,4,3,4,4,4,3,4,3,5,3,5,5],"h":[7,15,17,1,3,11,5,13,9,10,6,12,16,14,2,18,8,4],"c":true},{"n":"Northview Ridge","a":"Surrey","k":["northview ridge","north view ridge","ridge course"],"p":[4,4,4,5,3,4,5,4,3,4,3,5,4,4,4,3,4,5],"h":[9,3,1,5,17,13,7,11,15,16,18,4,8,10,12,14,6,2],"c":true},{"n":"Northview Canal","a":"Surrey","k":["northview canal","north view canal","canal course"],"p":[5,4,3,4,4,3,4,5,4,4,4,5,4,3,4,4,3,5],"h":[9,17,7,11,13,15,5,3,1,6,16,18,12,14,4,10,2,8],"c":true},{"n":"Redwoods","a":"Langley","k":["redwoods","red woods"],"p":[4,4,3,5,4,4,3,4,4,4,4,3,4,5,4,4,3,5],"h":[13,9,17,5,7,3,11,15,1,14,2,18,4,10,12,6,16,8],"c":true},{"n":"Kings Links by the Sea","a":"Delta","k":["kings links","king links","king's links"],"p":[4,5,4,3,4,3,5,4,4,4,5,4,3,5,3,4,4,4],"h":[6,10,2,8,16,12,18,14,4,9,15,7,17,13,11,1,3,5],"c":true},{"n":"Tsawwassen Springs","a":"Delta","k":["tsawwassen springs","tsawwassen"],"p":[4,3,4,3,5,4,4,5,3,4,4,4,3,4,3,5,3,5],"h":[15,3,7,9,1,11,13,5,17,18,16,6,8,2,10,12,4,14],"c":true},{"n":"Greenacres","a":"Richmond","k":["greenacres","green acres"],"p":[4,4,4,3,4,5,3,4,4,4,5,4,4,4,3,4,3,5],"h":[17,7,3,1,11,13,5,15,9,8,12,4,2,10,18,6,14,16],"c":true},{"n":"Mayfair Lakes","a":"Richmond","k":["mayfair lakes","mayfair"],"p":[4,4,4,3,5,4,4,3,4,4,5,3,4,4,3,4,4,5],"h":[7,15,3,11,13,5,1,17,9,16,18,6,8,2,10,14,4,12],"c":true},{"n":"Morgan Creek","a":"Surrey","k":["morgan creek","morgan creek golf"],"p":[4,5,3,4,4,4,5,3,4,4,4,4,5,3,4,3,5,4],"h":[1,7,17,13,11,3,15,9,5,4,6,16,10,14,2,18,12,8],"c":true},{"n":"Hazelmere","a":"Surrey","k":["hazelmere","hazel mere","hazlemere","hazelmere golf"],"p":[4,5,4,4,5,3,3,4,4,4,4,5,3,4,4,5,3,4],"h":[8,6,10,14,4,18,16,12,2,1,3,7,17,13,11,5,15,9],"c":true},{"n":"Belmont","a":"Langley","k":["belmont","bell mont","belmont golf"],"p":[4,4,3,4,3,5,3,5,4,4,4,3,5,3,4,4,3,5],"h":[18,10,16,14,8,2,12,4,6,7,1,11,5,13,15,9,17,3],"c":true},{"n":"Swaneset Resort","a":"Pitt Meadows","k":["swaneset","swaneset resort","swan e set","swanee set","swaneset bay","resort course"],"p":[5,4,3,4,5,4,4,3,4,5,4,4,3,5,4,3,4,4],"h":[3,1,15,13,5,17,7,11,9,8,14,6,16,4,2,18,12,10],"c":true},{"n":"Surrey Golf Club","a":"Surrey","k":["surrey golf club","surrey golf"],"p":[4,4,3,5,4,3,4,4,5,4,4,5,3,4,4,3,4,5],"h":[4,2,18,10,14,16,8,6,12,1,7,9,17,15,3,11,13,5],"c":false},{"n":"Westwood Plateau","a":"Coquitlam","k":["westwood plateau","westwood","west wood plateau","plateau"],"p":[4,4,3,5,4,3,5,4,4,4,4,3,4,5,4,3,5,4],"h":[17,15,7,3,5,13,1,9,11,4,14,16,6,8,2,18,12,10],"c":false},{"n":"Meadow Gardens","a":"Pitt Meadows","k":["meadow gardens","meadow garden","meadowgardens"],"p":[4,5,4,3,4,4,3,5,4,4,5,4,3,4,4,4,3,5],"h":[11,3,5,17,13,9,15,1,7,14,10,2,16,6,8,12,18,4],"c":false},{"n":"Newlands","a":"Langley","k":["newlands","new lands","newlands golf"],"p":[5,3,4,5,3,4,5,3,4,3,4,3,5,5,4,4,4,4],"h":[11,15,7,3,17,5,1,13,9,16,18,2,10,14,12,6,8,4],"c":false},{"n":"Golden Eagle North","a":"Pitt Meadows","k":["golden eagle north"],"p":[4,4,5,3,4,3,5,4,4,4,5,4,4,3,4,4,3,5],"h":[5,15,1,17,13,3,7,11,9,10,8,2,14,12,18,16,6,4],"c":true},{"n":"Golden Eagle South","a":"Pitt Meadows","k":["golden eagle south"],"p":[4,4,4,5,3,4,5,3,4,4,3,4,4,4,3,3,5,4],"h":[9,17,1,5,3,15,11,13,7,18,12,16,6,10,14,2,8,4],"c":true},{"n":"The Hills at Portal","a":"Surrey","k":["the hills at portal","hills at portal","peace portal","portal","the hills"],"p":[4,4,4,3,5,4,3,4,5,4,5,3,5,4,3,4,4,4],"h":[7,12,14,8,18,2,16,10,6,4,13,5,9,11,17,15,1,3],"c":true},{"n":"Ledgeview","a":"Abbotsford","k":["ledgeview","ledge view","ledgeview golf"],"p":[4,4,4,3,5,4,4,3,5,4,3,4,4,3,4,4,3,5],"h":[15,11,3,13,7,1,5,9,17,14,8,2,16,10,4,12,18,6],"c":false},{"n":"Furry Creek","a":"Furry Creek","k":["furry creek","fury creek"],"p":[4,3,5,5,3,5,3,3,4,3,5,4,4,3,5,3,5,4],"h":[12,16,6,2,18,4,8,10,14,13,3,11,1,5,9,17,7,15],"c":false},{"n":"Chilliwack","a":"Chilliwack","k":["chilliwack","chilliwack golf","chili wack"],"p":[5,4,3,3,5,4,4,4,5,4,5,3,5,3,4,4,3,4],"h":[null,null,null,17,null,null,null,null,null,null,null,null,null,null,null,null,null,4],"c":false}];
 let courseNote=null;
 // PREVIEW 25: "Ridge" or "Canal" heard loosely (a recognizer often writes "bridge", "rich", "kennel", "channel"), or first / second
 function northviewPick(text){const w=voiceWords(String(text||'')).map(voiceNorm);
@@ -2531,10 +2552,20 @@ function northviewPick(text){const w=voiceWords(String(text||'')).map(voiceNorm)
         C=['canal','canals','canales','kennel','channel','cannal','carnal','kanal','canel','second','two','dos','segundo','segunda','2'];
   const r=w.some(x=>R.includes(x)),c=w.some(x=>C.includes(x));
   if(r===c)return -1;return COURSES.findIndex(x=>x.n===(r?'Northview Ridge':'Northview Canal'));}
+// PREVIEW 27: "Norview", "nor view", "north vue"… all mean Northview
+const COURSE_NV=/ (?:north|nor|nort|noth|norf) ?(?:view|vue|vu|viu|vew|few|fue|bu|bew)s? | (?:northview|norview|norvue|nortview|northvue|norfview|northviews|norviews) /;
+function courseFuzzy(t){const tok=t.trim().split(' ').filter(Boolean).map(x=>({vue:'view',vu:'view',vew:'view',links:'links'})[x]||x);let best=null;
+  const near=(a,b)=>a===b||(a.length>=4&&b.length>=4&&voiceLev1(a,b));
+  COURSES.forEach((c,i)=>c.k.forEach(k=>{const kw=voiceWords(k).map(voiceNorm);if(kw.join('').length<5)return;
+    if(kw.every(w=>tok.some(x=>near(x,w)))){const sc=kw.join('').length;if(!best||sc>best.sc)best={i,k,sc,n:1};else if(sc===best.sc&&best.i!==i)best.n++;}}));
+  return best&&best.n===1&&!/^Northview/.test(COURSES[best.i].n)?{i:best.i,k:best.k}:null;}
 function courseFind(text){ // the course named in what was said: {i} for one course, {many:[…]} when "Northview" fits two
   const t=' '+voiceWords(String(text||'')).map(voiceNorm).join(' ')+' ';const hits=[];
   COURSES.forEach((c,i)=>{const k=c.k.find(a=>t.includes(' '+voiceWords(a).map(voiceNorm).join(' ')+' '));if(k)hits.push({i,len:k.length,k});});
-  if(!hits.length){if(/ north ?(view|vue|few|fue) /.test(t)){const k=northviewPick(t);if(k>=0)return {i:k,k:'northview'};}if(/ north ?(view|vue|few|fue) /.test(t))return {many:COURSES.map((c,i)=>i).filter(i=>/^Northview/.test(COURSES[i].n)),k:'northview'};return null;}
+  if(!hits.length&&!COURSE_NV.test(t)){const fz=courseFuzzy(t);if(fz)return fz;} // PREVIEW 27: a name heard a little wrong
+  if(!hits.length){const nv=COURSE_NV.test(t);if(nv){const k=northviewPick(t);if(k>=0)return {i:k,k:'northview'};}
+    else{const k=northviewPick(t);if(k>=0)return {i:k,k:'ridge-canal'};} // "Rich" or "Canal" alone: Northview's two courses are the only ones
+    if(nv)return {many:COURSES.map((c,i)=>i).filter(i=>/^Northview/.test(COURSES[i].n)),k:'northview'};return null;}
   hits.sort((a,b)=>b.len-a.len);return {i:hits[0].i,k:hits[0].k};}
 function courseApply(i){ // fills par and hole handicap of every hole; a gap stays empty and is listed
   const c=COURSES[i];if(!c)return null;const gaps=[];
@@ -2568,7 +2599,7 @@ function guideNum(text,max){const toks=voiceWords(String(text)).map(voiceNorm);
 function guideSkipWord(t){return /^\s*(skip|next|none|no|nothing|other|another|pass|siguiente|ninguno|otro|salta|no s[eé])\b/i.test(String(t));}
 function guideBets(){const g=getGames(),a=[];if(g.robin)a.push('robin');if(g.medal)a.push('medal');if(g.ctp)a.push('ctp');return a;}
 function guideQuestion(){const g=guide,es=smartEs();if(!g)return '';
-  const again=g.tries?(es?'Otra vez. ':'Once more. '):'';
+  const again=g.tries?(es?'Otra vez. ':'One more time. '):'';
   if(g.step==='count')return (g.intro&&!g.tries?(es?'Hola, soy Juan, tu caddie. ':'Hi, I’m Juan, your caddy. '):again)+(es?'¿Cuántos jugadores?':'How many players?'); // PREVIEW 24: Juan introduces himself once
   if(g.step==='names'){const have=setupNamed().length;return again+(have&&g.more?(es?'Faltan '+(g.n-have)+'. ¿Quién más?':(g.n-have)+' more. Who else?'):(es?'Di los nombres.':'Say the names.'));}
   if(g.step==='hcp')return again+(es?'Hándicaps, en el mismo orden, o nombre y hándicap.':'Handicaps, in the same order, or name and handicap.');
@@ -2767,14 +2798,14 @@ function setupTap(){sayUnlock();
   if(setupSes&&setupSes.cloud){const s=setupSes;if(!s.stopping)s.rec.stop();return;}
   if(setupSes){const s=setupSes;if(s.stopping)return;s.stopping=true;try{s.rec.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),VOICE_STOP_MS);setupPaint();return;}
   setupListen();}
-function setupListen(){ // PREVIEW 17 (setupAsk): an automatic listen after a spoken question
+function setupListen(){audioMode('play-and-record'); // PREVIEW 17 (setupAsk): an automatic listen after a spoken question
   const SR=voiceSR();if(!SR||isLive())return;
   setupStop();if(setupSes)setupEnd(setupSes,true);
   const s={rec:null,text:'',fin:false,err:null,audio:false,done:false,short:VOICE_SMART&&!!setupAsk};
   if(cloudOn()){setupSes=s;if(!VOICE_SMART)setupNote=null;setupPend=null;cloudStart(s,setupEnd,setupPaint,cloudPromptSetup);setupPaint();return;}
   s.t0=Date.now();s.log=[];s.nres=0;micFresh();
   const r=new SR();s.rec=r;voiceLastRec=r;micMark(s,'tap');r.lang=voiceLang();r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
-  const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),1500);},ms);
+  const quiet=ms=>setTimeout(()=>{if(s.done)return;try{r.stop();}catch(e){}clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),s.short?VOICE_SHORT_STOP_MS:1500);},ms);
   r.onaudiostart=()=>{s.audio=true;micMark(s,'mic on');};r.onsoundstart=()=>{s.audio=true;micMark(s,'sound');};r.onspeechstart=()=>{s.audio=true;micMark(s,'speech');};
   r.onresult=e=>{if(s.done)return;s.nres++;let t='',fin=false;s.audio=true;
     for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)fin=true;}
@@ -2783,7 +2814,7 @@ function setupListen(){ // PREVIEW 17 (setupAsk): an automatic listen after a sp
     if(VOICE_END_MODE&&!s.short){const [ct,end]=voiceEndCut(t,fin); // PREVIEW 12: keeps listening until "record"
       if(end){s.text=ct;s.fin=true;micMark(s,'end word');clearTimeout(s.idle);s.idle=quiet(0);}
       setupPaint();return;}
-    if(t.trim()){s.idle=quiet(VOICE_PAUSE_MS);setupPaint();return;}
+    if(t.trim()){s.idle=quiet(s.short?(fin?250:VOICE_SHORT_PAUSE_MS):VOICE_PAUSE_MS);setupPaint();return;}
     else s.idle=quiet(VOICE_IDLE_MS);
     setupPaint();};
   r.onerror=e=>{if(s.done)return;s.err=(e&&e.error)||'error';clearTimeout(s.force);s.force=setTimeout(()=>setupEnd(s),300);}; // an error ends the session at once, so the button is free again
@@ -2796,7 +2827,7 @@ function setupListen(){ // PREVIEW 17 (setupAsk): an automatic listen after a sp
     r.onend=null;try{r.abort();}catch(_){}
     setTimeout(()=>{if(setupSes!==s||s.done)return;r.onend=()=>setupEnd(s);try{r.start();micMark(s,'started again');}catch(e2){micMark(s,'refused again');s.err='could not start';setupEnd(s);}},VOICE_RETRY_MS);}
   setupPaint();}
-function setupEnd(s,drop){
+function setupEnd(s,drop){micOff();
   if(!s||s.done)return;s.done=true;if(s.log&&!drop)micDone(s);if(voiceLastRec===s.rec)voiceLastRec=null;clearTimeout(s.watch);clearTimeout(s.idle);clearTimeout(s.force);clearTimeout(s.noaudio);clearTimeout(s.max);
   const r=s.rec;s.rec=null;if(r){r.onresult=r.onerror=r.onend=r.onaudiostart=r.onsoundstart=r.onspeechstart=null;try{r.abort();}catch(e){}}
   if(setupSes===s)setupSes=null;

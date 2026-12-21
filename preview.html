@@ -333,7 +333,7 @@
   body.smart .voice-btn { min-height:64px; border-radius:999px; }
   .ask-strokes { font-size:12px; letter-spacing:.04em; color:var(--green-700); margin-bottom:4px; }
   .sum-card p { margin:2px 0; font-size:14px; } .sum-card p.win { color:var(--green-700); font-weight:600; } .sum-card p.seg { font-weight:600; } .sum-card p.owe { font-weight:600; }
-  .guide-nv button { flex:1; } .guide-course select { width:100%; margin:8px 0 2px; }
+  .guide-nv button { flex:1; } .pair-opts { flex-wrap:wrap; } .pair-opts button { flex:1 1 45%; font-size:14px; } .guide-course select { width:100%; margin:8px 0 2px; }
   .ask-card { margin:10px 0 4px; padding:12px 14px; border:1px solid var(--green-700); border-radius:14px; background:rgba(51,225,255,.08); box-shadow:var(--glow); animation:askIn .25s ease-out; }
   .ask-who { font:700 26px var(--hud); letter-spacing:2px; color:#fff; text-transform:uppercase; }
   .ask-what { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; }
@@ -372,7 +372,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 25 of v17.4 (Preview 24 + choosing Northview Ridge never gets stuck, course buttons, hole handicaps by voice) · not the group's app yet</div>
+<div style="background:#b45309;color:#fff;text-align:center;font:600 13px system-ui;padding:6px">Preview 26 of v17.4 (Preview 25 + Robin pairings by voice on holes 1, 7 and 13, and a choice of voice for Juan) · not the group's app yet</div>
 <header class="hud-head">
   <svg class="hud-mark" viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="32" cy="32" r="29" fill="none" stroke="#1C4A5E" stroke-width="2"/>
@@ -2152,7 +2152,13 @@ function say(text,then){ // speaks a short line; then() runs only after a real v
 // has it (GET /say -> 204); otherwise, or when it fails, the phone's own voice speaks as before.
 // PREVIEW 24: Rod found Javier too strongly Mexican. "Aquila" is Deepgram's Latin American (neutral) male voice,
 // which also says English golf words and names well. A Worker that does not know it yet answers with Javier.
-let SAY_CLOUD=null,SAY_CLOUD_FAILS=0,sayAudio=null;const SAY_SPEAKER='aquila';
+let SAY_CLOUD=null,SAY_CLOUD_FAILS=0,sayAudio=null;
+// PREVIEW 26: Rod wants regular English with a light Latin accent. No English voice has one, so Juan's English is read by
+// Aquila, the Latin American voice that also speaks English. Two others can be picked to compare: Javier (Mexican) and
+// Orion (American English, no accent). The pick is kept on the phone.
+const SAY_VOICES=[['aquila','Juan · light Latin accent','Juan · acento latino ligero'],['javier','Javier · Mexican accent','Javier · acento mexicano'],['orion','Orion · American, no accent','Orion · inglés americano, sin acento']];
+let SAY_SPEAKER='aquila';try{const v=localStorage.getItem('gbSayVoice');if(SAY_VOICES.some(x=>x[0]===v))SAY_SPEAKER=v;}catch(e){}
+function sayPick(v){if(!SAY_VOICES.some(x=>x[0]===v))return;SAY_SPEAKER=v;try{localStorage.setItem('gbSayVoice',v);}catch(e){}sayUnlock();say(smartEs()?'Hola, soy Juan, tu caddie.':'Hi, I’m Juan, your caddy.');try{setupPaint();}catch(e){}}
 const SAY_SILENT='data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e3t7e3t7e3t7/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCowAAAAAAAAMpso+sIAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
 function sayCloudOn(){
   if(SAY_CLOUD!==null||!CLOUD_STT_URL||typeof window.fetch!=='function'||typeof window.Audio!=='function'){if(SAY_CLOUD===null&&(!CLOUD_STT_URL||typeof window.fetch!=='function'||typeof window.Audio!=='function'))SAY_CLOUD=false;return Promise.resolve(!!SAY_CLOUD);}
@@ -2199,11 +2205,12 @@ function sayVoice(){const ss=window.speechSynthesis;let vs=[];try{vs=ss.getVoice
 function sayIsMale(v){const n=String(v&&v.name||'').toLowerCase();return SAY_MALE.some(x=>n.includes(x))||/\bmale\b|hombre|masculin/.test(n);}
 function sayIsFemale(v){const n=String(v&&v.name||'').toLowerCase();return SAY_FEMALE.some(x=>n.includes(x))||/female|mujer|femenin/.test(n);}
 // PREVIEW 23: which voice speaks, shown small in setup, with a button to hear it
-function sayVoiceInfo(){if(SAY_CLOUD)return {name:'Juan (natural)',male:true,good:true};
+function sayVoiceInfo(){if(SAY_CLOUD){const v=SAY_VOICES.find(x=>x[0]===SAY_SPEAKER)||SAY_VOICES[0];return {name:v[smartEs()?2:1],male:true,good:true};}
   const v=window.speechSynthesis&&sayVoice();if(!v)return {name:smartEs()?'voz del teléfono':'phone default',male:false,good:false};
   return {name:String(v.name).replace(/\s*\(.*?\)\s*/g,' ').trim()+(/enhanced|premium|mejorad/i.test(v.name)?' Enhanced':'')+' · '+v.lang,male:sayIsMale(v),good:/enhanced|premium|mejorad|neural|natural/i.test(v.name)};}
 function sayLineHtml(){if(sayMuted||(!window.speechSynthesis&&!SAY_CLOUD))return '';const i=sayVoiceInfo(),es=smartEs();
   const tip=!i.male||!i.good?`<span class="voice-tip">${es?'Para una voz masculina natural: Ajustes › Accesibilidad › Contenido leído › Voces › Español › Juan (Mejorada).':'For a natural male voice: iPhone Settings › Accessibility › Spoken Content › Voices › Spanish › Juan (Enhanced).'}</span>`:'';
+  if(SAY_CLOUD)return `<p class="voice-line" id="voiceLine">${es?'Voz':'Voice'}: <select id="voicePick" aria-label="Voice" onchange="sayPick(this.value)">${SAY_VOICES.map(v=>`<option value="${v[0]}"${v[0]===SAY_SPEAKER?' selected':''}>${esc(v[es?2:1])}</option>`).join('')}</select> <button class="ghost" id="voiceTest" onclick="sayUnlock();say(smartEs()?'Hola, soy Juan, tu caddie.':'Hi, I’m Juan, your caddy.')">${es?'Probar':'Test'}</button></p>`;
   return `<p class="voice-line" id="voiceLine">${es?'Voz':'Voice'}: <b>${esc(i.name)}</b> <button class="ghost" id="voiceTest" onclick="sayUnlock();say(smartEs()?'Hola, soy Juan, tu caddie.':'Hi, I’m Juan, your caddy.')">${es?'Probar':'Test'}</button>${tip}</p>`;}
 try{if(window.speechSynthesis&&window.speechSynthesis.addEventListener)window.speechSynthesis.addEventListener('voiceschanged',()=>{try{setupPaint();}catch(e){}});window.speechSynthesis&&window.speechSynthesis.getVoices();}catch(e){}
 /* ---- PREVIEW 24: Caddy Juan runs each hole: strokes, a question per player, standings, who owes whom ---- */
@@ -2211,7 +2218,45 @@ let holeSaid={}; // hole index -> what was last said about it, so an unchanged h
 function caddyStart(){ // asks the first player on an empty hole; false when there is nothing to ask
   if(!VOICE_SMART||!isLive()||sayMuted)return false;sayUnlock();
   const hi=state.live.hole;if(voiceAsk||state.players.some(p=>state.scores[p.id][hi].strokes!=null))return false;
-  voiceSkip[hi]=[];smartNext(hi,null,true);return !!voiceAsk;}
+  voiceSkip[hi]=[];
+  const si=pairStepAt(hi);
+  if(si===0||si===1){voiceAsk={hi,kind:'pairs',si,tries:0,note:''};renderLive();smartAskNow();return true;}
+  if(si===2){pairApply(2,pairOptions(2)[0]);return pairGo(hi,2);}
+  smartNext(hi,null,true);return !!voiceAsk;}
+/* ---- PREVIEW 26: Robin pairings by voice. Juan asks the first pairing on hole 1 and on hole 7 (a pairing that
+   has not played together yet), and on hole 13 sets the one pairing left and says it. Four players only. ---- */
+function pairStepAt(hi){const G=getGames();if(!G.robin||state.players.length!==4||!state.segments||state.segments.length!==3)return -1;
+  const si=state.segments.findIndex(sg=>sg.holes[0]===hi);if(si<0)return -1;
+  if(state.live.pairsSet&&state.live.pairsSet[si])return -1;return si;}
+function pairPartner(si){const p0=state.players[0].id,sg=state.segments[si];const pr=sg&&sg.pairs.find(x=>x.includes(p0));return pr?pr.find(x=>x!==p0):null;}
+function pairOptions(si){const p0=state.players[0].id,used=[];for(let k=0;k<si;k++){const q=pairPartner(k);if(q)used.push(q);}
+  const all=state.players.map(p=>p.id).filter(x=>x!==p0),free=all.filter(x=>!used.includes(x));return free.length?free:all;}
+function pairApply(si,partner){const ids=state.players.map(p=>p.id),a=ids[0],rest=ids.filter(x=>x!==a&&x!==partner),sg=state.segments[si];
+  sg.pairs=[[a,partner],rest];sg.groups=[[0,1]];customPairs=true;
+  state.live.pairsSet=Object.assign({},state.live.pairsSet,{[si]:1});refresh(['pairings','results']);saveLive();}
+function pairWords(si){const es=smartEs(),sg=state.segments[si],nm=pr=>pr.map(pname).join(es?' y ':' and ');
+  return nm(sg.pairs[0])+(es?' contra ':' against ')+nm(sg.pairs[1])+'. ';}
+function pairGo(hi,si){const es=smartEs(),sg=state.segments[si],a=state.holes[sg.holes[0]].number,b=state.holes[sg.holes[sg.holes.length-1]].number;
+  const pre=(es?'Hoyos '+a+' a '+b+': ':'Holes '+a+' to '+b+': ')+pairWords(si);
+  voiceAsk=null;smartNext(hi,null,pre);return true;}
+function pairNames(text){const w=voiceWords(String(text||'')).map(voiceNorm),out=[];
+  w.forEach(x=>{state.players.forEach(p=>{const n=voiceNorm(voiceWords(p.name)[0]||'');if(!n||out.includes(p.id))return;
+    if(x===n||(n.length>=4&&x.length>=4&&voiceLev1(x,n)))out.push(p.id);});});return out;}
+function pairDone(si,partner){const hi=voiceAsk?voiceAsk.hi:state.live.hole,opts=pairOptions(si);
+  if(partner==null||!opts.includes(partner)){const cur=pairPartner(si);partner=opts.includes(cur)?cur:opts[0];}
+  pairApply(si,partner);return pairGo(hi,si);}
+function pairHeard(text){const a=voiceAsk,es=smartEs();
+  if(SMART_SKIP_RX.test(String(text))){pairDone(a.si,null);return;}
+  const ids=state.players.map(p=>p.id),p0=ids[0],f=pairNames(text);let partner=null;
+  if(f.length>=2){const two=f.slice(0,2);partner=two.includes(p0)?two.find(x=>x!==p0):ids.find(x=>x!==p0&&!two.includes(x));}
+  else if(f.length===1&&f[0]!==p0&&/\b(with|con|and|y|partner|pareja)\b/i.test(String(text)))partner=f[0]; // "with Mel": Mel plays with the first player
+  if(partner&&pairOptions(a.si).includes(partner)){pairDone(a.si,partner);return;}
+  a.tries++;
+  if(partner){const pr=[p0,partner].map(pname).join(es?' y ':' and ');a.note=pr+(es?' ya jugaron juntos. ':' already played together. ');}
+  else a.note='';
+  if(a.tries>=3){pairDone(a.si,null);return;}
+  renderLive();smartAskNow();}
+function pairTap(partner){const a=voiceAsk;if(!a||a.kind!=='pairs')return;if(voiceSes)voiceEnd(voiceSes,true);sayUnlock();pairDone(a.si,partner);}
 function holeStrokes(hi){return state.players.map(p=>({p,n:dotsByRule(p.id,hi)||0})).filter(x=>x.n>0);}
 function strokeLine(hi){const h=state.holes[hi],es=smartEs();if(!h||!h.hcp)return '';const g=holeStrokes(hi);
   return g.length?(es?'Golpe: ':'Stroke: ')+g.map(x=>x.p.name+' '+'•'.repeat(x.n)).join(' · '):(es?'Sin golpes en este hoyo':'No strokes on this hole');}
@@ -2273,6 +2318,7 @@ const SMART_YES=['yes','yeah','yep','yup','si','hit','hits','made','sure','corre
 function smartHeard(text){
   const hi=state.live.hole;
   if(voiceAsk&&voiceAsk.hi!==hi)voiceAsk=null;
+  if(voiceAsk&&voiceAsk.kind==='pairs'){pairHeard(text);return;}
   if(voiceAsk&&voiceAsk.kind==='par'){ // the answer to "what par is this hole?"
     const n=smartParOf(text);
     if(n){const held=voiceAsk.held;voiceAsk=null;smartSetPar(hi,n);renderLive();saveLive();if(held){smartHeard(held);return;}smartDone(hi);return;}
@@ -2319,11 +2365,13 @@ function smartNext(hi,prev,intro){ // the next thing missing on this hole, in ro
   let tries=0;
   if(prev&&prev.pid===p.id){tries=prev.tries+1;
     if(tries>=2&&fields.join()===prev.fields.join()){voiceSkip[hi]=skip.concat(p.id);smartNext(hi,null);return;}}
-  voiceAsk={hi,kind:'player',pid:p.id,fields,tries,intro:intro?holeIntro(hi):''};
+  voiceAsk={hi,kind:'player',pid:p.id,fields,tries,intro:intro?(typeof intro==='string'?intro:'')+holeIntro(hi):''};
   renderLive();smartAskNow();
   const row=document.querySelector('.prow[data-pid="'+p.id+'"]');if(row&&row.scrollIntoView)row.scrollIntoView({behavior:'smooth',block:'center'});}
 function smartQuestion(){const a=voiceAsk,es=smartEs();if(!a)return '';
   if(a.kind==='par')return es?'¿De qué par es este hoyo?':'What par is this hole?';
+  if(a.kind==='pairs'){const sg=state.segments[a.si],x=state.holes[sg.holes[0]].number,y=state.holes[sg.holes[sg.holes.length-1]].number;
+    return (a.note||'')+(es?'Hoyos '+x+' a '+y+': ¿quién es la primera pareja?':'Holes '+x+' to '+y+': who’s the first pairing?');}
   const nm=pname(a.pid),w=a.fields.map(f=>SMART_FIELDS[f][es?1:0]);
   const pre=(a.intro&&!a.tries?a.intro:'')+(a.tries?(es?'Otra vez. ':'Once more. '):'');
   if(a.fields.includes('strokes')){ // PREVIEW 24: Juan asks each player for the score in turn, then the rest
@@ -2334,6 +2382,7 @@ function smartQuestion(){const a=voiceAsk,es=smartEs();if(!a)return '';
 function smartAskNow(){voicePaint();const q=smartQuestion();if(voiceAsk)voiceAsk.intro='';say(q,()=>{if(voiceAsk&&isLive()&&!voiceSes&&voiceSR()){voiceListen();if(voiceSes)voiceSes.auto=true;}});}
 function smartSkip(){const a=voiceAsk;if(!a)return;const hi=a.hi;
   if(a.kind==='par'){voiceAsk=null;voiceNote=null;renderLive();return;}
+  if(a.kind==='pairs'){if(voiceSes)voiceEnd(voiceSes,true);pairDone(a.si,null);return;}
   voiceSkip[hi]=(voiceSkip[hi]||[]).concat(a.pid);smartNext(hi,null);}
 function smartAnswerPar(n){const a=voiceAsk;if(!a||a.kind!=='par')return;if(voiceSes)voiceEnd(voiceSes,true);smartHeard(String(n));}
 function smartDone(hi){voiceAsk=null;
@@ -2350,6 +2399,10 @@ function askCardHtml(){const a=voiceAsk;
   if(a.kind==='par')return `<div class="ask-card" id="askCard"><div class="ask-who">PAR?</div>
     <div class="ask-pars">${[3,4,5].map(n=>`<button onclick="smartAnswerPar(${n})">${n}</button>`).join('')}</div>
     <div class="ask-btns"><button class="ghost" onclick="smartSkip()">${smartEs()?'Cancelar':'Cancel'}</button></div></div>`;
+  if(a.kind==='pairs'){const es=smartEs(),p0=state.players[0];
+    return `<div class="ask-card" id="askCard"><div class="ask-who">${es?'1ª PAREJA':'FIRST PAIRING'}</div>
+    <div class="ask-pars pair-opts">${pairOptions(a.si).map(id=>`<button data-pid="${id}" onclick="pairTap('${id}')">${esc(p0.name)} &amp; ${esc(pname(id))}</button>`).join('')}</div>
+    <div class="ask-btns"><button class="ghost" id="askSkip" onclick="smartSkip()">${es?'Saltar':'Skip'}</button></div></div>`;}
   const es=smartEs(),sl=strokeLine(a.hi);
   return `<div class="ask-card" id="askCard">${sl?`<div class="ask-strokes">${esc(sl)}</div>`:''}<div class="ask-who">${esc(pname(a.pid))}</div>
     <div class="ask-what">${a.fields.map(f=>`<span>${SMART_FIELDS[f][es?1:0]}</span>`).join('')}</div>

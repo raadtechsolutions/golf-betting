@@ -43,6 +43,25 @@ async function scan(request, env, cors) {
   return Response.json({ error: last }, { status: 502, headers: cors });
 }
 
+// Listening test (Dec 24): the same recording read by Deepgram Nova-3, with the players' names and golf words
+// given as key terms. Free plan: about 473 Neurons a minute of audio, from the same 10,000 a day.
+const NOVA = '@cf/deepgram/nova-3';
+async function nova(request, env, cors) {
+  const audio = new Uint8Array(await request.arrayBuffer());
+  if (!audio.length || audio.length > MAX_BYTES) return Response.json({ error: 'size' }, { status: 413, headers: cors });
+  const url = new URL(request.url);
+  const language = url.searchParams.get('lang') === 'es' ? 'es' : 'en';
+  const keyterm = (url.searchParams.get('terms') || '').slice(0, 500);
+  const input = { audio: { body: new Blob([audio]).stream(), contentType: request.headers.get('Content-Type') || 'audio/wav' }, language, smart_format: true, numerals: true };
+  if (keyterm) input.keyterm = keyterm;
+  try {
+    const out = await env.AI.run(NOVA, input);
+    const alt = out && out.results && out.results.channels && out.results.channels[0] && out.results.channels[0].alternatives && out.results.channels[0].alternatives[0];
+    return Response.json({ text: (alt && alt.transcript) || '' }, { headers: cors });
+  } catch (e) {
+    return Response.json({ error: String((e && e.message) || e).slice(0, 200) }, { status: 502, headers: cors });
+  }
+}
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
@@ -73,6 +92,7 @@ export default {
     }
     if (request.method !== 'POST') return new Response('Send audio with POST.', { status: 405, headers: cors });
     if (new URL(request.url).pathname === '/scan') return scan(request, env, cors);
+    if (path === '/nova') return nova(request, env, cors); // listening test: Deepgram Nova-3 beside Whisper
     const audio = new Uint8Array(await request.arrayBuffer());
     if (!audio.length || audio.length > MAX_BYTES) return Response.json({ error: 'size' }, { status: 413, headers: cors });
     let bin = '';

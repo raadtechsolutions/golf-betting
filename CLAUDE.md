@@ -26,8 +26,8 @@ This repo is set up so Claude does the building and Rod approves the result.
 
 Sections inside the `<script>` of `index.html`, in order, each under a banner comment:
 `ENGINE` (pure scoring maths) → `APP STATE` → `RENDER` → `MUTATIONS` →
-`LIVE ROUND` → `VOICE` (pure parser for spoken scores) → `GRINT IMPORT` (OCR with
-tesseract.js from a CDN) → `SAVED ROUNDS`.
+`LIVE ROUND` → `VOICE` (spoken scores: pure parser, then the microphone button and
+confirm panel) → `GRINT IMPORT` (OCR with tesseract.js from a CDN) → `SAVED ROUNDS`.
 
 ## Commands
 

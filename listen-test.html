@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Caddy Juan · listening test</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg:#05101a; --panel:#0b1b2a; --ink:#e8f6ff; --soft:#8fb3c8; --cyan:#33e1ff; --amber:#ffb347; --green:#4ade80; --red:#f87171; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.4 system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--ink); padding:16px 14px 40px; }
+  h1 { font-size:20px; margin:4px 0 2px; } h1 b { color:var(--cyan); }
+  p.sub { margin:0 0 14px; color:var(--soft); font-size:14px; }
+  .card { background:var(--panel); border:1px solid #17324a; border-radius:14px; padding:12px 14px; margin:10px 0; }
+  label { display:block; font-size:13px; color:var(--soft); margin-bottom:4px; }
+  input[type=text] { width:100%; padding:10px; border-radius:10px; border:1px solid #23506f; background:#071522; color:var(--ink); font-size:16px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  button { font:inherit; border-radius:12px; border:1px solid #23506f; background:#0f2a40; color:var(--ink); padding:10px 14px; }
+  button.on { background:var(--cyan); color:#00131f; border-color:var(--cyan); }
+  #talk { width:100%; padding:22px; font-size:20px; font-weight:600; margin-top:4px; background:#0f3550; border-color:var(--cyan); }
+  #talk.rec { background:var(--red); border-color:var(--red); color:#fff; }
+  .lines li { margin:6px 0; } .lines li button { padding:4px 10px; font-size:13px; margin-left:6px; }
+  .res { display:grid; grid-template-columns:1fr; gap:8px; }
+  .res .one { border:1px solid #23506f; border-radius:12px; padding:10px; }
+  .res .one h3 { margin:0 0 4px; font-size:14px; color:var(--cyan); } .res .one .t { font-size:17px; min-height:1.4em; } .res .one small { color:var(--soft); }
+  .said { color:var(--amber); font-size:14px; margin:6px 0 0; }
+  .pick button { flex:1 1 40%; }
+  #tally { font-size:14px; color:var(--soft); }
+  .err { color:var(--red); }
+</style>
+</head>
+<body>
+<h1>Caddy Juan · <b>listening test</b></h1>
+<p class="sub">Say one line. The same recording goes to both listeners: Whisper (what the app uses now) and Deepgram Nova-3. Then tap which one got you right.</p>
+
+<div class="card">
+  <label for="names">Players (Deepgram is told these names and the golf words)</label>
+  <input id="names" type="text" autocomplete="off" placeholder="Rod, Mel, Rubas, Emilio">
+  <div class="row" style="margin-top:8px"><span style="color:var(--soft);font-size:13px">Language</span>
+    <button id="lang-en" onclick="setLang('en')">English</button><button id="lang-es" onclick="setLang('es')">Español</button></div>
+</div>
+
+<div class="card">
+  <label>Lines to try (tap one to put it on screen while you talk)</label>
+  <ol class="lines" id="lines"></ol>
+</div>
+
+<button id="talk" onclick="talk()">🎤 Tap and talk</button>
+<p class="said" id="said"></p>
+
+<div class="card res" id="res" style="display:none">
+  <div class="one"><h3>Whisper (now)</h3><div class="t" id="whisper"></div><small id="whisperMs"></small></div>
+  <div class="one"><h3>Deepgram Nova-3</h3><div class="t" id="nova"></div><small id="novaMs"></small></div>
+  <div class="row pick"><button onclick="pick('whisper')">Whisper got it</button><button onclick="pick('nova')">Deepgram got it</button><button onclick="pick('both')">Both</button><button onclick="pick('neither')">Neither</button></div>
+  <div class="row"><button id="replay" onclick="replay()">▶ Hear my recording</button></div>
+</div>
+
+<div class="card"><div id="tally"></div><p style="font-size:13px;color:var(--soft);margin:8px 0 0">Free plan: Deepgram uses about ten times more of the daily free allowance than Whisper, so about 15 minutes of talking a day before both stop until tomorrow. Nothing is charged.</p></div>
+
+<script>
+const WORKER='https://golf-voice.raadtechsolutions.workers.dev';
+const GOLF_EN=['par','birdie','bogey','double bogey','eagle','putts','fairway','green','green in regulation','dots','handicap','Robin','Medal','Northview Ridge','Northview Canal','McCleery','Fraserview','Langara'];
+const GOLF_ES=['par','birdie','bogey','doble bogey','águila','putts','fairway','green','green en regulación','puntos','hándicap','Robin','Medalla','Northview Ridge','Northview Canal'];
+let lang=localStorage.getItem('ltLang')||'en',rec=null,chunks=[],stream=null,lastBlob=null,busy=false;
+const $=id=>document.getElementById(id);
+const names=()=>($('names').value||$('names').placeholder).split(/[,;]+/).map(s=>s.trim()).filter(Boolean).slice(0,8);
+function lines(){const n=names(),a=n[0]||'Rod',b=n[1]||'Mel',c=n[2]||'Rubas',d=n[3]||'Emilio';
+  return lang==='es'?[`Par cuatro. ${a} par, ${b} bogey, ${c} birdie, ${d} doble bogey.`,`${a} cinco, dos putts, sin fairway, green sí.`,`Todos dos putts menos ${d}.`,`Hándicap siete.`,`${a} y ${b}.`,`Northview Ridge.`,`Grabar.`]
+  :[`Par four. ${a} par, ${b} bogey, ${c} birdie, ${d} double bogey.`,`${a} two putts, fairway yes, green yes.`,`${b} five, three putts, missed the fairway, no green.`,`Everyone two putts except ${d}.`,`Handicap seven.`,`${a} and ${b}.`,`Northview Ridge.`,`Record.`];}
+function paint(){$('lang-en').classList.toggle('on',lang==='en');$('lang-es').classList.toggle('on',lang==='es');
+  $('lines').innerHTML=lines().map((l,i)=>`<li>${l.replace(/&/g,'&amp;').replace(/</g,'&lt;')} <button onclick="useLine(${i})">Use</button></li>`).join('');
+  const t=JSON.parse(localStorage.getItem('ltTally')||'{}');const n=Object.values(t).reduce((x,y)=>x+y,0);
+  $('tally').textContent=n?`So far: Whisper ${t.whisper||0} · Deepgram ${t.nova||0} · both ${t.both||0} · neither ${t.neither||0}`:'No tries counted yet.';}
+function setLang(l){lang=l;localStorage.setItem('ltLang',l);paint();}
+function useLine(i){$('said').textContent='Say: '+lines()[i];}
+function terms(){return names().concat(lang==='es'?GOLF_ES:GOLF_EN).join(', ');}
+function whisperPrompt(){const n=names();return lang==='es'?'Golf. Jugadores: '+n.join(', ')+'. Par, birdie, bogey, putts, fairway, green, hándicap.':'Golf scores. Players: '+n.join(', ')+'. Par, birdie, bogey, putts, fairway, green, handicap.';}
+async function toWav(blob){const AC=window.AudioContext||window.webkitAudioContext,OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const ab=await blob.arrayBuffer(),ac=new AC();let buf;try{buf=await new Promise((ok,no)=>{const p=ac.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no);});}finally{try{ac.close();}catch(e){}}
+  const rate=16000,len=Math.max(1,Math.ceil(buf.duration*rate)),oc=new OAC(1,len,rate),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start(0);
+  const out=await new Promise((ok,no)=>{oc.oncomplete=e=>ok(e.renderedBuffer);const p=oc.startRendering();if(p&&p.then)p.then(ok,no);});
+  const d=out.getChannelData(0),v=new DataView(new ArrayBuffer(44+d.length*2)),str=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  str(0,'RIFF');v.setUint32(4,36+d.length*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,d.length*2,true);
+  for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true);}
+  return new Blob([v],{type:'audio/wav'});}
+async function ask(path,wav,outId){const t0=Date.now();$(outId).textContent='…';$(outId+'Ms').textContent='';
+  try{const r=await fetch(WORKER+path,{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav});const j=await r.json().catch(()=>({}));
+    $(outId).textContent=j.text||(j.error?'(error: '+j.error+')':'(heard nothing)');if(!j.text)$(outId).classList.add('err');else $(outId).classList.remove('err');}
+  catch(e){$(outId).textContent='(no answer)';$(outId).classList.add('err');}
+  $(outId+'Ms').textContent=((Date.now()-t0)/1000).toFixed(1)+' s';}
+async function send(blob){let wav=blob;try{wav=await toWav(blob);}catch(e){}
+  $('res').style.display='';
+  await Promise.all([ask('/?lang='+lang+'&prompt='+encodeURIComponent(whisperPrompt()),wav,'whisper'),ask('/nova?lang='+lang+'&terms='+encodeURIComponent(terms()),wav,'nova')]);
+  busy=false;$('talk').textContent='🎤 Tap and talk';}
+async function talk(){if(busy)return;
+  if(rec&&rec.state==='recording'){rec.stop();return;}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
+  catch(e){$('said').textContent='The microphone is not allowed for this page. Allow it in the browser settings, then tap again.';return;}
+  chunks=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());$('talk').classList.remove('rec');busy=true;$('talk').textContent='Listening to it…';
+    lastBlob=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});send(lastBlob);};
+  rec.start();$('talk').classList.add('rec');$('talk').textContent='● Talking… tap to stop';
+  setTimeout(()=>{if(rec&&rec.state==='recording')rec.stop();},20000);}
+function replay(){if(!lastBlob)return;const a=new Audio(URL.createObjectURL(lastBlob));a.play();}
+function pick(w){const t=JSON.parse(localStorage.getItem('ltTally')||'{}');t[w]=(t[w]||0)+1;localStorage.setItem('ltTally',JSON.stringify(t));
+  try{const log=JSON.parse(localStorage.getItem('ltLog')||'[]');log.push({at:new Date().toISOString(),lang,said:$('said').textContent,whisper:$('whisper').textContent,nova:$('nova').textContent,pick:w});localStorage.setItem('ltLog',JSON.stringify(log.slice(-50)));}catch(e){}
+  paint();$('res').style.display='none';}
+$('names').value=localStorage.getItem('ltNames')||'';$('names').addEventListener('change',()=>{localStorage.setItem('ltNames',$('names').value);paint();});
+paint();
+</script>
+</body>
+</html>
